@@ -18,3 +18,12 @@
 ## Issues/Problems
 
 - (items describing unimplemented features, bugs, problems, etc.)
+
+
+### Questions
+
+- Did you observe any differences when changing the order of the lines manipulating the transformations?
+
+No
+![Screenshot](/pw1/screenshots/2.1.png)
+

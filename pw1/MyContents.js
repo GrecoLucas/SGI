@@ -39,8 +39,17 @@ class MyContents  {
         // Create a Cube Mesh with basic material
         let box = new THREE.BoxGeometry(  this.boxMeshSize,  this.boxMeshSize,  this.boxMeshSize );
         this.boxMesh = new THREE.Mesh( box, boxMaterial );
-        this.boxMesh.rotation.x = -Math.PI / 2;
+        // First order scaling, then rotation, then translation
+        this.boxMesh.scale.set(3,2,1);
+        this.boxMesh.rotation.x = THREE.MathUtils.degToRad(30);
         this.boxMesh.position.y = this.boxDisplacement.y;
+
+        // Second order translation, then rotation, then scaling
+        //this.boxMesh.position.y = this.boxDisplacement.y;
+        //this.boxMesh.rotation.x = THREE.MathUtils.degToRad(30);
+        //this.boxMesh.scale.set(3,2,1);
+
+
     }
 
     /**
