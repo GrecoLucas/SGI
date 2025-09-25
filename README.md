@@ -5,7 +5,7 @@
 | ---------------- | --------- | ------------------ |
 | Fernando da Silva Pereira Borges Afonso | 202108686  | up202108686@fe.up.pt |
 | Gustavo Poção Mateus| 202403109 | up202403109@fe.up.pt |
-| Lucas Greco do Espírito Santo Joreg| 202208296 | up202208296@fe.up.pt |
+| Lucas Greco do Espírito Santo Jorge| 202208296 | up202208296@fe.up.pt |
 
 ----
 
