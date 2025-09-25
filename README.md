@@ -1,6 +1,6 @@
 # SGI 2025/2026
 
-## Group T0xG0y
+## Group T07G07
 | Name             | Number    | E-Mail             |
 | ---------------- | --------- | ------------------ |
 | Fernando da Silva Pereira Borges Afonso | 202108686  | up202108686@fe.up.pt |
