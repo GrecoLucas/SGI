@@ -39,8 +39,33 @@ class MyContents  {
         // Create a Cube Mesh with basic material
         let box = new THREE.BoxGeometry(  this.boxMeshSize,  this.boxMeshSize,  this.boxMeshSize );
         this.boxMesh = new THREE.Mesh( box, boxMaterial );
-        this.boxMesh.rotation.x = -Math.PI / 2;
-        this.boxMesh.position.y = this.boxDisplacement.y;
+        
+
+        // Option 1 - how it was before
+        // this.boxMesh.rotation.x = -Math.PI / 2;
+        // this.boxMesh.position.y = this.boxDisplacement.y;
+
+        // Option 2 - Changed the scale and rotation angle
+        // this.boxMesh.rotation.x = 30 * (Math.PI / 180);
+        // this.boxMesh.position.y = this.boxDisplacement.y;
+        // this.boxMesh.scale.set(3,2,1)
+
+        // Option 3 - Changed the order of transformations
+        // this.boxMesh.position.y = this.boxDisplacement.y;
+        // this.boxMesh.rotation.x = 30 * (Math.PI / 180);
+        // this.boxMesh.scale.set(3,2,1)
+
+        // Option 4 - Duplicated rotations
+        // this.boxMesh.position.y = this.boxDisplacement.y;
+        // this.boxMesh.rotation.x = 30 * (Math.PI / 180);
+        // this.boxMesh.rotation.x = 30 * (Math.PI / 180);
+        // this.boxMesh.scale.set(3,2,1)
+
+        // Option 5 - Replaced .rotation with .rotateX
+        // this.boxMesh.position.y = this.boxDisplacement.y;
+        // this.boxMesh.rotateX(30 * (Math.PI / 180));
+        // this.boxMesh.rotateX(30 * (Math.PI / 180));
+        // this.boxMesh.scale.set(3,2,1)
     }
 
     /**
@@ -154,3 +179,5 @@ class MyContents  {
 }
 
 export { MyContents };
+
+
