@@ -22,10 +22,12 @@ class MyContents  {
         this.lastBoxEnabled = null
         this.boxDisplacement = new THREE.Vector3(0,2,0)
 
-        // plane related attributes
-        this.diffusePlaneColor = "#00ffff"
-        this.specularPlaneColor = "#777777"
-        this.planeShininess = 30
+        // plane related attributes 
+        // 50% gray
+        this.diffusePlaneColor = "#808080"
+        this.specularPlaneColor = "#808080"
+
+        this.planeShininess = 100 // increasing the shininess to 100
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
 
@@ -62,7 +64,7 @@ class MyContents  {
 
         // add a point light on top of the model
         const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
-        pointLight.position.set( 0, 20, 0 );
+        pointLight.position.set( 0, -20, 0 );
         this.app.scene.add( pointLight );
 
         // add a point light helper for the previous point light
@@ -71,7 +73,7 @@ class MyContents  {
         this.app.scene.add( pointLightHelper );
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0x555555 );
+        const ambientLight = new THREE.AmbientLight( 0xff0000);
         this.app.scene.add( ambientLight );
 
         this.buildBox()
