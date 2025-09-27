@@ -17,7 +17,7 @@ class MyContents  {
         // box related attributes
         this.boxMesh = null
         this.boxMeshSize = 1.0
-        this.boxEnabled = true
+        this.boxEnabled = false  // Turing box to false
         this.lastBoxEnabled = null
         this.boxDisplacement = new THREE.Vector3(0,2,0)
 
@@ -27,7 +27,7 @@ class MyContents  {
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
-    }
+      }
 
     /**
      * builds the box mesh with material assigned
@@ -39,16 +39,10 @@ class MyContents  {
         // Create a Cube Mesh with basic material
         let box = new THREE.BoxGeometry(  this.boxMeshSize,  this.boxMeshSize,  this.boxMeshSize );
         this.boxMesh = new THREE.Mesh( box, boxMaterial );
-        // First order scaling, then rotation, then translation
+
         this.boxMesh.scale.set(3,2,1);
-        this.boxMesh.rotation.x = THREE.MathUtils.degToRad(30);
-        this.boxMesh.position.y = this.boxDisplacement.y;
-
-        // Second order translation, then rotation, then scaling
-        //this.boxMesh.position.y = this.boxDisplacement.y;
-        //this.boxMesh.rotation.x = THREE.MathUtils.degToRad(30);
-        //this.boxMesh.scale.set(3,2,1);
-
+        this.boxMesh.rotateX(THREE.MathUtils.degToRad(30))
+        this.boxMesh.rotateX(THREE.MathUtils.degToRad(30))
 
     }
 
@@ -80,13 +74,43 @@ class MyContents  {
 
         this.buildBox()
         
+        // Double sided material for the walls and floor
+        let doubleSidedMaterial = this.planeMaterial.clone();
+
         // Create a Plane Mesh with basic material
-        
-        let plane = new THREE.PlaneGeometry( 10, 10 );
-        this.planeMesh = new THREE.Mesh( plane, this.planeMaterial );
+        let plane = new THREE.PlaneGeometry( 20, 20 );
+        this.planeMesh = new THREE.Mesh( plane, doubleSidedMaterial );
         this.planeMesh.rotation.x = -Math.PI / 2;
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
+
+        let wall1 = new THREE.PlaneGeometry( 20, 5 );
+        doubleSidedMaterial.side = THREE.DoubleSide;
+        let wall1Mesh = new THREE.Mesh( wall1, doubleSidedMaterial );
+        wall1Mesh.position.z = -10;
+        wall1Mesh.position.y = 2.5;
+        this.app.scene.add( wall1Mesh );
+
+        let wall2 = new THREE.PlaneGeometry( 20, 5 );
+        let wall2Mesh = new THREE.Mesh( wall2, doubleSidedMaterial );
+        wall2Mesh.position.x = -10;
+        wall2Mesh.position.y = 2.5;
+        wall2Mesh.rotation.y = Math.PI / 2;
+        this.app.scene.add( wall2Mesh );
+
+        let wall3 = new THREE.PlaneGeometry( 20, 5 );
+        let wall3Mesh = new THREE.Mesh( wall3, doubleSidedMaterial );
+        wall3Mesh.position.x = 10;
+        wall3Mesh.position.y = 2.5;
+        wall3Mesh.rotation.y = -Math.PI / 2;
+        this.app.scene.add( wall3Mesh );
+
+        let wall4 = new THREE.PlaneGeometry( 20, 5 );
+        let wall4Mesh = new THREE.Mesh( wall4, doubleSidedMaterial );
+        wall4Mesh.position.z = 10;
+        wall4Mesh.position.y = 2.5;
+        wall4Mesh.rotation.y = Math.PI;
+        this.app.scene.add( wall4Mesh );
     }
     
     /**

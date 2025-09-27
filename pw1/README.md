@@ -25,5 +25,16 @@
 - Did you observe any differences when changing the order of the lines manipulating the transformations?
 
 No
+
+
 ![Screenshot](/pw1/screenshots/2.1.png)
 
+
+
+- What were the differences between setting the rotation property and calling the rotateX() function? Did it behave as it would in WebGL/WebCGF?
+
+Setting the `rotation.x` property directly overwrites its value, so only the last assignment takes effect. In contrast, calling `rotateX()` applies an incremental rotation, accumulating each transformation. 
+
+In WebGL/WebCGF, there is no direct `rotateX()` function; instead, you typically build up transformation matrices manually. Therefore, to achieve cumulative rotations, you must explicitly multiply the matrices in the desired order, similar to how multiple `rotateX()` calls accumulate transformations.
+
+![Screenshot](/pw1/screenshots/2.2.png)
