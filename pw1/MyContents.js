@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
+import { MyTable } from './MyTable.js';
 
 /**
  *  This class contains the contents of out application
@@ -27,7 +28,9 @@ class MyContents  {
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
-      }
+
+        this.tableObject = null
+        }
 
     /**
      * builds the box mesh with material assigned
@@ -45,7 +48,6 @@ class MyContents  {
         this.boxMesh.rotateX(THREE.MathUtils.degToRad(30))
 
     }
-
     /**
      * initializes the contents
      */
@@ -111,6 +113,10 @@ class MyContents  {
         wall4Mesh.position.y = 2.5;
         wall4Mesh.rotation.y = Math.PI;
         this.app.scene.add( wall4Mesh );
+
+        this.tableObject = new MyTable()
+        this.tableObject.position.set(0,0,0)
+        this.app.scene.add(this.tableObject)
     }
     
     /**
