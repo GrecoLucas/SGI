@@ -3,56 +3,12 @@ import { MyAxis } from './MyAxis.js';
 
 class BoxItem {
     constructor() {
+        this.app = null
         this.boxMesh = null
         this.boxMeshSize = 1.0
         this.boxEnabled = true
         this.lastBoxEnabled = null
         this.boxDisplacement = new THREE.Vector3(0, 2, 0)
-    }
-}
-
-/**
- *  This class contains the contents of out application
- */
-class MyContents {
-
-    /**
-       constructs the object
-       @param {MyApp} app The application object
-    */
-    constructor(app) {
-        this.app = app
-        this.axis = null
-
-        // box related attributes
-        this.boxMesh = null
-        this.boxMeshSize = 1.0
-        this.boxEnabled = true
-        this.lastBoxEnabled = null
-        this.boxDisplacement = new THREE.Vector3(0, 2, 0)
-
-        // plane related attributes
-        this.diffusePlaneColor = "#00ffff"
-        this.specularPlaneColor = "#777777"
-        this.planeShininess = 30
-        this.planeMaterial = new THREE.MeshPhongMaterial({
-            color: this.diffusePlaneColor,
-            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess
-        })
-
-
-        // circle related attributes
-        this.circleMesh = null
-        this.circleRadius = 1.0
-        this.circleSegments = 32
-        this.circleThetaStart = 0
-        this.circleThetaLength = Math.PI * 2
-
-
-        // sphere related attributes
-        // cylinder related attributes
-        // cone related attributes
-        // polyhedron related attributes
     }
 
     /**
@@ -96,6 +52,83 @@ class MyContents {
         this.boxMesh.scale.set(3, 2, 1)
     }
 
+    /**
+     * rebuilds the box mesh if required
+     * this method is called from the gui interface
+     */
+    rebuildBox() {
+        // remove boxMesh if exists
+        if (this.boxMesh !== undefined && this.boxMesh !== null) {
+            this.app.scene.remove(this.boxMesh)
+        }
+        this.buildBox();
+        this.lastBoxEnabled = null
+    }
+
+    /**
+     * updates the box mesh if required
+     * this method is called from the render method of the app
+     * updates are trigered by boxEnabled property changes
+     */
+    updateBoxIfRequired() {
+        if (this.boxEnabled !== this.lastBoxEnabled) {
+            this.lastBoxEnabled = this.boxEnabled
+            if (this.boxEnabled) {
+                this.app.scene.add(this.boxMesh)
+            }
+            else {
+                this.app.scene.remove(this.boxMesh)
+            }
+        }
+    }
+
+
+}
+
+/**
+ *  This class contains the contents of out application
+ */
+class MyContents {
+
+    /**
+       constructs the object
+       @param {MyApp} app The application object
+    */
+    constructor(app) {
+        this.app = app
+        this.axis = null
+
+        this.boxItem = new BoxItem()
+        this.boxItem.app = app  // assign the app reference
+        // boxItem.buildBox()
+        // boxItem.updateBoxIfRequired()
+
+        // plane related attributes
+        this.diffusePlaneColor = "#00ffff"
+        this.specularPlaneColor = "#777777"
+        this.planeShininess = 30
+        this.planeMaterial = new THREE.MeshPhongMaterial({
+            color: this.diffusePlaneColor,
+            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess
+        })
+
+
+        // circle related attributes
+        this.circleMesh = null
+        this.circleRadius = 1.0
+        this.circleSegments = 32
+        this.circleThetaStart = 0
+        this.circleThetaLength = Math.PI * 2
+
+
+        // sphere related attributes
+        // cylinder related attributes
+        // cone related attributes
+        // polyhedron related attributes
+    }
+
+
+
     buildCircle() {
         let circleMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
         let circle = new THREE.CircleGeometry(this.circleRadius, this.circleSegments, this.circleThetaStart, this.circleThetaLength);
@@ -129,7 +162,9 @@ class MyContents {
         const ambientLight = new THREE.AmbientLight(0x555555);
         this.app.scene.add(ambientLight);
 
-        this.buildBox()
+
+
+        this.boxItem.buildBox()
         this.buildCircle()
 
         // Create a Plane Mesh with basic material
@@ -166,35 +201,7 @@ class MyContents {
         this.planeMaterial.shininess = this.planeShininess
     }
 
-    /**
-     * rebuilds the box mesh if required
-     * this method is called from the gui interface
-     */
-    rebuildBox() {
-        // remove boxMesh if exists
-        if (this.boxMesh !== undefined && this.boxMesh !== null) {
-            this.app.scene.remove(this.boxMesh)
-        }
-        this.buildBox();
-        this.lastBoxEnabled = null
-    }
 
-    /**
-     * updates the box mesh if required
-     * this method is called from the render method of the app
-     * updates are trigered by boxEnabled property changes
-     */
-    updateBoxIfRequired() {
-        if (this.boxEnabled !== this.lastBoxEnabled) {
-            this.lastBoxEnabled = this.boxEnabled
-            if (this.boxEnabled) {
-                this.app.scene.add(this.boxMesh)
-            }
-            else {
-                this.app.scene.remove(this.boxMesh)
-            }
-        }
-    }
 
     /**
      * updates the contents
@@ -203,12 +210,12 @@ class MyContents {
      */
     update() {
         // check if box mesh needs to be updated
-        this.updateBoxIfRequired()
+        this.boxItem.updateBoxIfRequired()
 
         // sets the box mesh position based on the displacement vector
-        this.boxMesh.position.x = this.boxDisplacement.x
-        this.boxMesh.position.y = this.boxDisplacement.y
-        this.boxMesh.position.z = this.boxDisplacement.z
+        this.boxItem.boxMesh.position.x = this.boxItem.boxDisplacement.x
+        this.boxItem.boxMesh.position.y = this.boxItem.boxDisplacement.y
+        this.boxItem.boxMesh.position.z = this.boxItem.boxDisplacement.z
 
     }
 
