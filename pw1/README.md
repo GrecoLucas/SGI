@@ -22,6 +22,7 @@
 
 ### Questions
 
+#### PW1-A
 - Did you observe any differences when changing the order of the lines manipulating the transformations?
 
 No
@@ -30,6 +31,7 @@ No
 ![Screenshot](/pw1/screenshots/2.1.png)
 
 
+#### PW1-B
 
 - What were the differences between setting the rotation property and calling the rotateX() function? Did it behave as it would in WebGL/WebCGF?
 
@@ -41,6 +43,7 @@ In WebGL/WebCGF, there is no direct `rotateX()` function; instead, you typically
 
 
 
+#### PW1-C
 - How does shininess affect material components (ambient, diffuse, specular)?
 
 Shininess only affects the specular component. Higher shininess values create smaller, more focused specular highlights, while lower values produce larger, softer highlights. Ambient and diffuse components remain unchanged by shininess.
@@ -53,9 +56,11 @@ Point light red: creates directional red lighting with shadows and highlights, a
 Ambient light red: uniformly tints the entire scene red without directional effects or shadows.
 
 - Point light red
+
 ![Screenshot](/pw1/screenshots/4.2.png)
 
 - Ambient light red
+
 ![Screenshot](/pw1/screenshots/4.3.png)
 
 - What changed visually when the light source was moved? How is that connected to the local illumination model?
@@ -64,4 +69,12 @@ The red ambient tint remained the same throughout. The bright white spot from th
 This happens because the local illumination model computes lighting per-point using the light direction vector L. When the light moves, L changes for each surface point, affecting the diffuse term (L·N) and specular highlights, while ambient lighting stays constant.
 
 - Ambient light red and flipped position of light
+
 ![Screenshot](/pw1/screenshots/4.4.png)
+
+
+
+#### PW1-E
+- Were you able to see changes in real time of the wrap mode? What was necessary for those changes to happen?
+
+Yes, changes in the wrap mode were visible in real time. It was necessary to update the texture coordinates of the object to reflect the new wrap mode settings. This involved modifying the texture parameters and ensuring that the texture was re-applied to the object after changing the wrap mode.

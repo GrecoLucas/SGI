@@ -46,6 +46,16 @@ class MyGuiInterface  {
         tableFolder.add(this.contents, 'tableEnabled', true).name("enabled");
         tableFolder.open()
 
+
+        const textureFolder = this.datgui.addFolder( 'Textures' );
+        textureFolder.add(this.contents, 'floorWrapMode', ['Repeat', 'ClampToEdge']).name("Floor Wrap Mode").onChange( (value) => { 
+            this.contents.updateFloorWrapMode(value) 
+        });
+        textureFolder.add(this.contents, 'windowWrapMode', ['Repeat', 'ClampToEdge']).name("Window Wrap Mode").onChange( (value) => { 
+            this.contents.updateWindowWrapMode(value) 
+        });
+        textureFolder.open();
+        
         const data = {  
             'diffuse color': this.contents.diffusePlaneColor,
             'specular color': this.contents.specularPlaneColor,

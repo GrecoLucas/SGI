@@ -29,6 +29,10 @@ class MyContents  {
 
         this.wallMeshes = []
 
+        this.floorTexture = null
+        this.windowTexture = null
+        this.floorWrapMode = 'Repeat'
+        this.windowWrapMode = 'ClampToEdge'
         // plane related attributes 
         // 50% gray
         this.diffusePlaneColor = "#808080"
@@ -99,6 +103,7 @@ class MyContents  {
                 texture.repeat.set(textureScale, textureScale); // Set repeat: 3 times in U, 4 times in V
                 floorMaterial.map = texture;
                 floorMaterial.needsUpdate = true;
+                this.floorTexture = texture;
             },
         );
 
@@ -118,6 +123,7 @@ class MyContents  {
         windowTexture.wrapT = THREE.ClampToEdgeWrapping;
         windowTexture.repeat.set(1.5, 1.5); 
         windowTexture.offset.set(-0.25, -0.25);
+        this.windowTexture = windowTexture;
         let windowMaterial = new THREE.MeshBasicMaterial({
             map: windowTexture,
             side: THREE.DoubleSide
@@ -201,6 +207,7 @@ class MyContents  {
             }
         }
     }
+    
     /**
      * updates the specular plane color and the material
      * @param {THREE.Color} value 
@@ -209,6 +216,7 @@ class MyContents  {
         this.specularPlaneColor = value
         this.planeMaterial.specular.set(this.specularPlaneColor)
     }
+    
     /**
      * updates the plane shininess and the material
      * @param {number} value 
@@ -248,6 +256,34 @@ class MyContents  {
         }
     }
 
+
+    /**
+     * Updates the floor texture wrap mode
+     * @param {string} wrapMode - 'Repeat' or 'ClampToEdge'
+     */
+    updateFloorWrapMode(wrapMode) {
+        this.floorWrapMode = wrapMode;
+        if (this.floorTexture) {
+            const wrapType = wrapMode === 'Repeat' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+            this.floorTexture.wrapS = wrapType;
+            this.floorTexture.wrapT = wrapType;
+            this.floorTexture.needsUpdate = true;
+        }
+    }   
+
+    /**
+     * Updates the window texture wrap mode
+     * @param {string} wrapMode - 'Repeat' or 'ClampToEdge'
+     */
+    updateWindowWrapMode(wrapMode) {
+        this.windowWrapMode = wrapMode;
+        if (this.windowTexture) {
+            const wrapType = wrapMode === 'Repeat' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+            this.windowTexture.wrapS = wrapType;
+            this.windowTexture.wrapT = wrapType;
+            this.windowTexture.needsUpdate = true;
+        }
+    }
     /**
      * updates the contents
      * this method is called from the render method of the app
