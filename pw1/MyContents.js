@@ -27,6 +27,20 @@ class MyContents  {
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+
+
+        // circle related attributes
+        this.circleMesh = null
+        this.circleRadius = 1.0
+        this.circleSegments = 32
+        this.circleThetaStart = 0
+        this.circleThetaLength = Math.PI * 2
+        
+
+        // sphere related attributes
+        // cylinder related attributes
+        // cone related attributes
+        // polyhedron related attributes
     }
 
     /**
@@ -41,7 +55,7 @@ class MyContents  {
         this.boxMesh = new THREE.Mesh( box, boxMaterial );
         
 
-        // Option 1 - how it was before
+        // Option 1 - How it was originally
         // this.boxMesh.rotation.x = -Math.PI / 2;
         // this.boxMesh.position.y = this.boxDisplacement.y;
 
@@ -62,10 +76,17 @@ class MyContents  {
         // this.boxMesh.scale.set(3,2,1)
 
         // Option 5 - Replaced .rotation with .rotateX
-        // this.boxMesh.position.y = this.boxDisplacement.y;
-        // this.boxMesh.rotateX(30 * (Math.PI / 180));
-        // this.boxMesh.rotateX(30 * (Math.PI / 180));
-        // this.boxMesh.scale.set(3,2,1)
+        this.boxMesh.position.y = this.boxDisplacement.y;
+        this.boxMesh.rotateX(30 * (Math.PI / 180));
+        this.boxMesh.rotateX(30 * (Math.PI / 180));
+        this.boxMesh.scale.set(3,2,1)
+    }
+
+    buildCircle() {
+        let circleMaterial = new THREE.MeshBasicMaterial( { color: 0xffff00 } );
+        let circle = new THREE.CircleGeometry( this.circleRadius, this.circleSegments, this.circleThetaStart, this.circleThetaLength );
+        this.circleMesh = new THREE.Mesh( circle, circleMaterial );
+        this.app.scene.add( this.circleMesh );
     }
 
     /**
@@ -95,6 +116,7 @@ class MyContents  {
         this.app.scene.add( ambientLight );
 
         this.buildBox()
+        this.buildCircle()
         
         // Create a Plane Mesh with basic material
         
