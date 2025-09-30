@@ -21,7 +21,7 @@ class MyContents  {
         this.boxEnabled = false  // Turing box to false
         this.lastBoxEnabled = null
         this.lastWallsEnabled = null
-        this.tableEnabled = false
+        this.tableEnabled = true
         this.lastTableEnabled = null
         this.wallsEnabled = true
         this.boxDisplacement = new THREE.Vector3(0,2,0)
@@ -33,6 +33,7 @@ class MyContents  {
         this.windowTexture = null
         this.floorWrapMode = 'Repeat'
         this.windowWrapMode = 'ClampToEdge'
+        this.disableTextures = false
         // plane related attributes 
         // 50% gray
         this.diffusePlaneColor = "#808080"
@@ -43,6 +44,15 @@ class MyContents  {
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
 
         this.tableObject = null
+        this.ambientLightColor = 0x444444
+
+        // directional light references
+        this.directionalLight = null
+        this.directionalLightHelper = null
+
+        // Spotlight references
+        this.spotLight = null
+        this.spotLightHelper = null
         }
 
     /**
@@ -73,19 +83,51 @@ class MyContents  {
             this.app.scene.add(this.axis)
         }
 
-        // add a point light on top of the model
-        const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
-        pointLight.position.set( 0, 20, 0 );
-        this.app.scene.add( pointLight );
-
-        // add a point light helper for the previous point light
-        const sphereSize = 0.5;
-        const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        this.app.scene.add( pointLightHelper );
+        //  // add a point light on top of the model
+        //  const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
+        //  pointLight.position.set( 0, 20, 0 );
+        //  this.app.scene.add( pointLight );
+        //  
+        //  // add a point light helper for the previous point light
+        //  const sphereSize = 0.5;
+        //  const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
+        //  this.app.scene.add( pointLightHelper );
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0xffffff);
+        const ambientLight = new THREE.AmbientLight( this.ambientLightColor );
         this.app.scene.add( ambientLight );
+
+        // Create a directional light with white color, intensity 1 cd, position (0,10,0)
+        this.directionalLight = new THREE.DirectionalLight( 0xffffff, 1 );
+        this.directionalLight.position.set( 0, 10, 0 );
+
+        // Set the target position and add both light and target to the scene
+        this.directionalLight.target.position.set(0, 0, 0);
+        this.app.scene.add(this.directionalLight);
+        this.app.scene.add(this.directionalLight.target);
+
+        
+        // Create and add a helper for the directional light (size 1)
+        this.directionalLightHelper = new THREE.DirectionalLightHelper(this.directionalLight, 1);
+        this.app.scene.add(this.directionalLightHelper);
+        
+        // spotlight
+        this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, THREE.MathUtils.degToRad(20), 0, 0);
+        this.spotLight.position.set(5, 10, 2);
+        this.spotLight.target.position.set(1, 0, 1);
+        this.app.scene.add(this.spotLight);
+        this.app.scene.add(this.spotLight.target);
+
+        this.spotLightHelper = new THREE.SpotLightHelper(this.spotLight);
+        this.app.scene.add(this.spotLightHelper);
+
+        // directional light and spotlight are created and added to the scene
+        this.directionalLight.intensity = 15;
+        this.directionalLight.position.copy(this.spotLight.position);
+        this.directionalLight.target.position.copy(this.spotLight.target.position);
+        if (this.directionalLightHelper) this.directionalLightHelper.update();
+        if (this.spotLightHelper) this.spotLightHelper.update();
+
 
         this.buildBox()
         
@@ -104,6 +146,7 @@ class MyContents  {
                 floorMaterial.map = texture;
                 floorMaterial.needsUpdate = true;
                 this.floorTexture = texture;
+                this.floorMaterial = floorMaterial; // Store reference to floor material
             },
         );
 
@@ -117,7 +160,6 @@ class MyContents  {
         // Create separate double-sided material for walls (without floor texture)
         let wallsMaterial = this.planeMaterial.clone();
         wallsMaterial.side = THREE.DoubleSide;
-
         const windowTexture = new THREE.TextureLoader().load('textures/window.jpg');
         windowTexture.wrapS = THREE.ClampToEdgeWrapping;
         windowTexture.wrapT = THREE.ClampToEdgeWrapping;
@@ -128,6 +170,7 @@ class MyContents  {
             map: windowTexture,
             side: THREE.DoubleSide
         });
+        this.originalWindowMaterial = windowMaterial;
         
         let wall1 = new THREE.PlaneGeometry( 5, 5 );
         let wall1Mesh = new THREE.Mesh( wall1, windowMaterial );
@@ -136,7 +179,7 @@ class MyContents  {
         this.wallMeshes.push(wall1Mesh);
         this.app.scene.add( wall1Mesh );
 
-        let wall2 = new THREE.PlaneGeometry( 20, 5 );
+        let wall2 = new THREE.PlaneGeometry( 20, 5);
         let wall2Mesh = new THREE.Mesh( wall2, wallsMaterial );
         wall2Mesh.position.x = -10;
         wall2Mesh.position.y = 2.5;
@@ -271,6 +314,32 @@ class MyContents  {
         }
     }   
 
+    toggleTextures() {
+        // Toggle floor texture
+        if (this.floorMaterial) {
+            if (this.disableTextures) {
+                this.floorMaterial.map = null;
+            } else {
+                this.floorMaterial.map = this.floorTexture;
+            }
+            this.floorMaterial.needsUpdate = true;
+        }
+        
+        // Toggle window texture on the first wall (wall with window)
+        if (this.wallMeshes.length > 0) {
+            const windowWall = this.wallMeshes[0];
+            if (this.disableTextures) {
+                // Create plain material without texture
+                windowWall.material = new THREE.MeshBasicMaterial({
+                    color: "#808080",
+                    side: THREE.DoubleSide
+                });
+            } else {
+                // Restore original textured material
+                windowWall.material = this.originalWindowMaterial;
+            }
+        }
+    }
     /**
      * Updates the window texture wrap mode
      * @param {string} wrapMode - 'Repeat' or 'ClampToEdge'
@@ -304,8 +373,126 @@ class MyContents  {
         // check if table needs to be updated
         this.updateTableIfRequired()
         
+        if (this.directionalLightHelper) this.directionalLightHelper.update();
+        if (this.spotLightHelper) this.spotLightHelper.update();
     }
 
+
+    /**
+     * set directional light intensity (updates helper when present)
+     * @param {number} value
+     */
+    setDirectionalLightIntensity(value) {
+        if (this.directionalLight) {
+            this.directionalLight.intensity = value;
+            if (this.directionalLightHelper) this.directionalLightHelper.update();
+        }
+    }
+
+    /**
+     * set directional light position (updates helper)
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     */
+    setDirectionalLightPosition(x, y, z) {
+        if (this.directionalLight) {
+            this.directionalLight.position.set(x, y, z);
+            if (this.directionalLightHelper) this.directionalLightHelper.update();
+        }
+    }
+
+    /**
+     * set directional light target (updates helper)
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     */
+    setDirectionalLightTarget(x, y, z) {
+        if (this.directionalLight) {
+            this.directionalLight.target.position.set(x, y, z);
+            // Make sure the target is in the scene
+            this.app.scene.add(this.directionalLight.target);
+            if (this.directionalLightHelper) this.directionalLightHelper.update();
+        }
+    }
+
+    // Spotight methods
+    setSpotLightColor(value) {
+        if (this.spotLight) {
+            this.spotLight.color.set(value);
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
+
+    setSpotLightIntensity(value) {
+        if (this.spotLight) {
+            this.spotLight.intensity = value;
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
+
+    setSpotLightDistance(value) {
+        if (this.spotLight) {
+            this.spotLight.distance = value;
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
+
+    setSpotLightAngleDegrees(deg) {
+        if (this.spotLight) {
+            this.spotLight.angle = THREE.MathUtils.degToRad(deg);
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
+
+    setSpotLightPenumbra(value) {
+        if (this.spotLight) {
+            // value expected in [0,1]
+            this.spotLight.penumbra = value;
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
+
+    setSpotLightDecay(value) {
+        if (this.spotLight) {
+            this.spotLight.decay = value;
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
+
+    setSpotLightPositionY(y) {
+        if (this.spotLight) {
+            this.spotLight.position.y = y;
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+        // also update directional to match position for visual comparison
+        if (this.directionalLight) {
+            this.directionalLight.position.copy(this.spotLight.position);
+            if (this.directionalLightHelper) this.directionalLightHelper.update();
+        }
+    }
+
+    setSpotLightTargetY(y) {
+        if (this.spotLight) {
+            this.spotLight.target.position.y = y;
+            this.app.scene.add(this.spotLight.target);
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+        // also update directional target
+        if (this.directionalLight) {
+            this.directionalLight.target.position.copy(this.spotLight.target.position);
+            this.app.scene.add(this.directionalLight.target);
+            if (this.directionalLightHelper) this.directionalLightHelper.update();
+        }
+    }
+
+    setSpotLightVisible(flag) {
+        if (this.spotLight) {
+            this.spotLight.visible = !!flag;
+            if (this.spotLightHelper) this.spotLightHelper.update();
+        }
+    }
 }
 
 export { MyContents };
