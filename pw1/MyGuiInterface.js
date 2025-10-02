@@ -29,6 +29,12 @@ class MyGuiInterface  {
      * Initialize the gui interface
      */
     init() {
+
+        const axisFolder = this.datgui.addFolder( 'Axis' );
+        axisFolder.add(this.contents, 'axisEnabled', true).name("enabled").onChange( (value) => { 
+            if (this.contents.axis) this.contents.axis.visible = value
+        });
+
         // add a folder to the gui interface for the box
         const boxFolder = this.datgui.addFolder( 'Box' );
         // note that we are using a property from the contents object 

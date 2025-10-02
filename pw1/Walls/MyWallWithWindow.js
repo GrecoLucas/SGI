@@ -11,17 +11,16 @@ class MyWallWithWindow extends THREE.Object3D {
         this.app = app;
         this.material = material || new THREE.MeshPhongMaterial({ color: 0xdddddd });
 
-        this.windowposX = 4;
+        this.windowposX = 1;
         this.windowposY = 6;
-        this.windowwidth = 6;
-        this.windowheight = 4;
+        this.windowwidth = 14;
+        this.windowheight = 6;
         this.wallwidth = 20;
         this.wallheight = 10;
 
-        // properties expected by MyWalls
-        this.mesh = null;
-        this.windowTexture = null;
-        this.windowMaterial = null;
+        // wall thickness (used for extrude and window placement)
+        this.wallDepth = 0.1;
+
 
         this.buildWall();
     }
@@ -57,23 +56,14 @@ class MyWallWithWindow extends THREE.Object3D {
         wallShape.holes.push(hole);
 
         // Create geometry from shape and give it some thickness using ExtrudeGeometry
-        const extrudeSettings = { depth: 0.5, bevelEnabled: false };
+        const extrudeSettings = { depth: this.wallDepth, bevelEnabled: false };
         const geom = new THREE.ExtrudeGeometry(wallShape, extrudeSettings);
 
-        // Create material for the wall
-    // Use provided material if available, clone so we can modify per-wall properties
-    const mat = this.material.clone ? this.material.clone() : this.material;
-    if (mat) mat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geom, mat);
+        this.mesh = new THREE.Mesh(geom, this.material.clone());
+        this.windowMaterial = this.material.clone();
 
-    // expose the mesh and material so external code (MyWalls) can access/clone them
-    this.mesh = mesh;
-    this.windowMaterial = mat;
-    // windowTexture remains null by default; if you want a texture, set this.windowTexture later
-
-        // Position the wall so that its base sits at y=0
-        mesh.position.y = wh / 2;
-
-        this.add(mesh);
+        this.mesh.position.y = wh / 2;
+        this.add(this.mesh);
     }
+
 }

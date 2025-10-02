@@ -16,7 +16,7 @@ class MyContents  {
     constructor(app) {
         this.app = app
         this.axis = null
-
+        this.axisEnabled = false
         // box related attributes
         this.boxMesh = null
         this.boxMeshSize = 1.0

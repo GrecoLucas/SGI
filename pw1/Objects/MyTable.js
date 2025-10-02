@@ -17,7 +17,7 @@ class MyTable extends THREE.Object3D {
         this.topDepth = 4.0;
         this.topThickness = 0.15;
         this.legRadius = 0.08;
-        this.legHeight = 2.0;
+        this.legHeight = 4.0;
         this.legSegments = 16;
         this.vase = null;
         this.monitor = null;
