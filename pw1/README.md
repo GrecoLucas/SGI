@@ -73,8 +73,31 @@ This happens because the local illumination model computes lighting per-point us
 ![Screenshot](/pw1/screenshots/4.4.png)
 
 
+#### PW1-D
+- Were there any unexpected behaviors with any of the requested changes?
+No. All requested changes (spot angle, penumbra presets, Y position/target, visibility toggle) behaved as expected and updated in real time.
+
+- Did the light helper behave as expected?
+Yes. The SpotLightHelper and DirectionalLightHelper update and follow changes to the spotlight angle, penumbra, position Y and target Y (ex.: first screenshot shows target Y = 0, second shows target Y = 3 — the helper visualization moves accordingly). 
+
+- Target Y = 0
+
+![Screenshot](/pw1/screenshots/4.5.png)
+
+
+- Target Y = 3
+
+![Screenshot](/pw1/screenshots/4.6.png)
 
 #### PW1-E
 - Were you able to see changes in real time of the wrap mode? What was necessary for those changes to happen?
 
 Yes, changes in the wrap mode were visible in real time. It was necessary to update the texture coordinates of the object to reflect the new wrap mode settings. This involved modifying the texture parameters and ensuring that the texture was re-applied to the object after changing the wrap mode.
+
+- Texture in the middle of the wall
+
+![Screenshot](/pw1/screenshots/5.1.png)
+
+- Texture clamping to the edge
+
+![Screenshot](/pw1/screenshots/5.2.png)

@@ -114,7 +114,7 @@ class MyContents  {
         // spotlight
         this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, THREE.MathUtils.degToRad(20), 0, 0);
         this.spotLight.position.set(5, 10, 2);
-        this.spotLight.target.position.set(1, 0, 1);
+        this.spotLight.target.position.set(1, 3, 1); // Set target's Y coordinate to 3
         this.app.scene.add(this.spotLight);
         this.app.scene.add(this.spotLight.target);
 
@@ -172,10 +172,10 @@ class MyContents  {
         });
         this.originalWindowMaterial = windowMaterial;
         
-        let wall1 = new THREE.PlaneGeometry( 5, 5 );
+        let wall1 = new THREE.PlaneGeometry( 20, 20 );
         let wall1Mesh = new THREE.Mesh( wall1, windowMaterial );
         wall1Mesh.position.z = -10;
-        wall1Mesh.position.y = 2.5;
+        wall1Mesh.position.y = 10;
         this.wallMeshes.push(wall1Mesh);
         this.app.scene.add( wall1Mesh );
 
