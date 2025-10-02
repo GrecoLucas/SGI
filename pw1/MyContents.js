@@ -81,9 +81,96 @@ class BoxItem {
             }
         }
     }
-
-
 }
+
+
+class CircleItem {
+    constructor() {
+        this.app = null
+        this.circleMesh = null
+        this.circleRadius = 1.0
+        this.circleSegments = 32
+        this.circleThetaStart = 0
+        this.circleThetaLength = Math.PI * 2
+    }
+
+    /**
+     * builds the mesh with material assigned
+     */
+    build() {
+        let circleMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+        let circle = new THREE.CircleGeometry(this.circleRadius, this.circleSegments, this.circleThetaStart, this.circleThetaLength);
+        this.circleMesh = new THREE.Mesh(circle, circleMaterial);
+        this.app.scene.add(this.circleMesh);
+    }
+}
+
+class SphereItem {
+    constructor() {
+        this.app = null
+        this.sphereMesh = null
+        this.sphereRadius = 1.0
+        this.sphereWidthSegments = 32
+        this.sphereHeightSegments = 16
+        this.spherePhiStart = 0
+        this.spherePhiLength = Math.PI * 2
+        this.sphereThetaStart = 0
+        this.sphereThetaLength = Math.PI
+    }
+
+    build() {
+        let sphereMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+        let sphere = new THREE.SphereGeometry(this.sphereRadius, this.sphereWidthSegments, this.sphereHeightSegments, this.spherePhiStart, this.spherePhiLength, this.sphereThetaStart, this.sphereThetaLength);
+        this.sphereMesh = new THREE.Mesh(sphere, sphereMaterial);
+        this.app.scene.add(this.sphereMesh);
+    }
+}
+
+class ConeItem {
+    constructor() {
+        this.app = null
+        this.size = 1.0
+    }
+
+    build() {
+        let coneMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+        let cone = new THREE.ConeGeometry(this.size, this.size * 2, 32);
+        this.coneMesh = new THREE.Mesh(cone, coneMaterial);
+        this.app.scene.add(this.coneMesh);
+    }
+}
+
+class CylinderItem {
+    constructor() {
+        this.app = null
+        this.size = 1.0
+    }
+
+    build() {
+        let cylinderMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+        let cylinder = new THREE.CylinderGeometry(this.size, this.size, this.size * 2, 32);
+        this.cylinderMesh = new THREE.Mesh(cylinder, cylinderMaterial);
+        this.app.scene.add(this.cylinderMesh);
+    }
+}
+
+class PolyhedronItem {
+    constructor() {
+        this.app = null
+        this.size = 1.0
+    }
+
+    build() {
+        let polyhedronMaterial = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+        let polyhedron = new THREE.OctahedronGeometry(this.size);
+        this.polyhedronMesh = new THREE.Mesh(polyhedron, polyhedronMaterial);
+        this.app.scene.add(this.polyhedronMesh);
+    }
+}
+
+
+
+
 
 /**
  *  This class contains the contents of out application
@@ -100,6 +187,24 @@ class MyContents {
 
         this.boxItem = new BoxItem()
         this.boxItem.app = app  // assign the app reference
+
+        this.circleItem = new CircleItem()
+        this.circleItem.app = app  // assign the app reference
+
+        this.sphereItem = new SphereItem()
+        this.sphereItem.app = app  // assign the app reference
+
+        this.coneItem = new ConeItem()
+        this.coneItem.app = app
+
+        this.cylinderItem = new CylinderItem()
+        this.cylinderItem.app = app
+
+        this.polyhedronItem = new PolyhedronItem()
+        this.polyhedronItem.app = app
+
+
+
         // boxItem.buildBox()
         // boxItem.updateBoxIfRequired()
 
@@ -112,28 +217,9 @@ class MyContents {
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess
         })
 
-
-        // circle related attributes
-        this.circleMesh = null
-        this.circleRadius = 1.0
-        this.circleSegments = 32
-        this.circleThetaStart = 0
-        this.circleThetaLength = Math.PI * 2
-
-
-        // sphere related attributes
         // cylinder related attributes
         // cone related attributes
         // polyhedron related attributes
-    }
-
-
-
-    buildCircle() {
-        let circleMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
-        let circle = new THREE.CircleGeometry(this.circleRadius, this.circleSegments, this.circleThetaStart, this.circleThetaLength);
-        this.circleMesh = new THREE.Mesh(circle, circleMaterial);
-        this.app.scene.add(this.circleMesh);
     }
 
     /**
@@ -165,7 +251,13 @@ class MyContents {
 
 
         this.boxItem.buildBox()
-        this.buildCircle()
+        // this.circleItem.build()
+        // this.sphereItem.build()
+        // this.coneItem.build()
+        // this.cylinderItem.build()
+        // this.polyhedronItem.build()
+
+
 
         // Create a Plane Mesh with basic material
 
