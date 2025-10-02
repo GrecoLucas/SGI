@@ -52,11 +52,9 @@ class MyContents  {
 
         // directional light references
         this.directionalLight = null
-        this.directionalLightHelper = null
 
         // Spotlight references
         this.spotLight = null
-        this.spotLightHelper = null
         }
 
     /**
@@ -110,28 +108,18 @@ class MyContents  {
         this.app.scene.add(this.directionalLight);
         this.app.scene.add(this.directionalLight.target);
 
-        
-        // Create and add a helper for the directional light (size 1)
-        this.directionalLightHelper = new THREE.DirectionalLightHelper(this.directionalLight, 1);
-        this.app.scene.add(this.directionalLightHelper);
-        
         // spotlight
-        this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, THREE.MathUtils.degToRad(20), 0, 0);
+        this.spotLight = new THREE.SpotLight(0xffffff, 8, 14, THREE.MathUtils.degToRad(20), 0, 0);
         this.spotLight.position.set(5, 10, 2);
         this.spotLight.target.position.set(1, 3, 1); // Set target's Y coordinate to 3
         this.app.scene.add(this.spotLight);
         this.app.scene.add(this.spotLight.target);
 
-        this.spotLightHelper = new THREE.SpotLightHelper(this.spotLight);
-        this.app.scene.add(this.spotLightHelper);
 
         // directional light and spotlight are created and added to the scene
-        this.directionalLight.intensity = 15;
+        this.directionalLight.intensity = 8;
         this.directionalLight.position.copy(this.spotLight.position);
         this.directionalLight.target.position.copy(this.spotLight.target.position);
-        if (this.directionalLightHelper) this.directionalLightHelper.update();
-        if (this.spotLightHelper) this.spotLightHelper.update();
-
 
         this.buildBox()
         
@@ -166,7 +154,7 @@ class MyContents  {
         wallsMaterial.side = THREE.DoubleSide;
         wallsMaterial.emissive = new THREE.Color(this.diffusePlaneColor);
         wallsMaterial.needsUpdate = true;
-        // create walls via MyWalls helper
+        // create walls via MyWalls
         this.wallsObject = new MyWalls(this.app, this.planeMaterial, this.diffusePlaneColor)
         this.wallsObject.init()
         // keep a reference to wallMeshes for backward compatibility
@@ -345,9 +333,6 @@ class MyContents  {
 
         // check if table needs to be updated
         this.updateTableIfRequired()
-        
-        if (this.directionalLightHelper) this.directionalLightHelper.update();
-        if (this.spotLightHelper) this.spotLightHelper.update();
     }
 
 
@@ -358,7 +343,6 @@ class MyContents  {
     setDirectionalLightIntensity(value) {
         if (this.directionalLight) {
             this.directionalLight.intensity = value;
-            if (this.directionalLightHelper) this.directionalLightHelper.update();
         }
     }
 
@@ -371,7 +355,6 @@ class MyContents  {
     setDirectionalLightPosition(x, y, z) {
         if (this.directionalLight) {
             this.directionalLight.position.set(x, y, z);
-            if (this.directionalLightHelper) this.directionalLightHelper.update();
         }
     }
 
@@ -386,7 +369,6 @@ class MyContents  {
             this.directionalLight.target.position.set(x, y, z);
             // Make sure the target is in the scene
             this.app.scene.add(this.directionalLight.target);
-            if (this.directionalLightHelper) this.directionalLightHelper.update();
         }
     }
 
@@ -394,55 +376,46 @@ class MyContents  {
     setSpotLightColor(value) {
         if (this.spotLight) {
             this.spotLight.color.set(value);
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 
     setSpotLightIntensity(value) {
         if (this.spotLight) {
             this.spotLight.intensity = value;
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 
     setSpotLightDistance(value) {
         if (this.spotLight) {
             this.spotLight.distance = value;
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 
     setSpotLightAngleDegrees(deg) {
         if (this.spotLight) {
             this.spotLight.angle = THREE.MathUtils.degToRad(deg);
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 
     setSpotLightPenumbra(value) {
         if (this.spotLight) {
-            // value expected in [0,1]
             this.spotLight.penumbra = value;
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 
     setSpotLightDecay(value) {
         if (this.spotLight) {
             this.spotLight.decay = value;
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 
     setSpotLightPositionY(y) {
         if (this.spotLight) {
             this.spotLight.position.y = y;
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
         // also update directional to match position for visual comparison
         if (this.directionalLight) {
             this.directionalLight.position.copy(this.spotLight.position);
-            if (this.directionalLightHelper) this.directionalLightHelper.update();
         }
     }
 
@@ -450,20 +423,17 @@ class MyContents  {
         if (this.spotLight) {
             this.spotLight.target.position.y = y;
             this.app.scene.add(this.spotLight.target);
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
         // also update directional target
         if (this.directionalLight) {
             this.directionalLight.target.position.copy(this.spotLight.target.position);
             this.app.scene.add(this.directionalLight.target);
-            if (this.directionalLightHelper) this.directionalLightHelper.update();
         }
     }
 
     setSpotLightVisible(flag) {
         if (this.spotLight) {
             this.spotLight.visible = !!flag;
-            if (this.spotLightHelper) this.spotLightHelper.update();
         }
     }
 }

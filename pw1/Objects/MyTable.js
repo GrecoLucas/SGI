@@ -19,6 +19,7 @@ class MyTable extends THREE.Object3D {
         this.vase = null;
         this.monitor = null;
         this.headPhones = null;
+        this.headsetOffsetY = 0.35;
 
         // Keep references to parts so we can update them later
         this.topMesh = null;
@@ -80,7 +81,8 @@ class MyTable extends THREE.Object3D {
     buildHeadPhones() {
         this.headPhones = new MyHeadPhones();
         this.headPhones.rotation.x = Math.PI / 2;
-        this.headPhones.position.set(0, this.legHeight + this.topThickness/2 + 0.35, -2.5);
+        // Position headset slightly above the tabletop using headsetOffsetY
+        this.headPhones.position.set(0, this.legHeight + this.topThickness/2 + this.headsetOffsetY, -2.5);
         this.add(this.headPhones);
     }
 
@@ -108,7 +110,8 @@ class MyTable extends THREE.Object3D {
         }
 
         if (this.headPhones) {
-            this.headPhones.position.y = this.legHeight + this.topThickness/2;
+            // maintain the same offset above the tabletop whenever table dimensions change
+            this.headPhones.position.y = this.legHeight + this.topThickness/2 + this.headsetOffsetY;
         }
     }
 }
