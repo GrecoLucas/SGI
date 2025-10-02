@@ -1,135 +1,145 @@
 import * as THREE from 'three';
+import { MyVase } from './MyVase.js';
+import { MyMonitor } from './MyMonitor.js';
+import { MyHeadPhones } from './MyHeadPhones.js';
+import { MyBook } from './MyBook.js';
+import { MyCup } from './MyCup.js';
+import { MyJug } from './MyJug.js';
+export { MyTable };
 
 class MyTable extends THREE.Object3D {
+
     constructor() {
         super();
 
-        // Tabletop
-        const tabletop = new THREE.Mesh(
-            new THREE.BoxGeometry(2, 0.1, 1.5),
-            new THREE.MeshPhongMaterial({ color: 0x8B4513 })
-        );
-        tabletop.position.y = 1;
-        this.add(tabletop);
+        // table dimensions
+        this.topWidth = 5.0;
+        this.topDepth = 4.0;
+        this.topThickness = 0.15;
+        this.legRadius = 0.08;
+        this.legHeight = 2.0;
+        this.legSegments = 16;
+        this.vase = null;
+        this.monitor = null;
+        this.headPhones = null;
+        this.headsetOffsetY = 0.35;
 
-        // Legs
-        const legGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 16);
-        const legMaterial = new THREE.MeshPhongMaterial({ color: 0x654321 });
-        const positions = [
-            [-0.9, 0.5, -0.6],
-            [0.9, 0.5, -0.6],
-            [-0.9, 0.5, 0.6],
-            [0.9, 0.5, 0.6]
+        // Keep references to parts so we can update them later
+        this.topMesh = null;
+        this.legMeshes = [];
+
+        this.buildTableTop();
+        this.buildCylinders();
+        this.buildVase();
+        this.buildMonitor();
+        this.buildHeadPhones();
+        this.buildBook();
+        this.buildCup();
+        this.buildJug();
+    }
+
+    buildCylinders() {
+        // Remove existing legs if any
+        this.legMeshes.forEach(m => this.remove(m));
+        this.legMeshes = [];
+
+        // Create new legs based on current dimensions
+        const cylGeom = new THREE.CylinderGeometry(this.legRadius, this.legRadius, this.legHeight, this.legSegments);
+        const xOff = (this.topWidth / 2) - (this.legRadius + 0.3);
+        const zOff = (this.topDepth / 2) - (this.legRadius + 0.2);
+        const legPositions = [
+            [ xOff, this.legHeight / 2,  zOff],
+            [-xOff, this.legHeight / 2,  zOff],
+            [ xOff, this.legHeight / 2, -zOff],
+            [-xOff, this.legHeight / 2, -zOff]
         ];
-        for (const pos of positions) {
-            const leg = new THREE.Mesh(legGeometry, legMaterial);
-            leg.position.set(...pos);
-            this.add(leg);
+        for (let i = 0; i < 4; i++) {
+            const legMesh = new THREE.Mesh(cylGeom.clone(), new THREE.MeshPhongMaterial({color: "#8B4513"}));
+            legMesh.position.set(...legPositions[i]);
+            this.add(legMesh);
+            this.legMeshes.push(legMesh);
+        }
+    }
+
+    buildTableTop() {
+        // Remove existing top if present
+        if (this.topMesh) this.remove(this.topMesh);
+
+        const topGeom = new THREE.BoxGeometry(this.topWidth, this.topThickness, this.topDepth);
+        this.topMesh = new THREE.Mesh(topGeom, new THREE.MeshPhongMaterial({color: "#8B4513"}));
+        this.topMesh.position.y = this.legHeight;
+        this.add(this.topMesh);
+    }
+
+
+    buildVase() {
+        this.vase = new MyVase();
+        this.vase.position.set(1.5, this.legHeight + this.topThickness/2, 1);
+        this.add(this.vase);
+    }
+
+    buildMonitor() {
+        this.monitor = new MyMonitor();
+        this.monitor.position.set(-1.5, this.legHeight + this.topThickness/2, 1);
+        this.add(this.monitor);
+    }
+
+    buildHeadPhones() {
+        this.headPhones = new MyHeadPhones();
+        this.headPhones.rotation.x = Math.PI / 2;
+        // Position headset slightly above the tabletop using headsetOffsetY
+        this.headPhones.position.set(-1.5, this.legHeight + this.topThickness/2 + this.headsetOffsetY, -2.5);
+        this.add(this.headPhones);
+    }
+
+    buildBook() {
+        this.book = new MyBook();
+        this.book.position.set(1.5, this.legHeight + this.topThickness/2, -1);
+        this.book.rotation.y = -Math.PI / 4;
+        this.book.scale.set(3, 3, 3);
+        this.add(this.book);
+    }
+
+    buildCup() {
+        this.cup = new MyCup();
+        this.cup.position.set(0.8, this.legHeight + this.topThickness/0.49, 0);
+        this.cup.scale.set(3, 3, 3);
+        this.add(this.cup);
+    }
+
+    buildJug() {
+        this.jug = new MyJug();
+        this.jug.position.set(1.8, this.legHeight + this.topThickness/1.9, 0);
+        this.jug.scale.set(3, 3, 3);
+        this.add(this.jug);
+    }
+
+    /**
+     * Update the geometry and positions of the table parts after changing dimensions.
+     * Call this after modifying topWidth, topDepth, topThickness, legRadius, legHeight.
+     */
+    updateLayout() {
+        // Update top
+        if (this.topMesh) {
+            this.topMesh.geometry.dispose();
+            this.topMesh.geometry = new THREE.BoxGeometry(this.topWidth, this.topThickness, this.topDepth);
+            this.topMesh.position.y = this.legHeight;
         }
 
-        // Add objects on the table
+        // Update legs: recreate to update radius/height and positions
+        this.buildCylinders();
 
-        // Book
-        const book = new THREE.Object3D();
+        // Update vase and monitor vertical positions so they sit on top
+        if (this.vase) {
+            this.vase.position.y = this.legHeight + this.topThickness/2;
+        }
+        if (this.monitor) {
+            this.monitor.position.y = this.legHeight + this.topThickness/2;
+        }
 
-        // Left pages (original)
-        const leftPagesGeometry = new THREE.CylinderGeometry(
-            0.25, 0.25, 0.22,
-            32, 1, true,
-            Math.PI * 0.84, Math.PI * 0.25
-        );
-        const leftPagesMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-        const leftPages = new THREE.Mesh(leftPagesGeometry, leftPagesMaterial);
-        leftPages.rotation.z = Math.PI / 2;
-        leftPages.rotation.x = Math.PI / 2;
-        leftPages.position.set(0, -0.21, -0.12); // Offset to left
-
-        // Right pages (mirrored)
-        const rightPagesGeometry = new THREE.CylinderGeometry(
-            0.25, 0.25, 0.22,
-            32, 1, true,
-            Math.PI * (2 - 0.84 - 0.25), Math.PI * 0.25 // Mirror thetaStart
-        );
-        const rightPagesMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-        const rightPages = new THREE.Mesh(rightPagesGeometry, rightPagesMaterial);
-        rightPages.rotation.z = Math.PI / 2;
-        rightPages.rotation.x = Math.PI / 2;
-        rightPages.position.set(0, -0.21, 0.12); // Offset to right
-
-        // Book cover (flat box under the pages)
-        const cover = new THREE.Mesh(
-            new THREE.BoxGeometry(0.25, 0.01, 0.43),
-            new THREE.MeshPhongMaterial({ color: 0x0000ff })
-        );
-        cover.position.set(0, 0.005, 0);
-
-        // Add to book object
-        book.add(cover);
-        book.add(leftPages);
-        book.add(rightPages);
-
-        // Position the whole book on the table
-        book.position.set(0.6, 1.05, -0.1);
-
-        this.add(book);
-
-        // Cup
-        const cupOuter = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.055, 0.05, 0.15, 24, 1, true), // openEnded: true
-            new THREE.MeshPhongMaterial({ color: 0xff0000, side: THREE.DoubleSide }));
-        cupOuter.position.set(0.5, 1.08, 0.3);
-        this.add(cupOuter);
-
-        // Cup bottom (thin disk)
-        const cupBottom = new THREE.Mesh(
-            new THREE.CircleGeometry(0.05, 24),
-            new THREE.MeshPhongMaterial({ color: 0xff0000, side: THREE.DoubleSide }));
-        cupBottom.rotation.x = -Math.PI / 2;
-        cupOuter.add(cupBottom);
-
-        // Water pourer (jug)
-        const pourer = new THREE.Object3D();
-
-        // Body (open top)
-        const body = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.07, 0.11, 0.22, 32, 1, true),
-            new THREE.MeshPhongMaterial({ color: 0xeeeeee, side: THREE.DoubleSide })
-        );
-        body.position.y = 1.11;
-        pourer.add(body);
-        
-        // Bottom disk (close only the bottom)
-        const bottom = new THREE.Mesh(
-            new THREE.CircleGeometry(0.11, 32),
-            new THREE.MeshPhongMaterial({ color: 0xeeeeee, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
-        );
-        bottom.position.y = 1.0; // bottom of the pourer
-        bottom.rotation.x = -Math.PI / 2;
-        pourer.add(bottom);
-
-        // Rim (torus)
-        const rim = new THREE.Mesh(
-            new THREE.TorusGeometry(0.07, 0.005, 16, 32),
-            new THREE.MeshPhongMaterial({ color: 0xcccccc })
-        );
-        rim.position.y = 1.22;
-        rim.rotation.x = Math.PI / 2;
-        pourer.add(rim);
-
-        // Handle (torus)
-        const handle = new THREE.Mesh(
-            new THREE.TorusGeometry(0.06, 0.012, 16, 100, Math.PI + Math.PI / 8),
-            new THREE.MeshPhongMaterial({ color: 0xcccccc })
-        );
-        handle.position.set(-0.09, 1.13, 0);
-        handle.rotation.z = Math.PI / 2 - Math.PI / 10;
-        pourer.add(handle);
-
-        // Position on table
-        pourer.position.set(0.2, 0.051, 0.3);
-        this.add(pourer);
-
+        if (this.headPhones) {
+            // maintain the same offset above the tabletop whenever table dimensions change
+            this.headPhones.position.y = this.legHeight + this.topThickness/2 + this.headsetOffsetY;
+        }
     }
 }
-
-export { MyTable };
