@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { MyWallWithWindow } from './Walls/MyWallWithWindow.js';
+import { MyWallWithDoor } from './Walls/MyWallWithDoor.js';
+import { MyWall } from './Walls/MyWall.js';
+
 class MyWalls {
     constructor(appApp, planeMaterial, diffusePlaneColor) {
         this.app = appApp
@@ -27,27 +30,28 @@ class MyWalls {
         wall1Mesh.position.y = 5;
         this.wallMeshes.push(wall1Mesh);
         this.app.scene.add(wall1Mesh);
-        this.windowTexture = this.windowwall.windowTexture;
-        this.originalWindowMaterial = this.windowwall.windowMaterial;
 
-        let wall2 = new THREE.PlaneGeometry( 20, 10);
-        let wall2Mesh = new THREE.Mesh( wall2, wallsMaterial );
+        // Wall 2 with door
+        this.doorWall = new MyWallWithDoor(this.app, wallsMaterial);
+        let wall2Mesh = this.doorWall.mesh;
         wall2Mesh.position.x = -10;
-        wall2Mesh.position.y = 5;
+        wall2Mesh.position.y = 5.001;
         wall2Mesh.rotation.y = Math.PI / 2;
         this.wallMeshes.push(wall2Mesh);
         this.app.scene.add( wall2Mesh );
 
-        let wall3 = new THREE.PlaneGeometry( 20, 10);
-        let wall3Mesh = new THREE.Mesh( wall3, wallsMaterial );
+        // Wall 3 without window or door
+        let wall3 = new MyWall(this.app, wallsMaterial);
+        let wall3Mesh = wall3.mesh;
         wall3Mesh.position.x = 10;
         wall3Mesh.position.y = 5;
         wall3Mesh.rotation.y = -Math.PI / 2;
         this.wallMeshes.push(wall3Mesh);
         this.app.scene.add( wall3Mesh );
 
-        let wall4 = new THREE.PlaneGeometry( 20, 10 );
-        let wall4Mesh = new THREE.Mesh( wall4, wallsMaterial );
+        // Wall 4 without window or door
+        let wall4 = new MyWall(this.app, wallsMaterial);
+        let wall4Mesh = wall4.mesh;
         wall4Mesh.position.z = 10;
         wall4Mesh.position.y = 5;
         wall4Mesh.rotation.y = Math.PI;

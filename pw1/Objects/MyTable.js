@@ -10,11 +10,11 @@ class MyTable extends THREE.Object3D {
         super();
 
         // table dimensions
-        this.topWidth = 5.0;
-        this.topDepth = 3.0;
+        this.topWidth = 10.0;
+        this.topDepth = 8.0;
         this.topThickness = 0.15;
         this.legRadius = 0.08;
-        this.legHeight = 2.0;
+        this.legHeight = 4.0;
         this.legSegments = 16;
         this.vase = null;
         this.monitor = null;
