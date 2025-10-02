@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
+import { MyTable } from './Objects/MyTable.js';
+import { MyTrack } from './Objects/MyTrack.js';
+import { MyWindow } from './Objects/MyWindow.js';
 
 /**
  *  This class contains the contents of out application
@@ -42,6 +45,7 @@ class MyContents  {
         // First order scaling, then rotation, then translation
         this.boxMesh.scale.set(3,2,1);
         this.boxMesh.rotation.x = THREE.MathUtils.degToRad(30);
+        //this.boxMesh.rotateX(Math.PI / 6);
         this.boxMesh.position.y = this.boxDisplacement.y;
 
         // Second order translation, then rotation, then scaling
@@ -87,6 +91,43 @@ class MyContents  {
         this.planeMesh.rotation.x = -Math.PI / 2;
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
+
+        // Add four walls
+        const wallMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+        const wallWidth = 10;
+        const wallHeight = 3;
+
+        // Wall 1: +Z
+        const wall1 = new THREE.Mesh(new THREE.PlaneGeometry(wallWidth, wallHeight), wallMaterial);
+        wall1.position.set(0, wallHeight / 2, wallWidth / 2);
+        this.app.scene.add(wall1);
+
+        // Wall 2: -Z
+        const wall2 = new THREE.Mesh(new THREE.PlaneGeometry(wallWidth, wallHeight), wallMaterial);
+        wall2.position.set(0, wallHeight / 2, -wallWidth / 2);
+        wall2.rotation.y = Math.PI;
+        this.app.scene.add(wall2);
+
+        // Wall 3: +X
+        const wall3 = new THREE.Mesh(new THREE.PlaneGeometry(wallWidth, wallHeight), wallMaterial);
+        wall3.position.set(wallWidth / 2, wallHeight / 2, 0);
+        wall3.rotation.y = -Math.PI / 2;
+        this.app.scene.add(wall3);
+
+        // Wall 4: -X
+        const wall4 = new THREE.Mesh(new THREE.PlaneGeometry(wallWidth, wallHeight), wallMaterial);
+        wall4.position.set(-wallWidth / 2, wallHeight / 2, 0);
+        wall4.rotation.y = Math.PI / 2;
+        this.app.scene.add(wall4);
+
+        // create and add a table to the scene
+        const table = new MyTable();
+        this.app.scene.add(table);
+
+        // create and add a window to the scene
+        const window = new MyWindow(2, 1.2, 0.08, 0.05);
+        window.position.set(0, 1.5, -5 + 0.01);
+        this.app.scene.add(window);
     }
     
     /**

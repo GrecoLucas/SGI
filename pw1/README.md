@@ -24,6 +24,10 @@
 
 - Did you observe any differences when changing the order of the lines manipulating the transformations?
 
-No
+No. When rendering the mesh, Three.js always applies the object properties in the same order: scale, rotation and then translation. If we were applying transformation methods to the matrix, then the order of the operations would matter.
 ![Screenshot](/pw1/screenshots/2.1.png)
 
+- What were the differences between setting the rotation property and calling the rotateX() function? Did it behave as it would in WebGL/WebCGF?
+
+Yes, there were differences. The block made two 30 rotations (60 total) instead of the previous case. This is another example of the difference between setting properties or applying tranformation methods. RotateX() matches the behavior of WebGL transformations, where order mattered, like calling glRotate.
+![Screenshot](/pw1/screenshots/2.2.png)
