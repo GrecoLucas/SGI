@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
-import { MyTable } from './MyTable.js';
+import { MyTable } from './Objects/MyTable.js';
+import { MyWalls } from './MyWalls.js';
 
 /**
  *  This class contains the contents of out application
@@ -27,9 +28,11 @@ class MyContents  {
         this.boxDisplacement = new THREE.Vector3(0,2,0)
 
 
-        this.wallMeshes = []
+    this.wallMeshes = []
 
-        this.floorTexture = null
+    this.wallsObject = null
+
+    this.floorTexture = null
         this.windowTexture = null
         this.floorWrapMode = 'Repeat'
         this.windowWrapMode = 'ClampToEdge'
@@ -43,8 +46,9 @@ class MyContents  {
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
 
-        this.tableObject = null
-        this.ambientLightColor = 0x444444
+    this.tableObject = null
+    this.ambientLightColor = 0x444444
+    this.ambientLight = null; // store ambient light so we can adjust it later if needed
 
         // directional light references
         this.directionalLight = null
@@ -93,9 +97,9 @@ class MyContents  {
         //  const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
         //  this.app.scene.add( pointLightHelper );
 
-        // add an ambient light
-        const ambientLight = new THREE.AmbientLight( this.ambientLightColor );
-        this.app.scene.add( ambientLight );
+    // add an ambient light (store reference to adjust intensity later)
+    this.ambientLight = new THREE.AmbientLight( this.ambientLightColor, 0.8 );
+    this.app.scene.add( this.ambientLight );
 
         // Create a directional light with white color, intensity 1 cd, position (0,10,0)
         this.directionalLight = new THREE.DirectionalLight( 0xffffff, 1 );
@@ -138,7 +142,7 @@ class MyContents  {
         // Loading floor texture using TextureLoader
         const loader = new THREE.TextureLoader();
         loader.load(
-            './textures/uv_grid.jpg',
+            './textures/floor.png',
             (texture) => {
                 texture.wrapS = THREE.RepeatWrapping;
                 texture.wrapT = THREE.RepeatWrapping;
@@ -160,48 +164,13 @@ class MyContents  {
         // Create separate double-sided material for walls (without floor texture)
         let wallsMaterial = this.planeMaterial.clone();
         wallsMaterial.side = THREE.DoubleSide;
-        const windowTexture = new THREE.TextureLoader().load('textures/window.jpg');
-        windowTexture.wrapS = THREE.ClampToEdgeWrapping;
-        windowTexture.wrapT = THREE.ClampToEdgeWrapping;
-        windowTexture.repeat.set(1.5, 1.5); 
-        windowTexture.offset.set(-0.25, -0.25);
-        this.windowTexture = windowTexture;
-        let windowMaterial = new THREE.MeshBasicMaterial({
-            map: windowTexture,
-            side: THREE.DoubleSide
-        });
-        this.originalWindowMaterial = windowMaterial;
-        
-        let wall1 = new THREE.PlaneGeometry( 20, 20 );
-        let wall1Mesh = new THREE.Mesh( wall1, windowMaterial );
-        wall1Mesh.position.z = -10;
-        wall1Mesh.position.y = 10;
-        this.wallMeshes.push(wall1Mesh);
-        this.app.scene.add( wall1Mesh );
-
-        let wall2 = new THREE.PlaneGeometry( 20, 5);
-        let wall2Mesh = new THREE.Mesh( wall2, wallsMaterial );
-        wall2Mesh.position.x = -10;
-        wall2Mesh.position.y = 2.5;
-        wall2Mesh.rotation.y = Math.PI / 2;
-        this.wallMeshes.push(wall2Mesh);
-        this.app.scene.add( wall2Mesh );
-
-        let wall3 = new THREE.PlaneGeometry( 20, 5 );
-        let wall3Mesh = new THREE.Mesh( wall3, wallsMaterial );
-        wall3Mesh.position.x = 10;
-        wall3Mesh.position.y = 2.5;
-        wall3Mesh.rotation.y = -Math.PI / 2;
-        this.wallMeshes.push(wall3Mesh);
-        this.app.scene.add( wall3Mesh );
-
-        let wall4 = new THREE.PlaneGeometry( 20, 5 );
-        let wall4Mesh = new THREE.Mesh( wall4, wallsMaterial );
-        wall4Mesh.position.z = 10;
-        wall4Mesh.position.y = 2.5;
-        wall4Mesh.rotation.y = Math.PI;
-        this.wallMeshes.push(wall4Mesh);
-        this.app.scene.add( wall4Mesh );
+        wallsMaterial.emissive = new THREE.Color(this.diffusePlaneColor);
+        wallsMaterial.needsUpdate = true;
+        // create walls via MyWalls helper
+        this.wallsObject = new MyWalls(this.app, this.planeMaterial, this.diffusePlaneColor)
+        this.wallsObject.init()
+        // keep a reference to wallMeshes for backward compatibility
+        this.wallMeshes = this.wallsObject.wallMeshes
 
         this.tableObject = new MyTable()
         this.tableObject.position.set(0,0,0)
@@ -221,15 +190,15 @@ class MyContents  {
     updateWallsIfRequired() {
         if (this.wallsEnabled !== this.lastWallsEnabled) {
             this.lastWallsEnabled = this.wallsEnabled
-            if (this.wallsEnabled) {
-                this.wallMeshes.forEach(wall => {
-                    this.app.scene.add(wall)
-                })
-            }
-            else {
-                this.wallMeshes.forEach(wall => {
-                    this.app.scene.remove(wall)
-                })
+            if (this.wallsObject) {
+                if (this.wallsEnabled) this.wallsObject.addToScene()
+                else this.wallsObject.removeFromScene()
+            } else {
+                if (this.wallsEnabled) {
+                    this.wallMeshes.forEach(wall => { this.app.scene.add(wall) })
+                } else {
+                    this.wallMeshes.forEach(wall => { this.app.scene.remove(wall) })
+                }
             }
         }
     }
@@ -326,17 +295,19 @@ class MyContents  {
         }
         
         // Toggle window texture on the first wall (wall with window)
-        if (this.wallMeshes.length > 0) {
+        if (this.wallsObject) {
+            this.wallsObject.toggleTextures(this.disableTextures, this.diffusePlaneColor)
+        } else if (this.wallMeshes.length > 0) {
             const windowWall = this.wallMeshes[0];
             if (this.disableTextures) {
-                // Create plain material without texture
-                windowWall.material = new THREE.MeshBasicMaterial({
-                    color: "#808080",
-                    side: THREE.DoubleSide
-                });
+               windowWall.material = new THREE.MeshBasicMaterial({
+                   color: this.diffusePlaneColor,
+                   side: THREE.DoubleSide
+               });
             } else {
-                // Restore original textured material
-                windowWall.material = this.originalWindowMaterial;
+                const mat = this.originalWindowMaterial && this.originalWindowMaterial.clone ? this.originalWindowMaterial.clone() : this.originalWindowMaterial;
+                if (mat) mat.side = THREE.DoubleSide;
+                windowWall.material = mat;
             }
         }
     }
@@ -346,7 +317,9 @@ class MyContents  {
      */
     updateWindowWrapMode(wrapMode) {
         this.windowWrapMode = wrapMode;
-        if (this.windowTexture) {
+        if (this.wallsObject) {
+            this.wallsObject.updateWindowWrapMode(wrapMode)
+        } else if (this.windowTexture) {
             const wrapType = wrapMode === 'Repeat' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
             this.windowTexture.wrapS = wrapType;
             this.windowTexture.wrapT = wrapType;

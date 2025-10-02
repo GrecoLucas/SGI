@@ -7,18 +7,6 @@
 | Gustavo Poção Mateus| 202403109 | up202403109@fe.up.pt |
 | Lucas Greco do Espírito Santo Jorge | 202208296 | up202208296@fe.up.pt |
 
-----
-## Project information
-
-- (items describing main strong points)
-- Scene
-  - (Brief description of the created scene)
-  - (relative link to the scene)
-----
-## Issues/Problems
-
-- (items describing unimplemented features, bugs, problems, etc.)
-
 
 ### Questions
 

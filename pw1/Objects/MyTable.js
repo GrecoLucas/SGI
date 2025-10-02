@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import { MyVase } from './MyVase.js';
+import { MyMonitor } from './MyMonitor.js';
+import { MyHeadPhones } from './MyHeadPhones.js';
+export { MyTable };
+
+class MyTable extends THREE.Object3D {
+
+    constructor() {
+        super();
+
+        // table dimensions
+        this.topWidth = 5.0;
+        this.topDepth = 3.0;
+        this.topThickness = 0.15;
+        this.legRadius = 0.08;
+        this.legHeight = 2.0;
+        this.legSegments = 16;
+        this.vase = null;
+        this.monitor = null;
+        this.headPhones = null;
+
+        // Keep references to parts so we can update them later
+        this.topMesh = null;
+        this.legMeshes = [];
+
+        this.buildTableTop();
+        this.buildCylinders();
+        this.buildVase();
+        this.buildMonitor();
+        this.buildHeadPhones();
+    }
+
+    buildCylinders() {
+        // Remove existing legs if any
+        this.legMeshes.forEach(m => this.remove(m));
+        this.legMeshes = [];
+
+        // Create new legs based on current dimensions
+        const cylGeom = new THREE.CylinderGeometry(this.legRadius, this.legRadius, this.legHeight, this.legSegments);
+        const xOff = (this.topWidth / 2) - (this.legRadius + 0.3);
+        const zOff = (this.topDepth / 2) - (this.legRadius + 0.2);
+        const legPositions = [
+            [ xOff, this.legHeight / 2,  zOff],
+            [-xOff, this.legHeight / 2,  zOff],
+            [ xOff, this.legHeight / 2, -zOff],
+            [-xOff, this.legHeight / 2, -zOff]
+        ];
+        for (let i = 0; i < 4; i++) {
+            const legMesh = new THREE.Mesh(cylGeom.clone(), new THREE.MeshPhongMaterial({color: "#8B4513"}));
+            legMesh.position.set(...legPositions[i]);
+            this.add(legMesh);
+            this.legMeshes.push(legMesh);
+        }
+    }
+
+    buildTableTop() {
+        // Remove existing top if present
+        if (this.topMesh) this.remove(this.topMesh);
+
+        const topGeom = new THREE.BoxGeometry(this.topWidth, this.topThickness, this.topDepth);
+        this.topMesh = new THREE.Mesh(topGeom, new THREE.MeshPhongMaterial({color: "#8B4513"}));
+        this.topMesh.position.y = this.legHeight;
+        this.add(this.topMesh);
+    }
+
+
+    buildVase() {
+        this.vase = new MyVase();
+        this.vase.position.set(1.5, this.legHeight + this.topThickness/2, 1);
+        this.add(this.vase);
+    }
+
+    buildMonitor() {
+        this.monitor = new MyMonitor();
+        this.monitor.position.set(-1.5, this.legHeight + this.topThickness/2, 1);
+        this.add(this.monitor);
+    }
+
+    buildHeadPhones() {
+        this.headPhones = new MyHeadPhones();
+        this.headPhones.rotation.x = Math.PI / 2;
+        this.headPhones.position.set(0, this.legHeight + this.topThickness/2 + 0.35, -2.5);
+        this.add(this.headPhones);
+    }
+
+    /**
+     * Update the geometry and positions of the table parts after changing dimensions.
+     * Call this after modifying topWidth, topDepth, topThickness, legRadius, legHeight.
+     */
+    updateLayout() {
+        // Update top
+        if (this.topMesh) {
+            this.topMesh.geometry.dispose();
+            this.topMesh.geometry = new THREE.BoxGeometry(this.topWidth, this.topThickness, this.topDepth);
+            this.topMesh.position.y = this.legHeight;
+        }
+
+        // Update legs: recreate to update radius/height and positions
+        this.buildCylinders();
+
+        // Update vase and monitor vertical positions so they sit on top
+        if (this.vase) {
+            this.vase.position.y = this.legHeight + this.topThickness/2;
+        }
+        if (this.monitor) {
+            this.monitor.position.y = this.legHeight + this.topThickness/2;
+        }
+
+        if (this.headPhones) {
+            this.headPhones.position.y = this.legHeight + this.topThickness/2;
+        }
+    }
+}

@@ -44,6 +44,15 @@ class MyGuiInterface  {
         wallsFolder.close()
         const tableFolder = this.datgui.addFolder( 'Table' );
         tableFolder.add(this.contents, 'tableEnabled', true).name("enabled");
+        // Add controllers to change table dimensions live
+        // Ensure the contents.tableObject exists before adding controllers
+        if (this.contents && this.contents.tableObject) {
+            const tbl = this.contents.tableObject;
+            // Width, Depth, Thickness, Leg Radius, Leg Height
+            tableFolder.add(tbl, 'topWidth', 0.5, 10).name('top width').onChange(() => { tbl.updateLayout(); });
+            tableFolder.add(tbl, 'topDepth', 0.5, 10).name('top depth').onChange(() => { tbl.updateLayout(); });
+            tableFolder.add(tbl, 'legHeight', 0.1, 5).name('leg height').onChange(() => { tbl.updateLayout(); });
+        }
         tableFolder.close()
 
         const textureFolder = this.datgui.addFolder( 'Textures' );
