@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MyWallWithWindow } from './Walls/MyWallWithWindow.js';
 import { MyWallWithDoor } from './Walls/MyWallWithDoor.js';
 import { MyWall } from './Walls/MyWall.js';
+import { MyLandscape } from './Walls/MyLandscape.js';
 
 class MyWalls {
     constructor(appApp, planeMaterial, diffusePlaneColor) {
@@ -57,6 +58,13 @@ class MyWalls {
         wall4Mesh.rotation.y = Math.PI;
         this.wallMeshes.push(wall4Mesh);
         this.app.scene.add( wall4Mesh );
+
+        // Landscape
+        let landscape = new MyLandscape(this.app, this.planeMaterial);
+        this.landscapeMesh = landscape.mesh;
+        this.landscapeMesh.position.y = 0;
+        this.wallMeshes.push(this.landscapeMesh);
+        this.app.scene.add(this.landscapeMesh);
     }
 
     addToScene() {
