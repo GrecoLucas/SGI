@@ -28,9 +28,10 @@ class MyTable extends THREE.Object3D {
         this.topMesh = null;
         this.legMeshes = [];
 
-        // Load wood texture for table parts
-        const textureLoader = new THREE.TextureLoader();
-        this.woodTexture = textureLoader.load('./textures/wood.png');
+    // Load wood texture for table parts
+    const textureLoader = new THREE.TextureLoader();
+    const woodUrl = new URL('../textures/wood.png', import.meta.url).href;
+    this.woodTexture = textureLoader.load(woodUrl);
 
         this.buildTableTop();
         this.buildCylinders();

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { MyTable } from './Objects/MyTable.js';
-import { MyWindow } from './Objects/MyWindow.js';
 import { MyWalls } from './MyWalls.js';
 
 /**
@@ -29,11 +28,11 @@ class MyContents  {
         this.boxDisplacement = new THREE.Vector3(0,2,0)
 
 
-    this.wallMeshes = []
+        this.wallMeshes = []
 
-    this.wallsObject = null
+        this.wallsObject = null
 
-    this.floorTexture = null
+        this.floorTexture = null
         this.windowTexture = null
         this.floorWrapMode = 'Repeat'
         this.windowWrapMode = 'ClampToEdge'
@@ -47,9 +46,9 @@ class MyContents  {
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
 
-    this.tableObject = null
-    this.ambientLightColor = 0x444444
-    this.ambientLight = null; // store ambient light so we can adjust it later if needed
+        this.tableObject = null
+        this.ambientLightColor = 0x444444
+        this.ambientLight = null; // store ambient light so we can adjust it later if needed
 
         // directional light references
         this.directionalLight = null
@@ -130,17 +129,19 @@ class MyContents  {
         const textureScale = floorSize / 5;
         // Loading floor texture using TextureLoader
         const loader = new THREE.TextureLoader();
+        const floorUrl = new URL('./textures/floor.png', import.meta.url).href;
         loader.load(
-            './textures/floor.png',
+            floorUrl,
             (texture) => {
+                texture.encoding = THREE.sRGBEncoding;
                 texture.wrapS = THREE.RepeatWrapping;
                 texture.wrapT = THREE.RepeatWrapping;
-                texture.repeat.set(textureScale, textureScale); // Set repeat: 3 times in U, 4 times in V
+                texture.repeat.set(textureScale, textureScale);
                 floorMaterial.map = texture;
                 floorMaterial.needsUpdate = true;
                 this.floorTexture = texture;
                 this.floorMaterial = floorMaterial; // Store reference to floor material
-            },
+            }
         );
 
         // Create a Plane Mesh with floor material

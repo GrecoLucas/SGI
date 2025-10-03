@@ -21,8 +21,9 @@ class MyLandscape extends THREE.Object3D {
     buildLandscape() {
         const geom = new THREE.PlaneGeometry(60, 40);
         this.mesh = new THREE.Mesh(geom, this.material);
-        const textureLoader = new THREE.TextureLoader();
-        const texture = textureLoader.load('./textures/landscape.png');
+    const textureLoader = new THREE.TextureLoader();
+    const textureUrl = new URL('../textures/landscape.png', import.meta.url).href;
+    const texture = textureLoader.load(textureUrl);
         this.mesh.material.map = texture;
         this.mesh.material.needsUpdate = true;
         this.mesh.material.color.set(0xffffff); 
