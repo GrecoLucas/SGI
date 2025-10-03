@@ -97,7 +97,7 @@ class MyContents  {
         //  this.app.scene.add( pointLightHelper );
 
     // add an ambient light (store reference to adjust intensity later)
-    this.ambientLight = new THREE.AmbientLight( this.ambientLightColor, 0.8 );
+    this.ambientLight = new THREE.AmbientLight( this.ambientLightColor, 8 );
     this.app.scene.add( this.ambientLight );
 
         // Create a directional light with white color, intensity 1 cd, position (0,10,0)
@@ -118,7 +118,7 @@ class MyContents  {
 
 
         // directional light and spotlight are created and added to the scene
-        this.directionalLight.intensity = 8;
+        this.directionalLight.intensity = 2;
         this.directionalLight.position.copy(this.spotLight.position);
         this.directionalLight.target.position.copy(this.spotLight.target.position);
 
@@ -435,6 +435,25 @@ class MyContents  {
     setSpotLightVisible(flag) {
         if (this.spotLight) {
             this.spotLight.visible = !!flag;
+        }
+    }
+
+    // Ambient Light methods
+    setAmbientLightIntensity(value) {
+        if (this.ambientLight) {
+            this.ambientLight.intensity = value;
+        }
+    }
+
+    setAmbientLightColor(value) {
+        if (this.ambientLight) {
+            this.ambientLight.color.set(value);
+        }
+    }
+
+    setAmbientLightVisible(flag) {
+        if (this.ambientLight) {
+            this.ambientLight.visible = !!flag;
         }
     }
 }

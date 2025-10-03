@@ -28,6 +28,10 @@ class MyTable extends THREE.Object3D {
         this.topMesh = null;
         this.legMeshes = [];
 
+        // Load wood texture for table parts
+        const textureLoader = new THREE.TextureLoader();
+        this.woodTexture = textureLoader.load('./textures/wood.png');
+
         this.buildTableTop();
         this.buildCylinders();
         this.buildVase();
@@ -53,8 +57,16 @@ class MyTable extends THREE.Object3D {
             [ xOff, this.legHeight / 2, -zOff],
             [-xOff, this.legHeight / 2, -zOff]
         ];
+        
+        // Specular material for shiny legs
+        const legMaterial = new THREE.MeshPhongMaterial({
+            map: this.woodTexture,
+            specular: 0xffffff, 
+            shininess: 100      
+        });
+        
         for (let i = 0; i < 4; i++) {
-            const legMesh = new THREE.Mesh(cylGeom.clone(), new THREE.MeshPhongMaterial({color: "#8B4513"}));
+            const legMesh = new THREE.Mesh(cylGeom.clone(), legMaterial);
             legMesh.position.set(...legPositions[i]);
             this.add(legMesh);
             this.legMeshes.push(legMesh);
@@ -66,7 +78,7 @@ class MyTable extends THREE.Object3D {
         if (this.topMesh) this.remove(this.topMesh);
 
         const topGeom = new THREE.BoxGeometry(this.topWidth, this.topThickness, this.topDepth);
-        this.topMesh = new THREE.Mesh(topGeom, new THREE.MeshPhongMaterial({color: "#8B4513"}));
+        this.topMesh = new THREE.Mesh(topGeom, new THREE.MeshPhongMaterial({map: this.woodTexture}));
         this.topMesh.position.y = this.legHeight;
         this.add(this.topMesh);
     }

@@ -8,6 +8,17 @@
 | Lucas Greco do Espírito Santo Jorge | 202208296 | up202208296@fe.up.pt |
 
 
+### 3D improvements
+- Diffuse materials on the walls of the room #Done
+- Specular material on table legs #Done
+- Wooden look table top #Done
+- Two paintings hanging on a wall with photographs of the group students
+- A landscape in a "window" on another wall #Done
+- Add at least one of each light sources that were explored in class to the scene
+- Add materials (and textures) of your choosing to the other objects
+
+
+
 ### Questions
 
 #### PW1-A

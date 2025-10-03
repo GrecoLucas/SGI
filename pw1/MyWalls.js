@@ -18,11 +18,10 @@ class MyWalls {
     }
 
     init() {
-        // Create separate double-sided material for walls (without floor texture)
-        let wallsMaterial = this.planeMaterial.clone();
-        wallsMaterial.side = THREE.DoubleSide;
-        wallsMaterial.emissive = new THREE.Color(this.diffusePlaneColor);
-        wallsMaterial.needsUpdate = true;
+        let wallsMaterial = new THREE.MeshLambertMaterial({
+            color: this.diffusePlaneColor,
+            side: THREE.DoubleSide
+        });
 
         // Wall 1 with window
         this.windowwall = new MyWallWithWindow(this.app, wallsMaterial);

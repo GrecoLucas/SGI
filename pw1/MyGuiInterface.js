@@ -84,105 +84,167 @@ class MyGuiInterface  {
         planeFolder.addColor( data, 'specular color' ).onChange( (value) => { this.contents.updateSpecularPlaneColor(value) } );
         planeFolder.add(this.contents, 'planeShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updatePlaneShininess(value) } );
         planeFolder.close();
-        // adds a folder to the gui interface for the directional light
-        const lightFolder = this.datgui.addFolder('Directional Light');
+
+        // Super folder para todas as luzes
+        const lightsFolder = this.datgui.addFolder('Lights');
+
+        // --- Ambient Light Subfolder ---
+        const ambientFolder = lightsFolder.addFolder('Ambient Light');
+        const ambientControls = {
+            enabled: this.contents.ambientLight ? this.contents.ambientLight.visible : true,
+            intensity: this.contents.ambientLight ? this.contents.ambientLight.intensity : 8,
+            color: this.contents.ambientLightColor
+        };
         
-        // Light enable/disable and intensity controls
-        lightFolder.add({ enabled: true }, 'enabled').name("Enabled").onChange((value) => {
-            this.contents.directionalLight.visible = value;
+        ambientFolder.add(ambientControls, 'enabled').name("Enabled").onChange((value) => {
+            this.contents.setAmbientLightVisible(value);
         });
+        ambientFolder.add(ambientControls, 'intensity', 0, 20).name("Intensity").onChange((value) => {
+            this.contents.setAmbientLightIntensity(value);
+        });
+        ambientFolder.addColor(ambientControls, 'color').name("Color").onChange((value) => {
+            this.contents.setAmbientLightColor(value);
+        });
+        ambientFolder.close();
+
+        // --- Directional Light Subfolder ---
+        const dirLightFolder = lightsFolder.addFolder('Directional Light');
+        const dirControls = {
+            enabled: this.contents.directionalLight ? this.contents.directionalLight.visible : true,
+            intensity: this.contents.directionalLight ? this.contents.directionalLight.intensity : 2,
+            posX: this.contents.directionalLight ? this.contents.directionalLight.position.x : 0,
+            posY: this.contents.directionalLight ? this.contents.directionalLight.position.y : 10,
+            posZ: this.contents.directionalLight ? this.contents.directionalLight.position.z : 0,
+            targetX: this.contents.directionalLight && this.contents.directionalLight.target ? this.contents.directionalLight.target.position.x : 0,
+            targetY: this.contents.directionalLight && this.contents.directionalLight.target ? this.contents.directionalLight.target.position.y : 0,
+            targetZ: this.contents.directionalLight && this.contents.directionalLight.target ? this.contents.directionalLight.target.position.z : 0
+        };
         
-        lightFolder.add({ intensity: 15 }, 'intensity', 0, 50).name("Intensity").onChange((value) => {
+        dirLightFolder.add(dirControls, 'enabled').name("Enabled").onChange((value) => {
+            if (this.contents.directionalLight) this.contents.directionalLight.visible = value;
+        });
+        dirLightFolder.add(dirControls, 'intensity', 0, 50).name("Intensity").onChange((value) => {
             this.contents.setDirectionalLightIntensity(value);
         });
         
-        // Light position controls
-        const lightPositionFolder = lightFolder.addFolder('Position');
-        lightPositionFolder.add({ x: 0 }, 'x', -20, 20).name("X").onChange((value) => {
-            this.contents.setDirectionalLightPosition(value, this.contents.directionalLight.position.y, this.contents.directionalLight.position.z);
+        // Posição da Directional Light
+        dirLightFolder.add(dirControls, 'posX', -20, 20).name("Position X").onChange((value) => {
+            this.contents.setDirectionalLightPosition(value, dirControls.posY, dirControls.posZ);
         });
-        lightPositionFolder.add({ y: 10 }, 'y', 0, 20).name("Y").onChange((value) => {
-            this.contents.setDirectionalLightPosition(this.contents.directionalLight.position.x, value, this.contents.directionalLight.position.z);
+        dirLightFolder.add(dirControls, 'posY', 0, 20).name("Position Y").onChange((value) => {
+            this.contents.setDirectionalLightPosition(dirControls.posX, value, dirControls.posZ);
         });
-        lightPositionFolder.add({ z: 0 }, 'z', -20, 20).name("Z").onChange((value) => {
-            this.contents.setDirectionalLightPosition(this.contents.directionalLight.position.x, this.contents.directionalLight.position.y, value);
-        });
-        
-        // Light target controls
-        const lightTargetFolder = lightFolder.addFolder('Target');
-        lightTargetFolder.add({ x: 0 }, 'x', -10, 10).name("Target X").onChange((value) => {
-            this.contents.setDirectionalLightTarget(value, this.contents.directionalLight.target.position.y, this.contents.directionalLight.target.position.z);
-        });
-        lightTargetFolder.add({ y: 0 }, 'y', -10, 10).name("Target Y").onChange((value) => {
-            this.contents.setDirectionalLightTarget(this.contents.directionalLight.target.position.x, value, this.contents.directionalLight.target.position.z);
-        });
-        lightTargetFolder.add({ z: 0 }, 'z', -10, 10).name("Target Z").onChange((value) => {
-            this.contents.setDirectionalLightTarget(this.contents.directionalLight.target.position.x, this.contents.directionalLight.target.position.y, value);
+        dirLightFolder.add(dirControls, 'posZ', -20, 20).name("Position Z").onChange((value) => {
+            this.contents.setDirectionalLightPosition(dirControls.posX, dirControls.posY, value);
         });
         
-        // Quick preset buttons
-        const presets = {
+        // Target da Directional Light
+        dirLightFolder.add(dirControls, 'targetX', -10, 10).name("Target X").onChange((value) => {
+            this.contents.setDirectionalLightTarget(value, dirControls.targetY, dirControls.targetZ);
+        });
+        dirLightFolder.add(dirControls, 'targetY', -10, 10).name("Target Y").onChange((value) => {
+            this.contents.setDirectionalLightTarget(dirControls.targetX, value, dirControls.targetZ);
+        });
+        dirLightFolder.add(dirControls, 'targetZ', -10, 10).name("Target Z").onChange((value) => {
+            this.contents.setDirectionalLightTarget(dirControls.targetX, dirControls.targetY, value);
+        });
+        
+        // Presets da Directional Light
+        const dirPresets = {
             'Reset Light': () => {
                 this.contents.setDirectionalLightIntensity(1);
                 this.contents.setDirectionalLightPosition(0, 10, 0);
                 this.contents.setDirectionalLightTarget(0, 0, 0);
+                dirControls.intensity = 1;
+                dirControls.posX = 0;
+                dirControls.posY = 10;
+                dirControls.posZ = 0;
+                dirControls.targetX = 0;
+                dirControls.targetY = 0;
+                dirControls.targetZ = 0;
             },
             'Move to (5,10,2)': () => {
                 this.contents.setDirectionalLightPosition(5, 10, 2);
+                dirControls.posX = 5;
+                dirControls.posY = 10;
+                dirControls.posZ = 2;
             },
             'Target (1,0,1)': () => {
                 this.contents.setDirectionalLightTarget(1, 0, 1);
+                dirControls.targetX = 1;
+                dirControls.targetY = 0;
+                dirControls.targetZ = 1;
             }
         };
-        
-        Object.keys(presets).forEach(key => {
-            lightFolder.add(presets, key);
+        Object.keys(dirPresets).forEach(key => {
+            dirLightFolder.add(dirPresets, key);
         });
+        dirLightFolder.close();
 
-        lightFolder.close();
-
+        // --- Spotlight Subfolder ---
         const spot = this.contents.spotLight || {};
-        const spotFolder = this.datgui.addFolder('Spotlight');
-
-        // Spotlight enable/disable and intensity controls
-        spotFolder.add({ enabled: this.contents.spotLight ? !!this.contents.spotLight.visible : true }, 'enabled').name('Enabled').onChange((v) => {
+        const spotLightFolder = lightsFolder.addFolder('Spotlight');
+        const spotControls = {
+            enabled: this.contents.spotLight ? this.contents.spotLight.visible : true,
+            intensity: spot.intensity ?? 8,
+            posY: (this.contents.spotLight && this.contents.spotLight.position) ? this.contents.spotLight.position.y : 10,
+            targetY: (this.contents.spotLight && this.contents.spotLight.target) ? this.contents.spotLight.target.position.y : 0,
+            distance: spot.distance ?? 14,
+            penumbra: spot.penumbra ?? 0,
+            decay: spot.decay ?? 0
+        };
+        
+        spotLightFolder.add(spotControls, 'enabled').name('Enabled').onChange((v) => {
             this.contents.setSpotLightVisible(v);
         });
         
-        spotFolder.add({ intensity: spot.intensity ?? 15 }, 'intensity', 0, 50).name('Intensity').onChange((v) => {
+        spotLightFolder.add(spotControls, 'intensity', 0, 50).name('Intensity').onChange((v) => {
             this.contents.setSpotLightIntensity(v);
         });
-    
-        spotFolder.add({ distance: spot.distance ?? 14 }, 'distance', 0, 100).name('Distance').onChange((v) => {
-            this.contents.setSpotLightDistance(v);
-        });
-        spotFolder.add({ penumbra: spot.penumbra ?? 0 }, 'penumbra', 0, 1, 0.01).name('Penumbra').onChange((v) => {
-            this.contents.setSpotLightPenumbra(v);
-        });
-        spotFolder.add({ decay: spot.decay ?? 0 }, 'decay', 0, 2, 0.01).name('Decay').onChange((v) => {
-            this.contents.setSpotLightDecay(v);
-        });
-
-        // Y coordinate position and target Y
-        const posY = (this.contents.spotLight && this.contents.spotLight.position) ? this.contents.spotLight.position.y : 10;
-        spotFolder.add({ y: posY }, 'y', -10, 50).name('Position Y').onChange((v) => {
+        
+        // Posição Y do Spotlight
+        spotLightFolder.add(spotControls, 'posY', -10, 50).name('Position Y').onChange((v) => {
             this.contents.setSpotLightPositionY(v);
         });
-        const tgtY = (this.contents.spotLight && this.contents.spotLight.target) ? this.contents.spotLight.target.position.y : 0;
-        spotFolder.add({ ty: tgtY }, 'ty', -10, 50).name('Target Y').onChange((v) => {
+        
+        // Target Y do Spotlight
+        spotLightFolder.add(spotControls, 'targetY', -10, 50).name('Target Y').onChange((v) => {
             this.contents.setSpotLightTargetY(v);
         });
-
-        // Spotlight presets (angle + penumbra quick tests)
+        
+        // Outros controles do Spotlight
+        spotLightFolder.add(spotControls, 'distance', 0, 100).name('Distance').onChange((v) => {
+            this.contents.setSpotLightDistance(v);
+        });
+        spotLightFolder.add(spotControls, 'penumbra', 0, 1, 0.01).name('Penumbra').onChange((v) => {
+            this.contents.setSpotLightPenumbra(v);
+        });
+        spotLightFolder.add(spotControls, 'decay', 0, 2, 0.01).name('Decay').onChange((v) => {
+            this.contents.setSpotLightDecay(v);
+        });
+        
+        // Presets do Spotlight
         const spotPresets = {
-            'Angle 35°': () => { this.contents.setSpotLightAngleDegrees(35); },
-            'Penumbra 20%': () => { this.contents.setSpotLightPenumbra(0.2); },
-            'Penumbra 70%': () => { this.contents.setSpotLightPenumbra(0.7); },
-            'Penumbra 100%': () => { this.contents.setSpotLightPenumbra(1.0); }
+            'Angle 35°': () => { 
+                this.contents.setSpotLightAngleDegrees(35); 
+            },
+            'Penumbra 20%': () => { 
+                this.contents.setSpotLightPenumbra(0.2); 
+                spotControls.penumbra = 0.2;
+            },
+            'Penumbra 70%': () => { 
+                this.contents.setSpotLightPenumbra(0.7); 
+                spotControls.penumbra = 0.7;
+            },
+            'Penumbra 100%': () => { 
+                this.contents.setSpotLightPenumbra(1.0); 
+                spotControls.penumbra = 1.0;
+            }
         };
-        Object.keys(spotPresets).forEach(k => spotFolder.add(spotPresets, k));
-        spotFolder.close();
+        Object.keys(spotPresets).forEach(k => spotLightFolder.add(spotPresets, k));
+        spotLightFolder.close();
 
+        lightsFolder.close();
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
