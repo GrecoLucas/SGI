@@ -3,7 +3,7 @@ export { MyOfficeChair };
 
 
 class MyOfficeChair extends THREE.Object3D {
-    constructor() {
+    constructor(scale_factor = 1) {
         super();
 
         // Define materials for the chair
@@ -13,9 +13,22 @@ class MyOfficeChair extends THREE.Object3D {
             roughness: 0.4
         });
 
+
+        // Keep the texture loader
+        this.textureLoader = new THREE.TextureLoader();
+
+        // Load the texture
+        const leatherTexture = this.textureLoader.load('./textures/white_leather.png');
+
+        // --- This is a good practice for textures ---
+        // Set how the texture wraps if the model's UVs go beyond the 0-1 range
+        leatherTexture.wrapS = THREE.RepeatWrapping;
+        leatherTexture.wrapT = THREE.RepeatWrapping;
+
+        // Create the material AND apply the texture to its 'map' property
         this.seatMaterial = new THREE.MeshStandardMaterial({
-            color: 0x333333, // Dark grey
-            roughness: 0.8
+            map: leatherTexture, // Apply the texture here
+            roughness: 0.8       // You can still control other properties
         });
 
         // Build the components
@@ -23,6 +36,12 @@ class MyOfficeChair extends THREE.Object3D {
         this.buildCenterPost();
         this.buildSeat();
         this.buildBack();
+
+        // Scale the entire chair
+        this.scale.set(scale_factor, scale_factor, scale_factor);
+        this.castShadow = true;
+        this.receiveShadow = true;
+
     }
 
     buildLegs() {
