@@ -220,5 +220,33 @@ class MyOfficeChair extends THREE.Object3D {
             cornerSphereMesh.position.set(pos[0], pos[1], pos[2]);
             this.add(cornerSphereMesh);
         });
+
+        // add curved bar to connect backrest to seat
+        // use a Quadratic Bezier curve is defined by a start point, a control point, and an end point.
+        const startPoint = new THREE.Vector3(0, 1.35, -0.2);
+        const controlPoint = new THREE.Vector3(0, 1.3, -0.8);
+        const endPoint = new THREE.Vector3(0, 1.75, -0.35);
+
+        // Create the curve
+        const curve = new THREE.QuadraticBezierCurve3(startPoint, controlPoint, endPoint);
+
+        // Create a tube geometry following the curve's path
+        const tubeGeometry = new THREE.TubeGeometry(
+            curve,
+            20,   // path segments
+            0.05, // tube radius
+            8,    // radius segments
+            false // closed
+        );
+
+        const supportMesh = new THREE.Mesh(tubeGeometry, this.metalMaterial);
+        supportMesh.position.copy(backRestMesh.position)
+        supportMesh.position.y -= backRestHeight * 2;
+        supportMesh.position.z += 0.35;
+        console.log(supportMesh.position)
+        this.add(supportMesh);
+
+
+
     }
 }
