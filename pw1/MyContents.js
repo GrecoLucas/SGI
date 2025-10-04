@@ -3,6 +3,7 @@ import { MyAxis } from './MyAxis.js';
 import { MyTable } from './Objects/MyTable.js';
 import { MyWalls } from './MyWalls.js';
 import { MyCabinet } from './Objects/MyCabinet.js';
+import { MyOfficeChair } from './Objects/MyOfficeChair.js';
 
 /**
  *  This class contains the contents of out application
@@ -163,6 +164,12 @@ class MyContents {
         this.cabinetObject.rotateY(THREE.MathUtils.degToRad(-90))
         this.cabinetObject.scale.set(4, 4, 4)
         this.app.scene.add(this.cabinetObject)
+
+        this.officeChairObject = new MyOfficeChair(2.5)
+        this.officeChairObject.position.set(0, 0.01, -3.5)
+        this.officeChairObject.rotation.y = THREE.MathUtils.degToRad(180)
+        this.officeChairObject.rotateY(THREE.MathUtils.degToRad(180))
+        this.app.scene.add(this.officeChairObject)
     }
 
     /**
