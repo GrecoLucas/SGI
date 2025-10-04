@@ -41,7 +41,7 @@ class MyWalls {
         this.app.scene.add( wall2Mesh );
 
         // Wall 3 without window or door
-        let wall3 = new MyWall(this.app, wallsMaterial);
+        let wall3 = new MyWall(this.app, wallsMaterial, 1);
         let wall3Mesh = wall3.mesh;
         wall3Mesh.position.x = 10;
         wall3Mesh.position.y = 5;
@@ -50,7 +50,7 @@ class MyWalls {
         this.app.scene.add( wall3Mesh );
 
         // Wall 4 without window or door
-        let wall4 = new MyWall(this.app, wallsMaterial);
+        let wall4 = new MyWall(this.app, wallsMaterial, 2);
         let wall4Mesh = wall4.mesh;
         wall4Mesh.position.z = 10;
         wall4Mesh.position.y = 5;

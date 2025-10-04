@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 export { MyWall };
+import { MyFrame } from '../Objects/MyFrame.js';
 
 class MyWall extends THREE.Object3D {
 
     // Accept app and a material so callers can pass in a prepared material
-    constructor(app, material) {
+    constructor(app, material, frametype) {
         super();
 
         this.app = app;
@@ -17,6 +18,38 @@ class MyWall extends THREE.Object3D {
         this.mesh = null;
 
         this.buildWall();
+        this.buildFrame(frametype);
+    }
+
+    buildFrame(frametype) {
+        const loader = new THREE.TextureLoader();
+        const textures = [
+            loader.load(new URL('../textures/pixel_art.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
+            loader.load(new URL('../textures/pixel_art2.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
+            loader.load(new URL('../textures/pixel_art3.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; })
+        ];
+
+        const frameOpts = i => ({
+            width: 3.0,
+            height: 2.2,
+            depth: 0.12,
+            borderThickness: 0.15,
+            texture: textures[i]
+        });
+
+        if (frametype === 1) {
+            const frame = new MyFrame(frameOpts(0));
+            frame.position.set(0, 3.0, 0.2);
+            this.mesh.add(frame);
+        } else if (frametype === 2) {
+            const frame1 = new MyFrame(frameOpts(1));
+            frame1.position.set(4, 2.5, 0.2);
+            this.mesh.add(frame1);
+
+            const frame2 = new MyFrame(frameOpts(2));
+            frame2.position.set(-4, 2.5, 0.2);
+            this.mesh.add(frame2);
+        }
     }
 
     buildWall() {
