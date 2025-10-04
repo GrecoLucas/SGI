@@ -88,7 +88,7 @@ class MyOfficeChair extends THREE.Object3D {
         const seatBaseRadius = 0.1;
         const seatBaseHeight = 0.1;
 
-        const roundedCilinderRadius = 0.05;
+        const roundedCilinderRadius = seatHight / 2;
 
 
         const seatBaseGeometry = new THREE.CylinderGeometry(seatBaseRadius, seatBaseRadius, seatBaseHeight, segments);
@@ -157,12 +157,68 @@ class MyOfficeChair extends THREE.Object3D {
         const backRestDepth = 0.1;
 
         const backRestX = 0;
-        const backRestY = 1.6;
+        const backRestY = 1.75;
         const backRestZ = -0.45;
+
+        const segments = 16;
+
+        const roundedCilinderRadius = backRestDepth / 2;
 
         const backRestGeometry = new THREE.BoxGeometry(backRestWidth, backRestHeight, backRestDepth);
         const backRestMesh = new THREE.Mesh(backRestGeometry, this.seatMaterial);
         backRestMesh.position.set(backRestX, backRestY, backRestZ);
         this.add(backRestMesh);
+
+
+
+
+        // Add half cilinders to round the edges of the seat
+        const horizontalHalfCylinderGeometry = new THREE.CylinderGeometry(roundedCilinderRadius, roundedCilinderRadius, backRestWidth, segments, segments, false, 0, Math.PI);
+        const verticalHalfCylinderGeometry = new THREE.CylinderGeometry(roundedCilinderRadius, roundedCilinderRadius, backRestHeight, segments, segments, false, 0, Math.PI);
+
+        // top of the backrest
+        const halfCylinderMesh1 = new THREE.Mesh(horizontalHalfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh1.rotation.z = Math.PI / 2;
+        halfCylinderMesh1.position.copy(backRestMesh.position)
+        console.log(halfCylinderMesh1.position)
+        halfCylinderMesh1.position.y += backRestHeight / 2;
+        this.add(halfCylinderMesh1);
+
+        // bottom of the backrest
+        const halfCylinderMesh2 = new THREE.Mesh(horizontalHalfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh2.rotation.z = Math.PI / 2;
+        halfCylinderMesh2.rotation.x = Math.PI;
+        halfCylinderMesh2.position.copy(backRestMesh.position)
+        halfCylinderMesh2.position.y -= backRestHeight / 2;
+        this.add(halfCylinderMesh2);
+
+        // right side of the backrest
+        const halfCylinderMesh3 = new THREE.Mesh(verticalHalfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh3.position.copy(backRestMesh.position)
+        halfCylinderMesh3.position.x += backRestWidth / 2;
+        this.add(halfCylinderMesh3);
+
+        // lefy side of the backrest
+        const halfCylinderMesh4 = new THREE.Mesh(verticalHalfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh4.position.copy(backRestMesh.position)
+        // halfCylinderMesh4.rotation.z = Math.PI;
+        halfCylinderMesh4.rotation.y = Math.PI;
+        halfCylinderMesh4.position.x -= backRestWidth / 2;
+        this.add(halfCylinderMesh4);
+
+        // // add sphere in the corners
+        const cornerSphereGeometry = new THREE.SphereGeometry(backRestDepth / 2, segments, segments);
+        const cornerPositions = [
+            [backRestWidth / 2, backRestY + backRestHeight / 2, backRestZ],
+            [-backRestWidth / 2, backRestY + backRestHeight / 2, backRestZ],
+            [backRestWidth / 2, backRestY - backRestHeight / 2, backRestZ],
+            [-backRestWidth / 2, backRestY - backRestHeight / 2, backRestZ],
+        ];
+
+        cornerPositions.forEach(pos => {
+            const cornerSphereMesh = new THREE.Mesh(cornerSphereGeometry, this.seatMaterial);
+            cornerSphereMesh.position.set(pos[0], pos[1], pos[2]);
+            this.add(cornerSphereMesh);
+        });
     }
 }
