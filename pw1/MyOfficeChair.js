@@ -1,0 +1,168 @@
+import * as THREE from 'three';
+export { MyOfficeChair };
+
+
+class MyOfficeChair extends THREE.Object3D {
+    constructor() {
+        super();
+
+        // Define materials for the chair
+        this.metalMaterial = new THREE.MeshStandardMaterial({
+            color: 0x808080, // Grey
+            metalness: 0.9,
+            roughness: 0.4
+        });
+
+        this.seatMaterial = new THREE.MeshStandardMaterial({
+            color: 0x333333, // Dark grey
+            roughness: 0.8
+        });
+
+        // Build the components
+        this.buildLegs();
+        this.buildCenterPost();
+        this.buildSeat();
+        this.buildBack();
+    }
+
+    buildLegs() {
+        const legsContainer = new THREE.Object3D();
+        const legCount = 5;
+
+        for (let i = 0; i < legCount; i++) {
+            // This is the key part for the curved leg.
+            // A Quadratic Bezier curve is defined by a start point, a control point, and an end point.
+            const startPoint = new THREE.Vector3(0, 0.4, 0);
+            const controlPoint = new THREE.Vector3(0.5, 0.4, 0);
+            const endPoint = new THREE.Vector3(0.8, 0, 0);
+
+            // Create the curve
+            const curve = new THREE.QuadraticBezierCurve3(startPoint, controlPoint, endPoint);
+
+            // Create a tube geometry following the curve's path
+            const tubeGeometry = new THREE.TubeGeometry(
+                curve,
+                20,   // path segments
+                0.05, // tube radius
+                8,    // radius segments
+                false // closed
+            );
+
+            const legMesh = new THREE.Mesh(tubeGeometry, this.metalMaterial);
+
+            // Add a small sphere at the end to simulate a caster housing
+            const casterGeometry = new THREE.SphereGeometry(0.08, 16, 16);
+            const casterMesh = new THREE.Mesh(casterGeometry, this.metalMaterial);
+            casterMesh.position.copy(endPoint);
+            legMesh.add(casterMesh);
+
+            // Rotate the leg into position around the center
+            legMesh.rotation.y = (Math.PI * 2 / legCount) * i;
+
+            legsContainer.add(legMesh);
+        }
+
+        // Add a central hub for the legs
+        const hubGeometry = new THREE.CylinderGeometry(0.10, 0.10, 0.3, 16);
+        const hubMesh = new THREE.Mesh(hubGeometry, this.metalMaterial);
+        hubMesh.position.y = 0.4; // Raise it to the height of the leg start
+        legsContainer.add(hubMesh);
+
+        this.add(legsContainer);
+    }
+
+    buildCenterPost() {
+        const postGeometry = new THREE.CylinderGeometry(0.06, 0.06, 0.5, 16);
+        const postMesh = new THREE.Mesh(postGeometry, this.metalMaterial);
+        postMesh.position.y = 0.8; // Position it on top of the legs hub
+        this.add(postMesh);
+    }
+
+    buildSeat() {
+        const segments = 16;
+
+        const seatWidth = 0.9;
+        const seatDepth = 0.9;
+        const seatHight = 0.1;
+
+        const seatBaseRadius = 0.1;
+        const seatBaseHeight = 0.1;
+
+        const roundedCilinderRadius = 0.05;
+
+
+        const seatBaseGeometry = new THREE.CylinderGeometry(seatBaseRadius, seatBaseRadius, seatBaseHeight, segments);
+        const seatBaseMesh = new THREE.Mesh(seatBaseGeometry, this.metalMaterial);
+        seatBaseMesh.position.y = 1;
+        this.add(seatBaseMesh);
+
+        const seatCushionGeometry = new THREE.BoxGeometry(seatWidth, seatHight, seatDepth);
+        const seatCushionMesh = new THREE.Mesh(seatCushionGeometry, this.seatMaterial);
+        seatCushionMesh.position.y = 1.1; // Sit it on top of the post
+        this.add(seatCushionMesh);
+
+        // Add half cilinders to round the edges of the seat
+        const halfCylinderGeometry = new THREE.CylinderGeometry(roundedCilinderRadius, roundedCilinderRadius, seatDepth, segments, segments, false, 0, Math.PI);
+
+        const halfCylinderMesh1 = new THREE.Mesh(halfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh1.rotation.x = Math.PI / 2;
+        halfCylinderMesh1.position.copy(seatCushionMesh.position)
+        halfCylinderMesh1.position.x = seatWidth / 2;
+        this.add(halfCylinderMesh1);
+
+        const halfCylinderMesh2 = new THREE.Mesh(halfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh2.rotation.x = Math.PI / 2;
+        halfCylinderMesh2.rotation.z = Math.PI;
+        halfCylinderMesh2.position.copy(seatCushionMesh.position)
+        halfCylinderMesh2.position.x = -seatWidth / 2;
+        this.add(halfCylinderMesh2);
+
+        // now the front cilinder
+        const halfCylinderMesh3 = new THREE.Mesh(halfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh3.rotation.x = Math.PI / 2;
+        halfCylinderMesh3.rotation.z = Math.PI / 2;
+        halfCylinderMesh3.position.copy(seatCushionMesh.position)
+        halfCylinderMesh3.position.z = seatWidth / 2;
+        this.add(halfCylinderMesh3);
+
+        // now the back cilinder
+        const halfCylinderMesh4 = new THREE.Mesh(halfCylinderGeometry, this.seatMaterial);
+        halfCylinderMesh4.rotation.x = Math.PI / 2;
+        halfCylinderMesh4.rotation.z = -Math.PI / 2;
+        halfCylinderMesh4.position.copy(seatCushionMesh.position)
+        halfCylinderMesh4.position.z = -seatWidth / 2;
+        this.add(halfCylinderMesh4);
+
+
+        // add sphere in the corners
+        const cornerSphereGeometry = new THREE.SphereGeometry(seatBaseHeight / 2, segments, segments);
+        const cornerPositions = [
+            [seatWidth / 2, 1.1, seatDepth / 2],
+            [-seatWidth / 2, 1.1, seatDepth / 2],
+            [seatWidth / 2, 1.1, -seatDepth / 2],
+            [-seatWidth / 2, 1.1, -seatDepth / 2],
+        ];
+
+        cornerPositions.forEach(pos => {
+            const cornerSphereMesh = new THREE.Mesh(cornerSphereGeometry, this.seatMaterial);
+            cornerSphereMesh.position.set(pos[0], pos[1], pos[2]);
+            this.add(cornerSphereMesh);
+        });
+
+    }
+
+    buildBack() {
+        const backRestWidth = 0.8;
+        const backRestHeight = 1.0;
+        const backRestDepth = 0.1;
+
+        const backRestX = 0;
+        const backRestY = 1.6;
+        const backRestZ = -0.45;
+
+        const backRestGeometry = new THREE.BoxGeometry(backRestWidth, backRestHeight, backRestDepth);
+        const backRestMesh = new THREE.Mesh(backRestGeometry, this.seatMaterial);
+        backRestMesh.position.set(backRestX, backRestY, backRestZ);
+        this.add(backRestMesh);
+    }
+}
