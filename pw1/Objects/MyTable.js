@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { MyVase } from './MyVase.js';
 import { MyMonitor } from './MyMonitor.js';
 import { MyHeadPhones } from './MyHeadPhones.js';
 import { MyBook } from './MyBook.js';
@@ -35,7 +34,6 @@ class MyTable extends THREE.Object3D {
 
         this.buildTableTop();
         this.buildCylinders();
-        this.buildVase();
         this.buildMonitor();
         this.buildHeadPhones();
         this.buildBook();
@@ -85,11 +83,6 @@ class MyTable extends THREE.Object3D {
     }
 
 
-    buildVase() {
-        this.vase = new MyVase();
-        this.vase.position.set(1.5, this.legHeight + this.topThickness/2, 1);
-        this.add(this.vase);
-    }
 
     buildMonitor() {
         this.monitor = new MyMonitor();
@@ -142,16 +135,11 @@ class MyTable extends THREE.Object3D {
         // Update legs: recreate to update radius/height and positions
         this.buildCylinders();
 
-        // Update vase and monitor vertical positions so they sit on top
-        if (this.vase) {
-            this.vase.position.y = this.legHeight + this.topThickness/2;
-        }
         if (this.monitor) {
             this.monitor.position.y = this.legHeight + this.topThickness/2;
         }
 
         if (this.headPhones) {
-            // maintain the same offset above the tabletop whenever table dimensions change
             this.headPhones.position.y = this.legHeight + this.topThickness/2 + this.headsetOffsetY;
         }
     }

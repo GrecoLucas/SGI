@@ -24,7 +24,7 @@ class MyVase extends THREE.Object3D {
             wood: this.textureLoader.load('./textures/wood.png')
         };
 
-        // Configure common texture params
+        // Texture settings
         Object.values(this.textures).forEach(tex => {
             if (!tex) return;
             tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -37,7 +37,7 @@ class MyVase extends THREE.Object3D {
     }
 
     buildVaseBody() {
-        // Corpo principal do vaso
+        // Principal body of the vase
         const bodyGeom = new THREE.CylinderGeometry(this.largeRadius, this.smallRadius, this.vaseHeight, this.vaseSegments);
         const bodyMat = new THREE.MeshPhongMaterial({
             map: this.textures.vase,
@@ -56,7 +56,7 @@ class MyVase extends THREE.Object3D {
         this.add(soilMesh);
         soilMesh.position.y = this.vaseHeight - 0.04;
 
-        // Adicionar borda/rim no topo do vaso para melhor acabamento
+        // Board for a better finish
         const rimGeom = new THREE.TorusGeometry(this.largeRadius, 0.03, 16, this.vaseSegments);
         const rimMat = new THREE.MeshPhongMaterial({
             map: this.textures.vase,
@@ -80,16 +80,16 @@ class MyVase extends THREE.Object3D {
     const cubeSize = 0.2; 
     const leafTexture = this.textures.leaves;
 
-        // Cores de verde estilo Minecraft
+        // Minecraft-style green colors
         const colors = [0x32CD32, 0x228B22, 0x2E8B57, 0x00AA00];
 
-        // Criar copa esférica/arredondada de bonsai com grid de cubos
+        // Create rounded/spherical bonsai crown with cube grid
         const centerY = this.vaseHeight + this.plantHeight;
 
         for (let x = -2; x <= 2; x++) {
             for (let y = -1; y <= 2; y++) {
                 for (let z = -2; z <= 2; z++) {
-                    // Calcular distância do centro para criar forma esférica
+                    // Calculate distance from center to create spherical shape
                     const distance = Math.sqrt(x*x + y*y + z*z);
                     
                     if (distance <= 2.5 && Math.random() > 0.4 ) {

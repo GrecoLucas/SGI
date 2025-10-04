@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { MyTable } from './Objects/MyTable.js';
 import { MyWalls } from './MyWalls.js';
+import { MyCabinet } from './Objects/MyCabinet.js';
 
 /**
  *  This class contains the contents of out application
@@ -26,7 +27,6 @@ class MyContents  {
         this.lastTableEnabled = null
         this.wallsEnabled = true
         this.boxDisplacement = new THREE.Vector3(0,2,0)
-
 
         this.wallMeshes = []
 
@@ -84,20 +84,8 @@ class MyContents  {
             this.axis = new MyAxis(this)
             this.app.scene.add(this.axis)
         }
-
-        //  // add a point light on top of the model
-        //  const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
-        //  pointLight.position.set( 0, 20, 0 );
-        //  this.app.scene.add( pointLight );
-        //  
-        //  // add a point light helper for the previous point light
-        //  const sphereSize = 0.5;
-        //  const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        //  this.app.scene.add( pointLightHelper );
-
-    // add an ambient light (store reference to adjust intensity later)
-    this.ambientLight = new THREE.AmbientLight( this.ambientLightColor, 8 );
-    this.app.scene.add( this.ambientLight );
+        this.ambientLight = new THREE.AmbientLight( this.ambientLightColor, 8 );
+        this.app.scene.add( this.ambientLight );
 
         // Create a directional light with white color, intensity 1 cd, position (0,10,0)
         this.directionalLight = new THREE.DirectionalLight( 0xffffff, 1 );
@@ -165,6 +153,12 @@ class MyContents  {
         this.tableObject = new MyTable()
         this.tableObject.position.set(0,0,0)
         this.app.scene.add(this.tableObject)
+
+        this.cabinetObject = new MyCabinet()
+        this.cabinetObject.position.set(7.7,0.01,5)
+        this.cabinetObject.rotateY(THREE.MathUtils.degToRad(-90))
+        this.cabinetObject.scale.set(4,4,4)
+        this.app.scene.add(this.cabinetObject)
     }
     
     /**
