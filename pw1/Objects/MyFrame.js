@@ -22,7 +22,7 @@ class MyFrame extends THREE.Object3D {
         const d = this.depth;
         const t = this.borderThickness;
 
-        const frameMaterial = new THREE.MeshPhongMaterial({ color: 0x3a2b1b }); 
+        const frameMaterial = new THREE.MeshPhongMaterial({ color: 0x3a2b1b });
 
         // left bar
         const leftGeom = new THREE.BoxGeometry(t, h, d);

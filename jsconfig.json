@@ -1,9 +1,9 @@
-
 {
   "compilerOptions": {
-    "module": "CommonJS",
+    "module": "preserve",
     "target": "ES2020",
-    "checkJs": true
+    "checkJs": true,
+    "moduleResolution": "bundler"
   },
   "exclude": [
     "node_modules"

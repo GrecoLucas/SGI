@@ -70,15 +70,15 @@ class MyVase extends THREE.Object3D {
 
     buildSmallPlantTrunk() {
         const plantGeom = new THREE.CylinderGeometry(this.plantRadius / 4, this.plantRadius / 4, this.plantHeight, this.plantSegments);
-        const plantMat = new THREE.MeshPhongMaterial({map: this.textures.wood,color: 0x8B4513});
+        const plantMat = new THREE.MeshPhongMaterial({ map: this.textures.wood, color: 0x8B4513 });
         const plantMesh = new THREE.Mesh(plantGeom, plantMat);
         plantMesh.position.y = this.vaseHeight + this.plantHeight / 2;
         this.add(plantMesh);
     }
 
     buildSmallPlantLeaves() {
-    const cubeSize = 0.2; 
-    const leafTexture = this.textures.leaves;
+        const cubeSize = 0.2;
+        const leafTexture = this.textures.leaves;
 
         // Minecraft-style green colors
         const colors = [0x32CD32, 0x228B22, 0x2E8B57, 0x00AA00];
@@ -90,24 +90,24 @@ class MyVase extends THREE.Object3D {
             for (let y = -1; y <= 2; y++) {
                 for (let z = -2; z <= 2; z++) {
                     // Calculate distance from center to create spherical shape
-                    const distance = Math.sqrt(x*x + y*y + z*z);
-                    
-                    if (distance <= 2.5 && Math.random() > 0.4 ) {
+                    const distance = Math.sqrt(x * x + y * y + z * z);
+
+                    if (distance <= 2.5 && Math.random() > 0.4) {
                         const color = colors[Math.floor(Math.random() * colors.length)];
-                        
+
                         const leafGeom = new THREE.BoxGeometry(cubeSize, cubeSize, cubeSize);
                         const leafMaterial = new THREE.MeshPhongMaterial({
                             map: leafTexture,
                             color: color,
                         });
                         const leafMesh = new THREE.Mesh(leafGeom, leafMaterial);
-                        
+
                         leafMesh.position.set(
                             x * cubeSize,
                             centerY + y * cubeSize,
                             z * cubeSize
                         );
-                        
+
                         this.add(leafMesh);
                     }
                 }

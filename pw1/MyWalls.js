@@ -38,7 +38,7 @@ class MyWalls {
         wall2Mesh.position.y = 5.001;
         wall2Mesh.rotation.y = Math.PI / 2;
         this.wallMeshes.push(wall2Mesh);
-        this.app.scene.add( wall2Mesh );
+        this.app.scene.add(wall2Mesh);
 
         // Wall 3 without window or door
         let wall3 = new MyWall(this.app, wallsMaterial, 1);
@@ -47,7 +47,7 @@ class MyWalls {
         wall3Mesh.position.y = 5;
         wall3Mesh.rotation.y = -Math.PI / 2;
         this.wallMeshes.push(wall3Mesh);
-        this.app.scene.add( wall3Mesh );
+        this.app.scene.add(wall3Mesh);
 
         // Wall 4 without window or door
         let wall4 = new MyWall(this.app, wallsMaterial, 2);
@@ -56,7 +56,7 @@ class MyWalls {
         wall4Mesh.position.y = 5;
         wall4Mesh.rotation.y = Math.PI;
         this.wallMeshes.push(wall4Mesh);
-        this.app.scene.add( wall4Mesh );
+        this.app.scene.add(wall4Mesh);
 
         // Landscape
         let landscape = new MyLandscape(this.app, this.planeMaterial);
@@ -84,10 +84,10 @@ class MyWalls {
         if (this.wallMeshes.length > 0) {
             const windowWall = this.wallMeshes[0];
             if (disable) {
-               windowWall.material = new THREE.MeshBasicMaterial({
-                   color: diffusePlaneColor,
-                   side: THREE.DoubleSide
-               });
+                windowWall.material = new THREE.MeshBasicMaterial({
+                    color: diffusePlaneColor,
+                    side: THREE.DoubleSide
+                });
             } else {
                 const mat = this.originalWindowMaterial.clone ? this.originalWindowMaterial.clone() : this.originalWindowMaterial;
                 if (mat) mat.side = THREE.DoubleSide;

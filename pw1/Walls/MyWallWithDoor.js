@@ -15,7 +15,7 @@ class MyWallWithDoor extends THREE.Object3D {
         this.doorposY = 4;
         this.doorwidth = 5;
         this.doorheight = 8;
-        
+
         this.wallwidth = 20;
         this.wallheight = 10;
 

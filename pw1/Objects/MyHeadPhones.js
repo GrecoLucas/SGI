@@ -18,7 +18,7 @@ class MyHeadPhones extends THREE.Object3D {
 
         this.microphoneRadius = 0.02;
         this.microphoneLength = 0.5;
-        this.microphoneSegments = 16;   
+        this.microphoneSegments = 16;
 
         this.leftEarMesh = null;
         this.rightEarMesh = null;
@@ -33,14 +33,14 @@ class MyHeadPhones extends THREE.Object3D {
     buildEar() {
         const leftX = - (this.connectorLength / 2 + this.earSpacing);
         const rightX = (this.connectorLength / 2 + this.earSpacing);
-        
+
         // Left ear cup with cushion
         this.leftEarMesh = this.createEarCup();
         this.leftEarMesh.position.set(leftX, 1.5, 0);
         this.leftEarMesh.rotation.z = Math.PI / 2;
-        this.leftEarMesh.rotation.y = Math.PI; 
+        this.leftEarMesh.rotation.y = Math.PI;
         this.add(this.leftEarMesh);
-        
+
         // Right ear cup with cushion
         this.rightEarMesh = this.createEarCup();
         this.rightEarMesh.position.set(rightX, 1.5, 0);
@@ -50,19 +50,19 @@ class MyHeadPhones extends THREE.Object3D {
 
     createEarCup() {
         const earGroup = new THREE.Group();
-        
+
         earGroup.add(this.createOuterShell());
         earGroup.add(this.createCushion());
         earGroup.add(this.createDecorativeRing());
-        
+
         return earGroup;
     }
-    
+
     createOuterShell() {
         const shellGeom = new THREE.CylinderGeometry(
-            this.earRadius, 
-            this.earRadius, 
-            this.earThickness, 
+            this.earRadius,
+            this.earRadius,
+            this.earThickness,
             this.earSegments
         );
         const shellMaterial = new THREE.MeshPhongMaterial({
@@ -72,12 +72,12 @@ class MyHeadPhones extends THREE.Object3D {
         });
         return new THREE.Mesh(shellGeom, shellMaterial);
     }
-    
+
     createCushion() {
         const cushionGeom = new THREE.TorusGeometry(
-            this.earRadius * 0.7, 
-            this.cushionThickness, 
-            16, 
+            this.earRadius * 0.7,
+            this.cushionThickness,
+            16,
             32
         );
         const cushionMaterial = new THREE.MeshPhongMaterial({
@@ -89,12 +89,12 @@ class MyHeadPhones extends THREE.Object3D {
         cushion.position.y = this.earThickness / 2 + this.cushionThickness / 2;
         return cushion;
     }
-    
+
     createDecorativeRing() {
         const ringGeom = new THREE.TorusGeometry(
-            this.earRadius * 0.85, 
-            0.015, 
-            8, 
+            this.earRadius * 0.85,
+            0.015,
+            8,
             32
         );
         const ringMaterial = new THREE.MeshPhongMaterial({
@@ -111,16 +111,16 @@ class MyHeadPhones extends THREE.Object3D {
     buildConnector() {
         const halfDistance = this.connectorLength / 2 + this.earSpacing;
         const curve = this.createHeadbandCurve(halfDistance);
-        
+
         this.addMainHeadband(curve);
     }
-    
+
     createHeadbandCurve(halfDistance) {
         const centerY = 1.5;
         const radius = halfDistance;
         const points = [];
         const segments = this.connectorSegments;
-        
+
         for (let i = 0; i <= segments; i++) {
             const t = i / segments;
             const theta = Math.PI * (1 - t);
@@ -128,16 +128,16 @@ class MyHeadPhones extends THREE.Object3D {
             const y = centerY + radius * Math.sin(theta);
             points.push(new THREE.Vector3(x, y, 0));
         }
-        
+
         return new THREE.CatmullRomCurve3(points);
     }
-    
+
     addMainHeadband(curve) {
         const tubeGeom = new THREE.TubeGeometry(
-            curve, 
-            this.connectorSegments, 
-            this.connectorRadius, 
-            12, 
+            curve,
+            this.connectorSegments,
+            this.connectorRadius,
+            12,
             false
         );
         const headbandMaterial = new THREE.MeshPhongMaterial({
@@ -151,22 +151,22 @@ class MyHeadPhones extends THREE.Object3D {
 
     buildMicrophone() {
         if (!this.rightEarMesh) return;
-        
+
         this.microphoneGroup = new THREE.Group();
-        
+
         const armPoints = this.createMicrophoneArmPath();
-        
+
         this.microphoneGroup.add(this.createMicrophoneArm(armPoints));
         this.microphoneGroup.add(this.createMicrophoneCapsule(armPoints));
-        
+
         this.microphoneGroup.position.set(0, 0, 0);
         this.rightEarMesh.add(this.microphoneGroup);
     }
-    
+
     createMicrophoneArmPath() {
         const armPoints = [];
         const armSegments = 12;
-        
+
         for (let i = 0; i <= armSegments; i++) {
             const t = i / armSegments;
             const x = 0;
@@ -174,10 +174,10 @@ class MyHeadPhones extends THREE.Object3D {
             const z = -t * this.microphoneLength; // forward
             armPoints.push(new THREE.Vector3(x, y, z));
         }
-        
+
         return armPoints;
     }
-    
+
     createMicrophoneArm(armPoints) {
         const armCurve = new THREE.CatmullRomCurve3(armPoints);
         const armGeom = new THREE.TubeGeometry(armCurve, 12, this.microphoneRadius, 8, false);
@@ -187,11 +187,11 @@ class MyHeadPhones extends THREE.Object3D {
         });
         return new THREE.Mesh(armGeom, armMat);
     }
-    
+
     createMicrophoneCapsule(armPoints) {
         const capsuleGeom = new THREE.SphereGeometry(
-            this.microphoneRadius * 2.5, 
-            12, 
+            this.microphoneRadius * 2.5,
+            12,
             12
         );
         const capsuleMat = new THREE.MeshPhongMaterial({
@@ -202,6 +202,6 @@ class MyHeadPhones extends THREE.Object3D {
         capsule.position.copy(armPoints[armPoints.length - 1]);
         return capsule;
     }
-    
+
 
 }

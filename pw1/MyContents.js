@@ -7,12 +7,12 @@ import { MyCabinet } from './Objects/MyCabinet.js';
 /**
  *  This class contains the contents of out application
  */
-class MyContents  {
+class MyContents {
 
     /**
        constructs the object
        @param {MyApp} app The application object
-    */ 
+    */
     constructor(app) {
         this.app = app
         this.axis = null
@@ -26,7 +26,7 @@ class MyContents  {
         this.tableEnabled = true
         this.lastTableEnabled = null
         this.wallsEnabled = true
-        this.boxDisplacement = new THREE.Vector3(0,2,0)
+        this.boxDisplacement = new THREE.Vector3(0, 2, 0)
 
         this.wallMeshes = []
 
@@ -43,8 +43,10 @@ class MyContents  {
         this.specularPlaneColor = "#808080"
 
         this.planeShininess = 100 // increasing the shininess to 100
-        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
-            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+        this.planeMaterial = new THREE.MeshPhongMaterial({
+            color: this.diffusePlaneColor,
+            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess
+        })
 
         this.tableObject = null
         this.ambientLightColor = 0x444444
@@ -55,20 +57,22 @@ class MyContents  {
 
         // Spotlight references
         this.spotLight = null
-        }
+    }
 
     /**
      * builds the box mesh with material assigned
      */
-    buildBox() {    
-        let boxMaterial = new THREE.MeshPhongMaterial({ color: "#ffff77", 
-        specular: "#000000", emissive: "#000000", shininess: 90 })
+    buildBox() {
+        let boxMaterial = new THREE.MeshPhongMaterial({
+            color: "#ffff77",
+            specular: "#000000", emissive: "#000000", shininess: 90
+        })
 
         // Create a Cube Mesh with basic material
-        let box = new THREE.BoxGeometry(  this.boxMeshSize,  this.boxMeshSize,  this.boxMeshSize );
-        this.boxMesh = new THREE.Mesh( box, boxMaterial );
+        let box = new THREE.BoxGeometry(this.boxMeshSize, this.boxMeshSize, this.boxMeshSize);
+        this.boxMesh = new THREE.Mesh(box, boxMaterial);
 
-        this.boxMesh.scale.set(3,2,1);
+        this.boxMesh.scale.set(3, 2, 1);
         this.boxMesh.rotateX(THREE.MathUtils.degToRad(30))
         this.boxMesh.rotateX(THREE.MathUtils.degToRad(30))
 
@@ -77,19 +81,19 @@ class MyContents  {
      * initializes the contents
      */
     init() {
-       
+
         // create once 
         if (this.axis === null) {
             // create and attach the axis to the scene
             this.axis = new MyAxis(this)
             this.app.scene.add(this.axis)
         }
-        this.ambientLight = new THREE.AmbientLight( this.ambientLightColor, 8 );
-        this.app.scene.add( this.ambientLight );
+        this.ambientLight = new THREE.AmbientLight(this.ambientLightColor, 8);
+        this.app.scene.add(this.ambientLight);
 
         // Create a directional light with white color, intensity 1 cd, position (0,10,0)
-        this.directionalLight = new THREE.DirectionalLight( 0xffffff, 1 );
-        this.directionalLight.position.set( 0, 10, 0 );
+        this.directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        this.directionalLight.position.set(0, 10, 0);
 
         // Set the target position and add both light and target to the scene
         this.directionalLight.target.position.set(0, 0, 0);
@@ -110,7 +114,7 @@ class MyContents  {
         this.directionalLight.target.position.copy(this.spotLight.target.position);
 
         this.buildBox()
-        
+
         // Create floor material with pure red diffuse color and texture
         let floorMaterial = this.planeMaterial.clone();
         const floorSize = 20;
@@ -133,11 +137,11 @@ class MyContents  {
         );
 
         // Create a Plane Mesh with floor material
-        let plane = new THREE.PlaneGeometry( 20, 20 );
-        this.planeMesh = new THREE.Mesh( plane, floorMaterial );
+        let plane = new THREE.PlaneGeometry(20, 20);
+        this.planeMesh = new THREE.Mesh(plane, floorMaterial);
         this.planeMesh.rotation.x = -Math.PI / 2;
         this.planeMesh.position.y = 0;
-        this.app.scene.add( this.planeMesh );
+        this.app.scene.add(this.planeMesh);
 
         // Create separate double-sided material for walls (without floor texture)
         let wallsMaterial = this.planeMaterial.clone();
@@ -151,16 +155,16 @@ class MyContents  {
         this.wallMeshes = this.wallsObject.wallMeshes
 
         this.tableObject = new MyTable()
-        this.tableObject.position.set(0,0,0)
+        this.tableObject.position.set(0, 0, 0)
         this.app.scene.add(this.tableObject)
 
         this.cabinetObject = new MyCabinet()
-        this.cabinetObject.position.set(7.7,0.01,5)
+        this.cabinetObject.position.set(7.7, 0.01, 5)
         this.cabinetObject.rotateY(THREE.MathUtils.degToRad(-90))
-        this.cabinetObject.scale.set(4,4,4)
+        this.cabinetObject.scale.set(4, 4, 4)
         this.app.scene.add(this.cabinetObject)
     }
-    
+
     /**
      * updates the diffuse plane color and the material
      * @param {THREE.Color} value 
@@ -203,7 +207,7 @@ class MyContents  {
             }
         }
     }
-    
+
     /**
      * updates the specular plane color and the material
      * @param {THREE.Color} value 
@@ -212,7 +216,7 @@ class MyContents  {
         this.specularPlaneColor = value
         this.planeMaterial.specular.set(this.specularPlaneColor)
     }
-    
+
     /**
      * updates the plane shininess and the material
      * @param {number} value 
@@ -221,20 +225,20 @@ class MyContents  {
         this.planeShininess = value
         this.planeMaterial.shininess = this.planeShininess
     }
-    
+
     /**
      * rebuilds the box mesh if required
      * this method is called from the gui interface
      */
     rebuildBox() {
         // remove boxMesh if exists
-        if (this.boxMesh !== undefined && this.boxMesh !== null) {  
+        if (this.boxMesh !== undefined && this.boxMesh !== null) {
             this.app.scene.remove(this.boxMesh)
         }
         this.buildBox();
         this.lastBoxEnabled = null
     }
-    
+
     /**
      * updates the box mesh if required
      * this method is called from the render method of the app
@@ -265,7 +269,7 @@ class MyContents  {
             this.floorTexture.wrapT = wrapType;
             this.floorTexture.needsUpdate = true;
         }
-    }   
+    }
 
     toggleTextures() {
         // Toggle floor texture
@@ -277,17 +281,17 @@ class MyContents  {
             }
             this.floorMaterial.needsUpdate = true;
         }
-        
+
         // Toggle window texture on the first wall (wall with window)
         if (this.wallsObject) {
             this.wallsObject.toggleTextures(this.disableTextures, this.diffusePlaneColor)
         } else if (this.wallMeshes.length > 0) {
             const windowWall = this.wallMeshes[0];
             if (this.disableTextures) {
-               windowWall.material = new THREE.MeshBasicMaterial({
-                   color: this.diffusePlaneColor,
-                   side: THREE.DoubleSide
-               });
+                windowWall.material = new THREE.MeshBasicMaterial({
+                    color: this.diffusePlaneColor,
+                    side: THREE.DoubleSide
+                });
             } else {
                 const mat = this.originalWindowMaterial && this.originalWindowMaterial.clone ? this.originalWindowMaterial.clone() : this.originalWindowMaterial;
                 if (mat) mat.side = THREE.DoubleSide;

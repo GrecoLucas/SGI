@@ -43,7 +43,7 @@ class MyWallWithWindow extends THREE.Object3D {
         const hx = this.windowwidth;
         const hy = this.windowheight;
         const wx = this.windowposX;
-        const wy = this.windowposY - wh / 2; 
+        const wy = this.windowposY - wh / 2;
 
         // The hole shape's coordinates must go counter-clockwise
         const hole = new THREE.Path();

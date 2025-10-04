@@ -13,13 +13,13 @@ class MyCabinet extends THREE.Object3D {
 
         // column widths 
         this.leftCol = 0.45;
-        this.rightCol = this.width - this.leftCol - 0.02; 
+        this.rightCol = this.width - this.leftCol - 0.02;
 
         // thickness of panels
         this.panelThickness = 0.02;
 
         // small params
-        this.baseHeight = 0.05; 
+        this.baseHeight = 0.05;
 
         // textures
         this.textureLoader = new THREE.TextureLoader();
@@ -81,7 +81,7 @@ class MyCabinet extends THREE.Object3D {
 
         // drawer (top of left column) - half width, meets right drawer at center
         const drawerH = 0.18;
-        const drawerW = this.width / 2 - 0.05; 
+        const drawerW = this.width / 2 - 0.05;
         const drawerD = this.depth - 0.06;
 
         const drawer = this.makePanel(drawerW, drawerH, drawerD, mat);
@@ -101,7 +101,7 @@ class MyCabinet extends THREE.Object3D {
 
         // drawer (top of right column) - half width, meets left drawer at center
         const drawerH = 0.18;
-        const drawerW = this.width / 2 - 0.05; 
+        const drawerW = this.width / 2 - 0.05;
         const drawerD = this.depth - 0.06;
 
         const drawer = this.makePanel(drawerW, drawerH, drawerD, mat);
@@ -147,7 +147,7 @@ class MyCabinet extends THREE.Object3D {
 
 
     buildVase() {
-       this.vase = new MyVase();
+        this.vase = new MyVase();
 
         const leftCenterX = -this.width / 2 + this.leftCol / 2;
         const vaseY = this.baseHeight;
