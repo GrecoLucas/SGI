@@ -24,8 +24,8 @@ class MyWall extends THREE.Object3D {
     buildFrame(frametype) {
         const loader = new THREE.TextureLoader();
         const textures = [
-            loader.load(new URL('../textures/pixel_art.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
-            loader.load(new URL('../textures/pixel_art2.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
+            loader.load(new URL('../textures/Lucas.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
+            loader.load(new URL('../textures/Fernando.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
             loader.load(new URL('../textures/pixel_art3.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; })
         ];
 
@@ -64,8 +64,6 @@ class MyWall extends THREE.Object3D {
         wallShape.lineTo(ww / 2, wh / 2);
         wallShape.lineTo(ww / 2, -wh / 2);
         wallShape.lineTo(-ww / 2, -wh / 2);
-
-        // No door hole
 
         // Create geometry from shape and give it some thickness using ExtrudeGeometry
         const extrudeSettings = { depth: 0.1, bevelEnabled: false };

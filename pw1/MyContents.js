@@ -160,9 +160,9 @@ class MyContents {
         this.app.scene.add(this.tableObject)
 
         this.cabinetObject = new MyCabinet()
-        this.cabinetObject.position.set(7.7, 0.01, 5)
+        this.cabinetObject.position.set(8.4, 0.01, 5)
         this.cabinetObject.rotateY(THREE.MathUtils.degToRad(-90))
-        this.cabinetObject.scale.set(4, 4, 4)
+        this.cabinetObject.scale.set(6, 6, 6)
         this.app.scene.add(this.cabinetObject)
 
         this.officeChairObject = new MyOfficeChair(2.5)
