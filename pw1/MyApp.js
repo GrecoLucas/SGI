@@ -29,6 +29,7 @@ class MyApp {
         this.gui = null
         this.axis = null
         this.contents == null
+        this._lastTime = null
     }
     /**
      * initializes the application
@@ -192,10 +193,17 @@ class MyApp {
     render() {
         this.stats.begin()
         this.updateCameraIfRequired()
+        // compute delta time (seconds)
+        const now = performance.now();
+        let delta = 0;
+        if (this._lastTime !== null) {
+            delta = (now - this._lastTime) / 1000.0;
+        }
+        this._lastTime = now;
 
         // update the animation if contents were provided
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
-            this.contents.update()
+            this.contents.update(delta)
         }
 
         // required if controls.enableDamping or controls.autoRotate are set to true

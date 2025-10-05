@@ -56,8 +56,7 @@ class MyContents {
         // directional light references
         this.directionalLight = null
 
-        // Spotlight references
-        this.spotLight = null
+    // Spotlight removed (controls are in GUI) - no local spotlight reference
     }
 
     /**
@@ -101,18 +100,8 @@ class MyContents {
         this.app.scene.add(this.directionalLight);
         this.app.scene.add(this.directionalLight.target);
 
-        // spotlight
-        this.spotLight = new THREE.SpotLight(0xffffff, 8, 14, THREE.MathUtils.degToRad(20), 0, 0);
-        this.spotLight.position.set(5, 10, 2);
-        this.spotLight.target.position.set(1, 3, 1); // Set target's Y coordinate to 3
-        this.app.scene.add(this.spotLight);
-        this.app.scene.add(this.spotLight.target);
-
-
-        // directional light and spotlight are created and added to the scene
-        this.directionalLight.intensity = 2;
-        this.directionalLight.position.copy(this.spotLight.position);
-        this.directionalLight.target.position.copy(this.spotLight.target.position);
+    // directional light is created and added to the scene
+    this.directionalLight.intensity = 2;
 
         this.buildBox()
 
@@ -326,7 +315,8 @@ class MyContents {
      * this method is called from the render method of the app
      * 
      */
-    update() {
+    // delta: time elapsed in seconds since last frame
+    update(delta) {
         // check if box mesh needs to be updated
         this.updateBoxIfRequired()
 
@@ -340,6 +330,10 @@ class MyContents {
 
         // check if table needs to be updated
         this.updateTableIfRequired()
+        // forward update to table object so child animations run
+        if (this.tableObject && typeof this.tableObject.update === 'function') {
+            this.tableObject.update(delta);
+        }
     }
 
 
@@ -379,70 +373,7 @@ class MyContents {
         }
     }
 
-    // Spotight methods
-    setSpotLightColor(value) {
-        if (this.spotLight) {
-            this.spotLight.color.set(value);
-        }
-    }
-
-    setSpotLightIntensity(value) {
-        if (this.spotLight) {
-            this.spotLight.intensity = value;
-        }
-    }
-
-    setSpotLightDistance(value) {
-        if (this.spotLight) {
-            this.spotLight.distance = value;
-        }
-    }
-
-    setSpotLightAngleDegrees(deg) {
-        if (this.spotLight) {
-            this.spotLight.angle = THREE.MathUtils.degToRad(deg);
-        }
-    }
-
-    setSpotLightPenumbra(value) {
-        if (this.spotLight) {
-            this.spotLight.penumbra = value;
-        }
-    }
-
-    setSpotLightDecay(value) {
-        if (this.spotLight) {
-            this.spotLight.decay = value;
-        }
-    }
-
-    setSpotLightPositionY(y) {
-        if (this.spotLight) {
-            this.spotLight.position.y = y;
-        }
-        // also update directional to match position for visual comparison
-        if (this.directionalLight) {
-            this.directionalLight.position.copy(this.spotLight.position);
-        }
-    }
-
-    setSpotLightTargetY(y) {
-        if (this.spotLight) {
-            this.spotLight.target.position.y = y;
-            this.app.scene.add(this.spotLight.target);
-        }
-        // also update directional target
-        if (this.directionalLight) {
-            this.directionalLight.target.position.copy(this.spotLight.target.position);
-            this.app.scene.add(this.directionalLight.target);
-        }
-    }
-
-    setSpotLightVisible(flag) {
-        if (this.spotLight) {
-            this.spotLight.visible = !!flag;
-        }
-    }
+    // Spotlight removed: control is no longer in MyContents
 
     // Ambient Light methods
     setAmbientLightIntensity(value) {

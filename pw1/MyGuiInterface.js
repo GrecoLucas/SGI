@@ -183,69 +183,6 @@ class MyGuiInterface {
         });
         dirLightFolder.close();
 
-        // --- Spotlight Subfolder ---
-        const spot = this.contents.spotLight || {};
-        const spotLightFolder = lightsFolder.addFolder('Spotlight');
-        const spotControls = {
-            enabled: this.contents.spotLight ? this.contents.spotLight.visible : true,
-            intensity: spot.intensity ?? 8,
-            posY: (this.contents.spotLight && this.contents.spotLight.position) ? this.contents.spotLight.position.y : 10,
-            targetY: (this.contents.spotLight && this.contents.spotLight.target) ? this.contents.spotLight.target.position.y : 0,
-            distance: spot.distance ?? 14,
-            penumbra: spot.penumbra ?? 0,
-            decay: spot.decay ?? 0
-        };
-
-        spotLightFolder.add(spotControls, 'enabled').name('Enabled').onChange((v) => {
-            this.contents.setSpotLightVisible(v);
-        });
-
-        spotLightFolder.add(spotControls, 'intensity', 0, 50).name('Intensity').onChange((v) => {
-            this.contents.setSpotLightIntensity(v);
-        });
-
-        // Posição Y do Spotlight
-        spotLightFolder.add(spotControls, 'posY', -10, 50).name('Position Y').onChange((v) => {
-            this.contents.setSpotLightPositionY(v);
-        });
-
-        // Target Y do Spotlight
-        spotLightFolder.add(spotControls, 'targetY', -10, 50).name('Target Y').onChange((v) => {
-            this.contents.setSpotLightTargetY(v);
-        });
-
-        // Outros controles do Spotlight
-        spotLightFolder.add(spotControls, 'distance', 0, 100).name('Distance').onChange((v) => {
-            this.contents.setSpotLightDistance(v);
-        });
-        spotLightFolder.add(spotControls, 'penumbra', 0, 1, 0.01).name('Penumbra').onChange((v) => {
-            this.contents.setSpotLightPenumbra(v);
-        });
-        spotLightFolder.add(spotControls, 'decay', 0, 2, 0.01).name('Decay').onChange((v) => {
-            this.contents.setSpotLightDecay(v);
-        });
-
-        // Presets do Spotlight
-        const spotPresets = {
-            'Angle 35°': () => {
-                this.contents.setSpotLightAngleDegrees(35);
-            },
-            'Penumbra 20%': () => {
-                this.contents.setSpotLightPenumbra(0.2);
-                spotControls.penumbra = 0.2;
-            },
-            'Penumbra 70%': () => {
-                this.contents.setSpotLightPenumbra(0.7);
-                spotControls.penumbra = 0.7;
-            },
-            'Penumbra 100%': () => {
-                this.contents.setSpotLightPenumbra(1.0);
-                spotControls.penumbra = 1.0;
-            }
-        };
-        Object.keys(spotPresets).forEach(k => spotLightFolder.add(spotPresets, k));
-        spotLightFolder.close();
-
         lightsFolder.close();
     }
 

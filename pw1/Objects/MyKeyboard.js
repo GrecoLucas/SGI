@@ -4,7 +4,7 @@ class MyKeyboard extends THREE.Object3D {
     constructor() {
         super();
 
-        // Base do teclado
+    // Keyboard base
         const baseGeom = new THREE.BoxGeometry(0.38, 0.015, 0.15);
         const baseMat = new THREE.MeshPhongMaterial({
             color: 0x111111,
@@ -15,16 +15,14 @@ class MyKeyboard extends THREE.Object3D {
         base.position.y = 0.012;
         this.add(base);
 
-        // Luz ambiente suave
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
-        this.add(ambientLight);
+    // Small ambient and directional lights for subtle highlighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+    this.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    dirLight.position.set(0.5, 1, 0.5);
+    this.add(dirLight);
 
-        // Luz direcional leve para destacar o teclado
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.4);
-        dirLight.position.set(0.5, 1, 0.5);
-        this.add(dirLight);
-
-        // Parâmetros das teclas
+    // Key layout parameters
         const keyRows = 5;
         const keyCols = 14;
         const keyWidth = 0.02;
@@ -41,18 +39,19 @@ class MyKeyboard extends THREE.Object3D {
         const totalDepth = keyDepth * keyRows + keyMargin * (keyRows - 1) + upperMargin;
         const startZ = -totalDepth / 2 + keyDepth / 2;
 
-        // Criar teclas com LEDs
+        // Create keys with LED-like emissive material and keep references
+        this.keys = [];
         for (let row = 0; row < keyRows; row++) {
             for (let col = 0; col < keyCols; col++) {
                 let x = startX + col * (keyWidth + keyMargin);
                 if (col > numpadEndCol) x += gapBetweenNumpadAndMain;
                 let z = startZ + row * (keyDepth + keyMargin);
 
-                // Cor dinâmica para o backlight (gradiente de cor RGB)
-                const hue = (col / keyCols) * 360; // variação suave nas colunas
+                // Dynamic hue for backlight gradient
+                const hue = (col / keyCols) * 360;
                 const color = new THREE.Color(`hsl(${hue}, 100%, 60%)`);
 
-                // Material com emissão (simula o LED)
+                // Emissive material simulating LED
                 const keyMat = new THREE.MeshPhongMaterial({
                     color: 0x222222,
                     emissive: color,
@@ -64,11 +63,30 @@ class MyKeyboard extends THREE.Object3D {
                 const key = new THREE.Mesh(keyGeom, keyMat);
                 key.position.set(x, 0.024, z);
                 this.add(key);
+
+                // store for animation
+                this.keys.push({ mesh: key, baseEmissiveIntensity: 0.4, hue });
             }
         }
 
-        // Pequeno efeito de brilho dinâmico nas luzes
-        this.time = 0;
+    // Time accumulator for dynamic effects
+    this.time = 0;
+    }
+
+    // Called each frame to animate key backlight
+    update(delta) {
+        // advance time in seconds (delta in seconds)
+        this.time += delta;
+
+        // animate emissive intensity with a slow sine wave
+        const speed = 1.5; // Hz
+        const amp = 0.25; // amplitude
+        for (let i = 0; i < this.keys.length; i++) {
+            const k = this.keys[i];
+            const phase = (i % 14) / 14; // stagger columns
+            const intensity = k.baseEmissiveIntensity + Math.sin((this.time * speed + phase * Math.PI * 2)) * amp;
+            k.mesh.material.emissiveIntensity = Math.max(0, intensity);
+        }
     }
 
 }

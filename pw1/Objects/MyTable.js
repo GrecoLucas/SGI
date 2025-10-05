@@ -155,4 +155,11 @@ class MyTable extends THREE.Object3D {
             this.headPhones.position.y = this.legHeight + this.topThickness / 2 + this.headsetOffsetY;
         }
     }
+
+    // Called each frame to update animated children (e.g., keyboard)
+    update(delta) {
+        if (this.keyboard && typeof this.keyboard.update === 'function') {
+            this.keyboard.update(delta);
+        }
+    }
 }
