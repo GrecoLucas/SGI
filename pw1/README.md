@@ -24,13 +24,69 @@
 #### PW1-A
 - Did you observe any differences when changing the order of the lines manipulating the transformations?
 
-No. When rendering the mesh, Three.js always applies the object properties in the same order: scale, rotation and then translation. If we were applying transformation methods to the matrix, then the order of the operations would matter.
+No, we did not observe any difference when changing the order of the lines that manipulated the object's .position, .scale, and .rotation properties.
 
+This is because Three.js uses a declarative approach for these standard properties. It internally computes the object's final transformation matrix by always applying these properties in a fixed, consistent order: Scale, then Rotation, and finally Translation. The order in which we assign these properties in our code is irrelevant to the final rendered result.
+
+For example, the following two blocks of code produce the identical outcome, as illustrated in the image below.
+
+```js
+// Option A: Scale -> Rotate -> Translate
+mesh.scale.set(2, 2, 2);
+mesh.rotation.y = Math.PI / 4;
+mesh.position.x = 10;
+
+// Option B: Translate -> Rotate -> Scale
+mesh.position.x = 10;
+mesh.rotation.y = Math.PI / 4;
+mesh.scale.set(2, 2, 2);
+```
+The object's final state is the same regardless of the property assignment order.
 ![Screenshot](/pw1/screenshots/2.1.png)
 
 
-#### PW1-B
+A difference would only arise if we were using imperative transformation methods, such as .translateX() or .rotateY(). These methods directly and sequentially modify the object's matrix. In this case, the order of operations is critical.
 
+This is the object state when using imperative transformation methods:
+![Screenshot](/pw1/screenshots/2.2.png)
+
+To demonstrate this more clearly, we created two cubes and applied the same rotation and translation operations but in a different sequence.
+
+Red Cube: Rotate ➡️ then Translate
+1. First, we rotated the cube by 45 degrees (π/4 radians) around the world's Y-axis.
+2. Then, we translated it along its new, local X-axis.
+
+Blue Cube: Translate ➡️ then Rotate
+1. First, we translated the cube along the world's X-axis.
+2. Then, we rotated it in place around the world's Y-axis.
+
+```js
+const geometry = new THREE.BoxGeometry(1, 1, 1);
+const materialA = new THREE.MeshBasicMaterial({ color: 0xff0000 }); // Red
+const materialB = new THREE.MeshBasicMaterial({ color: 0x0000ff }); // Blue
+
+const boxA = new THREE.Mesh(geometry, materialA);
+const boxB = new THREE.Mesh(geometry, materialB);
+
+// **SCENARIO A: Rotate ➡️ then Translate (Red Box)**
+// These operations are applied sequentially to the object's matrix.
+// 1. Rotate first around the World's Y-axis by 45 degrees.
+boxA.rotateY(Math.PI / 4);
+// 2. Then, translate 3 units along its *new, local* X-axis.
+boxA.translateX(3);
+
+// **SCENARIO B: Translate ➡️ then Rotate (Blue Box)**
+// These operations are also applied sequentially.
+// 1. Translate first 3 units along the *World's* X-axis.
+boxB.translateX(3);
+// 2. Then, rotate in place around the World's Y-axis.
+boxB.rotateY(Math.PI / 4);
+```
+
+The final positions clearly differ, confirming that for imperative methods, the sequence of transformations fundamentally alters the outcome.
+![Screenshot](/pw1/screenshots/2.3.png)
+
+#### PW1-B
 - What were the differences between setting the rotation property and calling the rotateX() function? Did it behave as it would in WebGL/WebCGF?
 
 Setting the `rotation.x` property directly overwrites its value, so only the last assignment takes effect. In contrast, calling `rotateX()` applies an incremental rotation, accumulating each transformation. 
