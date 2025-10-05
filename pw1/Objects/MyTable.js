@@ -69,7 +69,7 @@ class MyTable extends THREE.Object3D {
 
         for (let i = 0; i < 4; i++) {
             const legMesh = new THREE.Mesh(cylGeom.clone(), legMaterial);
-            legMesh.position.set(...legPositions[i]);
+            legMesh.position.set(legPositions[i][0], legPositions[i][1], legPositions[i][2]);
             this.add(legMesh);
             this.legMeshes.push(legMesh);
         }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MyVase } from './MyVase.js';
+import { MyLamp } from './MyLamp.js';
 
 class MyCabinet extends THREE.Object3D {
 
@@ -34,6 +35,7 @@ class MyCabinet extends THREE.Object3D {
         this.buildRightDrawer();
         this.buildShelves();
         this.buildVase();
+        this.buildLamp();
     }
 
     makePanel(w, h, d, material) {
@@ -156,6 +158,16 @@ class MyCabinet extends THREE.Object3D {
         this.vase.position.set(leftCenterX, vaseY, vaseZ);
         this.vase.scale.set(0.3, 0.3, 0.3);
         this.add(this.vase);
+    }
+
+    buildLamp() {
+        this.lamp = new MyLamp();
+        const rightCenterX = (this.width / 2 - this.rightCol / 2) -0.6;
+        const lampY = this.baseHeight + 0.85;
+        const lampZ = 0.04;
+        this.lamp.position.set(rightCenterX, lampY, lampZ);
+        this.lamp.scale.set(0.3, 0.3, 0.3);
+        this.add(this.lamp);
     }
 }
 
