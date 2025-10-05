@@ -6,30 +6,56 @@ class MyOfficeChair extends THREE.Object3D {
     constructor(scale_factor = 1) {
         super();
 
-        // Define materials for the chair
+        this.textureLoader = new THREE.TextureLoader();
+
+        const metalTexture = this.textureLoader.load('./textures/stainless-steel.jpg');
+
+        // Ensure wrapping is set to repeat
+        metalTexture.wrapS = THREE.RepeatWrapping;
+        metalTexture.wrapT = THREE.RepeatWrapping;
+
+        // Repeat the texture 4 times horizontally and 4 times vertically
+        metalTexture.repeat.set(1, 1);
+
         this.metalMaterial = new THREE.MeshStandardMaterial({
-            color: 0x808080, // Grey
-            metalness: 0.9,
-            roughness: 0.4
+            map: metalTexture,
+            roughness: 0,
+
         });
 
 
-        // Keep the texture loader
-        this.textureLoader = new THREE.TextureLoader();
+        // Load the texture
+        const plasticTexture = this.textureLoader.load('./textures/black_plastic.jpg');
+
+        // Ensure wrapping is set to repeat
+        plasticTexture.wrapS = THREE.RepeatWrapping;
+        plasticTexture.wrapT = THREE.RepeatWrapping;
+
+        // Repeat the texture 4 times horizontally and 4 times vertically
+        plasticTexture.repeat.set(2, 2);
+
+        this.plasticMaterial = new THREE.MeshStandardMaterial({
+            map: plasticTexture,
+            roughness: 0.8
+        });
+
 
         // Load the texture
-        const leatherTexture = this.textureLoader.load('./textures/white_leather.png');
+        const leatherTexture = this.textureLoader.load('./textures/white_leather.jpg');
 
-        // --- This is a good practice for textures ---
-        // Set how the texture wraps if the model's UVs go beyond the 0-1 range
+        // Ensure wrapping is set to repeat
         leatherTexture.wrapS = THREE.RepeatWrapping;
         leatherTexture.wrapT = THREE.RepeatWrapping;
 
-        // Create the material AND apply the texture to its 'map' property
+        // Repeat the texture 4 times horizontally and 4 times vertically
+        leatherTexture.repeat.set(1, 1);
+
         this.seatMaterial = new THREE.MeshStandardMaterial({
-            map: leatherTexture, // Apply the texture here
-            roughness: 0.8       // You can still control other properties
+            map: leatherTexture,
+            roughness: 0.8
         });
+
+
 
         // Build the components
         this.buildLegs();
@@ -67,11 +93,11 @@ class MyOfficeChair extends THREE.Object3D {
                 false // closed
             );
 
-            const legMesh = new THREE.Mesh(tubeGeometry, this.metalMaterial);
+            const legMesh = new THREE.Mesh(tubeGeometry, this.plasticMaterial);
 
             // Add a small sphere at the end to simulate a caster housing
             const casterGeometry = new THREE.SphereGeometry(0.08, 16, 16);
-            const casterMesh = new THREE.Mesh(casterGeometry, this.metalMaterial);
+            const casterMesh = new THREE.Mesh(casterGeometry, this.plasticMaterial);
             casterMesh.position.copy(endPoint);
             legMesh.add(casterMesh);
 
