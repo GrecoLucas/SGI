@@ -9,8 +9,8 @@ class MyLandscape extends THREE.Object3D {
         this.app = app;
         this.material = new THREE.MeshPhongMaterial({ color: 0xdddddd });
 
-        this.MyLandscapewidth = 20;
-        this.MyLandscapeheight = 10;
+        this.MyLandscapewidth = 90;
+        this.MyLandscapeheight = 50;
 
         // properties expected by MyLandscapes
         this.mesh = null;
@@ -19,17 +19,14 @@ class MyLandscape extends THREE.Object3D {
     }
 
     buildLandscape() {
-        const geom = new THREE.PlaneGeometry(60, 40);
+        const geom = new THREE.PlaneGeometry(this.MyLandscapewidth, this.MyLandscapeheight);
         this.mesh = new THREE.Mesh(geom, this.material);
         const textureLoader = new THREE.TextureLoader();
         const textureUrl = new URL('../textures/landscape.png', import.meta.url).href;
         const texture = textureLoader.load(textureUrl);
         this.mesh.material.map = texture;
-        this.mesh.material.needsUpdate = true;
-        this.mesh.material.color.set(0xffffff);
-        this.mesh.material.opacity = 1;
-        this.mesh.material.transparent = false;
-        this.mesh.position.z = -20;
+        this.mesh.position.z = -25;
+        this.mesh.position.y = 5;
         this.add(this.mesh);
     }
 

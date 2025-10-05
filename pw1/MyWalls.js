@@ -18,10 +18,22 @@ class MyWalls {
     }
 
     init() {
+        const loader = new THREE.TextureLoader();
+        const wallTexture = loader.load('./textures/wall_texture.png');
+
+        // warp and repeat
+        wallTexture.wrapS = wallTexture.wrapT = THREE.RepeatWrapping;
+        wallTexture.repeat.set(0.8, 0.8);
+        wallTexture.needsUpdate = true;
+
+    
         let wallsMaterial = new THREE.MeshLambertMaterial({
-            color: this.diffusePlaneColor,
+            map: wallTexture,
             side: THREE.DoubleSide
         });
+
+        this.windowTexture = wallTexture;
+        this.originalWindowMaterial = wallsMaterial;
 
         // Wall 1 with window
         this.windowwall = new MyWallWithWindow(this.app, wallsMaterial);
@@ -59,11 +71,8 @@ class MyWalls {
         this.app.scene.add(wall4Mesh);
 
         // Landscape
-        let landscape = new MyLandscape(this.app, this.planeMaterial);
-        this.landscapeMesh = landscape.mesh;
-        this.landscapeMesh.position.y = 0;
-        this.wallMeshes.push(this.landscapeMesh);
-        this.app.scene.add(this.landscapeMesh);
+        const landscape = new MyLandscape(this.app);
+        this.app.scene.add(landscape);
     }
 
     addToScene() {
