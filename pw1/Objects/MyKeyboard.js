@@ -5,7 +5,7 @@ class MyKeyboard extends THREE.Object3D {
         super();
 
         // Keyboard base
-        const baseGeom = new THREE.BoxGeometry(0.38, 0.025, 0.15);
+        const baseGeom = new THREE.BoxGeometry(0.38, 0.015, 0.15);
         const baseMat = new THREE.MeshPhongMaterial({ color: 0x222222, reflectivity: 0.5 });
         const base = new THREE.Mesh(baseGeom, baseMat);
         base.position.y = 0.012;
@@ -42,7 +42,7 @@ class MyKeyboard extends THREE.Object3D {
                 const keyGeom = new THREE.BoxGeometry(keyWidth, keyHeight, keyDepth);
                 const keyMat = new THREE.MeshPhongMaterial({ color: 0x333333 });
                 const key = new THREE.Mesh(keyGeom, keyMat);
-                key.position.set(x, 0.028, z);
+                key.position.set(x, 0.024, z);
                 this.add(key);
 
                 // LED plane below key
@@ -56,12 +56,12 @@ class MyKeyboard extends THREE.Object3D {
                     new THREE.PlaneGeometry(keyWidth * 0.9, keyDepth * 0.9),
                     ledMat
                 );
-                ledPlane.position.set(x, 0.025, z); // just below key
+                ledPlane.position.set(x, 0.021, z); // just below key
                 ledPlane.rotation.x = -Math.PI / 2;
                 this.add(ledPlane);
 
                 const ledLight = new THREE.PointLight(ledColors[(col + row) % ledColors.length], 0.5, 0.1);
-                ledLight.position.set(x, 0.03, z);
+                ledLight.position.set(x, 0.0225, z);
                 this.add(ledLight);
 
             }

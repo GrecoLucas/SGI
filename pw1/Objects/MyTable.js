@@ -126,8 +126,8 @@ class MyTable extends THREE.Object3D {
 
     buildKeyboard() {
         this.keyboard = new MyKeyboard();
-        this.keyboard.position.set(-1, this.legHeight + this.topThickness / 2, -1);
-        this.keyboard.scale.set(4, 4, 4);
+        this.keyboard.position.set(-0.8, this.legHeight + this.topThickness / 3, -1.25);
+        this.keyboard.scale.set(5, 5, 5);
         this.keyboard.rotation.y = -Math.PI / 16;
         this.add(this.keyboard);
     }
