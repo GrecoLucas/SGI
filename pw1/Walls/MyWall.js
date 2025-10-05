@@ -26,7 +26,7 @@ class MyWall extends THREE.Object3D {
         const textures = [
             loader.load(new URL('../textures/Lucas.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
             loader.load(new URL('../textures/Fernando.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; }),
-            loader.load(new URL('../textures/pixel_art3.png', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; })
+            loader.load(new URL('../textures/Gustavo_Foto.jpg', import.meta.url).href, t => { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; })
         ];
 
         const frameOpts = i => ({
