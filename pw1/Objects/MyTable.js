@@ -4,6 +4,8 @@ import { MyHeadPhones } from './MyHeadPhones.js';
 import { MyBook } from './MyBook.js';
 import { MyCup } from './MyCup.js';
 import { MyJug } from './MyJug.js';
+import { MyKeyboard } from './MyKeyboard.js';
+
 export { MyTable };
 
 class MyTable extends THREE.Object3D {
@@ -39,6 +41,7 @@ class MyTable extends THREE.Object3D {
         this.buildBook();
         this.buildCup();
         this.buildJug();
+        this.buildKeyboard();
     }
 
     buildCylinders() {
@@ -86,7 +89,8 @@ class MyTable extends THREE.Object3D {
 
     buildMonitor() {
         this.monitor = new MyMonitor();
-        this.monitor.position.set(-1.5, this.legHeight + this.topThickness / 2, 1);
+        this.monitor.position.set(-1, this.legHeight + this.topThickness / 2, 1);
+        this.monitor.rotation.y = -Math.PI / 24;
         this.add(this.monitor);
     }
 
@@ -94,7 +98,7 @@ class MyTable extends THREE.Object3D {
         this.headPhones = new MyHeadPhones();
         this.headPhones.rotation.x = Math.PI / 2;
         // Position headset slightly above the tabletop using headsetOffsetY
-        this.headPhones.position.set(-1.5, this.legHeight + this.topThickness / 2 + this.headsetOffsetY, -2.5);
+        this.headPhones.position.set(-1.5, this.legHeight + this.topThickness / 2 + this.headsetOffsetY, -1.8);
         this.add(this.headPhones);
     }
 
@@ -118,6 +122,14 @@ class MyTable extends THREE.Object3D {
         this.jug.position.set(1.8, this.legHeight + this.topThickness / 1.9, 0);
         this.jug.scale.set(3, 3, 3);
         this.add(this.jug);
+    }
+
+    buildKeyboard() {
+        this.keyboard = new MyKeyboard();
+        this.keyboard.position.set(-1, this.legHeight + this.topThickness / 2, -1);
+        this.keyboard.scale.set(4, 4, 4);
+        this.keyboard.rotation.y = -Math.PI / 16;
+        this.add(this.keyboard);
     }
 
     /**
