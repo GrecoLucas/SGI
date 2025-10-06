@@ -151,8 +151,8 @@ class MyCabinet extends THREE.Object3D {
     buildVase() {
         this.vase = new MyVase();
 
-        const leftCenterX = -this.width / 2 + this.leftCol / 2;
-        const vaseY = this.baseHeight;
+        const leftCenterX = -this.width / 2 + this.leftCol / 2 + 0.5;
+        const vaseY = this.baseHeight + 0.76;
         const vaseZ = 0.05;
 
         this.vase.position.set(leftCenterX, vaseY, vaseZ);

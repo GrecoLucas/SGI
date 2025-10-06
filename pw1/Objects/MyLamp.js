@@ -32,7 +32,7 @@ class MyLamp extends THREE.Object3D {
 
     // Initial pose (angles in degrees; converted to radians)
         this.lowerArmAngleDeg = 120;
-        this.upperArmAngleDeg = -100;
+        this.upperArmAngleDeg = -80;
         this.headTiltDeg = -100;
 
         this.lowerArmAngle = THREE.MathUtils.degToRad(this.lowerArmAngleDeg);
@@ -46,8 +46,6 @@ class MyLamp extends THREE.Object3D {
 
     // Spotlight placeholder (local to the lamp)
         this.spotLight = null;
-
-
 
         this.buildBase();
         this.buildStand();     
@@ -161,7 +159,7 @@ class MyLamp extends THREE.Object3D {
     // Helper: double parallel rods (anglepoise-style arms)
     createDoubleArm(length, radius, color) {
         const group = new THREE.Group();
-    const separation = radius * 2.4; // distance between rods
+        const separation = radius * 2.4; // distance between rods
         const mat = new THREE.MeshPhongMaterial({ color });
 
         const rodGeom = new THREE.CylinderGeometry(radius, radius, length, this.armSegments);
@@ -203,7 +201,7 @@ class MyLamp extends THREE.Object3D {
         this.spotLight = new THREE.SpotLight(
             0xffffff,
             15,
-            5,
+            6,
             THREE.MathUtils.degToRad(30),
             0.2,
             0

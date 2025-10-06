@@ -92,7 +92,7 @@ class MyVase extends THREE.Object3D {
                     // Calculate distance from center to create spherical shape
                     const distance = Math.sqrt(x * x + y * y + z * z);
 
-                    if (distance <= 2.5 && Math.random() > 0.4) {
+                    if (distance <= 2.5 && Math.random() > 0.25) {
                         const color = colors[Math.floor(Math.random() * colors.length)];
 
                         const leafGeom = new THREE.BoxGeometry(cubeSize, cubeSize, cubeSize);
