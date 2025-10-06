@@ -38,6 +38,24 @@ class MyJug extends THREE.Object3D {
         handle.position.set(-0.09, 0.13, 0);
         handle.rotation.z = Math.PI / 2 - Math.PI / 10;
         this.add(handle);
+
+        // Coffee (cylinder to fill the jug)
+        const coffeeHeight = 0.15;
+        const coffee = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.069, 0.108, coffeeHeight, 32),
+            new THREE.MeshPhongMaterial({ color: 0x6f4e37, side: THREE.DoubleSide })
+        );
+        coffee.position.y = coffeeHeight / 2;
+        this.add(coffee);
+
+        // Coffee top surface
+        const coffeeTop = new THREE.Mesh(
+            new THREE.CircleGeometry(0.069, 32),
+            new THREE.MeshPhongMaterial({ color: 0x6f4e37, side: THREE.DoubleSide })
+        );
+        coffeeTop.position.y = coffeeHeight;
+        coffeeTop.rotation.x = -Math.PI / 2;
+        this.add(coffeeTop);
     }
 }
 

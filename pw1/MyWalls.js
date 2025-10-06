@@ -23,7 +23,7 @@ class MyWalls {
 
         // warp and repeat
         wallTexture.wrapS = wallTexture.wrapT = THREE.RepeatWrapping;
-        wallTexture.repeat.set(0.8, 0.8);
+        wallTexture.repeat.set(0.1, 0.1);
         wallTexture.needsUpdate = true;
 
     

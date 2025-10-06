@@ -4,7 +4,7 @@ import { MyTable } from './Objects/MyTable.js';
 import { MyWalls } from './MyWalls.js';
 import { MyCabinet } from './Objects/MyCabinet.js';
 import { MyOfficeChair } from './Objects/MyOfficeChair.js';
-
+import { MyCoffeeTable } from './Objects/MyCoffeeTable.js';
 /**
  *  This class contains the contents of out application
  */
@@ -147,6 +147,11 @@ class MyContents {
         this.tableObject = new MyTable()
         this.tableObject.position.set(0, 0, 0)
         this.app.scene.add(this.tableObject)
+
+        this.MyCoffeeTableObject = new MyCoffeeTable()
+        this.MyCoffeeTableObject.position.set(-6, 0.0, 6)
+        this.app.scene.add(this.MyCoffeeTableObject)
+
 
         this.cabinetObject = new MyCabinet()
         this.cabinetObject.position.set(8.4, 0.01, 5)

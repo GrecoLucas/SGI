@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { MyMonitor } from './MyMonitor.js';
 import { MyHeadPhones } from './MyHeadPhones.js';
 import { MyBook } from './MyBook.js';
-import { MyCup } from './MyCup.js';
-import { MyJug } from './MyJug.js';
 import { MyKeyboard } from './MyKeyboard.js';
 
 export { MyTable };
@@ -39,8 +37,6 @@ class MyTable extends THREE.Object3D {
         this.buildMonitor();
         this.buildHeadPhones();
         this.buildBook();
-        this.buildCup();
-        this.buildJug();
         this.buildKeyboard();
     }
 
@@ -108,20 +104,6 @@ class MyTable extends THREE.Object3D {
         this.book.rotation.y = -Math.PI / 4;
         this.book.scale.set(3, 3, 3);
         this.add(this.book);
-    }
-
-    buildCup() {
-        this.cup = new MyCup();
-        this.cup.position.set(0.8, this.legHeight + this.topThickness / 0.49, 0);
-        this.cup.scale.set(3, 3, 3);
-        this.add(this.cup);
-    }
-
-    buildJug() {
-        this.jug = new MyJug();
-        this.jug.position.set(1.8, this.legHeight + this.topThickness / 1.9, 0);
-        this.jug.scale.set(3, 3, 3);
-        this.add(this.jug);
     }
 
     buildKeyboard() {
