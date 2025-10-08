@@ -5,6 +5,8 @@ import { MyWalls } from './MyWalls.js';
 import { MyCabinet } from './Objects/MyCabinet.js';
 import { MyOfficeChair } from './Objects/MyOfficeChair.js';
 import { MyCoffeeTable } from './Objects/MyCoffeeTable.js';
+import { MyWindow } from './Objects/MyWindow.js';
+
 /**
  *  This class contains the contents of out application
  */
@@ -164,6 +166,10 @@ class MyContents {
         this.officeChairObject.rotation.y = THREE.MathUtils.degToRad(180)
         this.officeChairObject.rotateY(THREE.MathUtils.degToRad(180))
         this.app.scene.add(this.officeChairObject)
+
+        this.windowObject = new MyWindow()
+        this.windowObject.position.set(0, 6, -9.9)
+        this.app.scene.add(this.windowObject)
     }
 
     /**

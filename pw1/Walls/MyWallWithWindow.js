@@ -11,10 +11,10 @@ class MyWallWithWindow extends THREE.Object3D {
         this.app = app;
         this.material = material || new THREE.MeshPhongMaterial({ color: 0xdddddd });
 
-        this.windowposX = 1;
+        this.windowposX = 0;
         this.windowposY = 6;
-        this.windowwidth = 14;
-        this.windowheight = 6;
+        this.windowwidth = 8;
+        this.windowheight = 4;
         this.wallwidth = 20;
         this.wallheight = 10;
 
