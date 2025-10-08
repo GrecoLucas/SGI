@@ -6,6 +6,7 @@ import { MyCabinet } from './Objects/MyCabinet.js';
 import { MyOfficeChair } from './Objects/MyOfficeChair.js';
 import { MyCoffeeTable } from './Objects/MyCoffeeTable.js';
 import { MyWindow } from './Objects/MyWindow.js';
+import { MyRug } from './Objects/MyRug.js';
 
 /**
  *  This class contains the contents of out application
@@ -58,7 +59,7 @@ class MyContents {
         // directional light references
         this.directionalLight = null
 
-    // Spotlight removed (controls are in GUI) - no local spotlight reference
+        // Spotlight removed (controls are in GUI) - no local spotlight reference
     }
 
     /**
@@ -102,8 +103,8 @@ class MyContents {
         this.app.scene.add(this.directionalLight);
         this.app.scene.add(this.directionalLight.target);
 
-    // directional light is created and added to the scene
-    this.directionalLight.intensity = 2;
+        // directional light is created and added to the scene
+        this.directionalLight.intensity = 2;
 
         this.buildBox()
 
@@ -170,6 +171,10 @@ class MyContents {
         this.windowObject = new MyWindow()
         this.windowObject.position.set(0, 6, -9.9)
         this.app.scene.add(this.windowObject)
+
+        this.rugObject = new MyRug(4.5)
+        this.rugObject.position.set(0, 0.02, 0)
+        this.app.scene.add(this.rugObject)
     }
 
     /**
