@@ -163,7 +163,7 @@ class MyContents {
         this.app.scene.add(this.cabinetObject)
 
         this.officeChairObject = new MyOfficeChair(2.5)
-        this.officeChairObject.position.set(0, 0.01, -3.5)
+        this.officeChairObject.position.set(0, 0.25, -3.5)
         this.officeChairObject.rotation.y = THREE.MathUtils.degToRad(180)
         this.officeChairObject.rotateY(THREE.MathUtils.degToRad(180))
         this.app.scene.add(this.officeChairObject)

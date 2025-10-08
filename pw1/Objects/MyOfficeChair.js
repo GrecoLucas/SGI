@@ -73,18 +73,17 @@ class MyOfficeChair extends THREE.Object3D {
     buildLegs() {
         const legsContainer = new THREE.Object3D();
         const legCount = 5;
+        const wheelRadius = 0.08;
+        const wheelWidth = 0.1;
 
         for (let i = 0; i < legCount; i++) {
-            // This is the key part for the curved leg.
-            // A Quadratic Bezier curve is defined by a start point, a control point, and an end point.
+            // This part defining the curved leg remains the same.
             const startPoint = new THREE.Vector3(0, 0.4, 0);
             const controlPoint = new THREE.Vector3(0.5, 0.4, 0);
             const endPoint = new THREE.Vector3(0.8, 0, 0);
 
-            // Create the curve
             const curve = new THREE.QuadraticBezierCurve3(startPoint, controlPoint, endPoint);
 
-            // Create a tube geometry following the curve's path
             const tubeGeometry = new THREE.TubeGeometry(
                 curve,
                 20,   // path segments
@@ -95,19 +94,34 @@ class MyOfficeChair extends THREE.Object3D {
 
             const legMesh = new THREE.Mesh(tubeGeometry, this.plasticMaterial);
 
-            // Add a small sphere at the end to simulate a caster housing
-            const casterGeometry = new THREE.SphereGeometry(0.08, 16, 16);
-            const casterMesh = new THREE.Mesh(casterGeometry, this.plasticMaterial);
-            casterMesh.position.copy(endPoint);
-            legMesh.add(casterMesh);
+            // Create the wheel geometry
 
-            // Rotate the leg into position around the center
+            const wheelGeometry = new THREE.CylinderGeometry(
+                wheelRadius,    // top radius
+                wheelRadius,    // bottom radius
+                wheelWidth,     // height (becomes width)
+                24              // radial segments
+            );
+            const wheelMesh = new THREE.Mesh(wheelGeometry, this.plasticMaterial);
+
+            // Position the wheel at the end of the leg
+            wheelMesh.position.copy(endPoint);
+
+            // Orient the wheel correctly:
+            // 1. Rotate it 90 degrees on the Z-axis to lay it on its side.
+            wheelMesh.rotation.z = Math.PI / 2;
+            // 2. Apply a random rotation on the Y-axis to make it point in a random direction.
+            wheelMesh.rotation.y = Math.random() * Math.PI * 2;
+
+            legMesh.add(wheelMesh);
+
+            // Rotate the entire leg into position around the center
             legMesh.rotation.y = (Math.PI * 2 / legCount) * i;
 
             legsContainer.add(legMesh);
         }
 
-        // Add a central hub for the legs
+        // This part for the central hub remains the same.
         const hubGeometry = new THREE.CylinderGeometry(0.10, 0.10, 0.3, 16);
         const hubMesh = new THREE.Mesh(hubGeometry, this.metalMaterial);
         hubMesh.position.y = 0.4; // Raise it to the height of the leg start
