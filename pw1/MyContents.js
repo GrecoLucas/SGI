@@ -59,6 +59,13 @@ class MyContents {
         // directional light references
         this.directionalLight = null
 
+        this.randomEffectValue = 0 // default value for random effect
+        // This array will hold all objects that should be affected by the slider.
+        this.randomizableObjects = [];
+
+        this.collidableObjects = []; // New: An array for ALL objects we can collide with
+
+
         // Spotlight removed (controls are in GUI) - no local spotlight reference
     }
 
@@ -146,14 +153,19 @@ class MyContents {
         this.wallsObject.init()
         // keep a reference to wallMeshes for backward compatibility
         this.wallMeshes = this.wallsObject.wallMeshes
+        // this.addCollidable(this.wallsObject);
 
         this.tableObject = new MyTable()
         this.tableObject.position.set(0, 0, 0)
         this.app.scene.add(this.tableObject)
+        this.addRandomizable(this.tableObject);
+        this.addCollidable(this.tableObject);
 
         this.MyCoffeeTableObject = new MyCoffeeTable()
         this.MyCoffeeTableObject.position.set(-6, 0.0, 6)
         this.app.scene.add(this.MyCoffeeTableObject)
+        // this.addRandomizable(this.MyCoffeeTableObject);
+        this.addCollidable(this.MyCoffeeTableObject);
 
 
         this.cabinetObject = new MyCabinet()
@@ -161,12 +173,15 @@ class MyContents {
         this.cabinetObject.rotateY(THREE.MathUtils.degToRad(-90))
         this.cabinetObject.scale.set(6, 6, 6)
         this.app.scene.add(this.cabinetObject)
+        this.addCollidable(this.cabinetObject);
 
         this.officeChairObject = new MyOfficeChair(2.5)
         this.officeChairObject.position.set(0, 0.25, -3.5)
         this.officeChairObject.rotation.y = THREE.MathUtils.degToRad(180)
         this.officeChairObject.rotateY(THREE.MathUtils.degToRad(180))
         this.app.scene.add(this.officeChairObject)
+        this.addRandomizable(this.officeChairObject);
+        this.addCollidable(this.officeChairObject);
 
         this.windowObject = new MyWindow()
         this.windowObject.position.set(0, 6, -9.9)
@@ -175,6 +190,102 @@ class MyContents {
         this.rugObject = new MyRug(4.5)
         this.rugObject.position.set(0, 0.02, 0)
         this.app.scene.add(this.rugObject)
+        this.addRandomizable(this.rugObject);
+        this.addCollidable(this.rugObject);
+    }
+
+    addCollidable(object) {
+        // We use Box3 to represent the bounding box.
+        object.userData.boundingBox = new THREE.Box3().setFromObject(object);
+        this.collidableObjects.push(object);
+    }
+
+    addRandomizable(object) {
+        object.userData.initialPosition = object.position.clone();
+        object.userData.initialRotation = object.rotation.clone();
+        this.randomizableObjects.push(object);
+    }
+
+    // A simple seeded random number generator. This is key to making the effect consistent.
+    // A given seed will always produce the same sequence of numbers.
+    mulberry32(a) {
+        return function () {
+            var t = a += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        }
+    }
+
+    applyRandomEffect(magnitude) {
+        // If magnitude is 0, reset everything to its initial state.
+        if (magnitude === 0) {
+            for (const object of this.randomizableObjects) {
+                object.position.copy(object.userData.initialPosition);
+                object.rotation.copy(object.userData.initialRotation);
+            }
+            return;
+        }
+
+        // Loop through each object and apply a unique, but predictable, transformation.
+        for (const object of this.randomizableObjects) {
+            let objectWasPlaced = false;
+            let attemptsToPlace = 0;
+            while (!objectWasPlaced) {
+                // Create a seed from the object's unique ID and the slider value.
+                // This ensures each object moves differently, but the same way for the same magnitude.
+                const seed = object.id + magnitude + attemptsToPlace;
+                const random = this.mulberry32(seed);
+
+                // Restore initial state before applying new random offset
+                const newPos = object.userData.initialPosition.clone();
+                const newRot = object.userData.initialRotation.clone();
+
+                // Define max randomness (e.g., max 2 units of position change, 90 degrees rotation)
+                const maxPosOffset = 6.0;
+                const maxRotOffset = Math.PI * 2; // 90 degrees
+
+                // Calculate the offset based on the magnitude
+                const effectStrength = magnitude / 10.0; // Normalize magnitude to 0.0 - 1.0
+
+                // Apply random offsets. (random() - 0.5) gives a range from -0.5 to 0.5.
+                newPos.x += (random() - 0.5) * maxPosOffset * effectStrength;
+                // newPos.y += (random() - 0.5) * maxPosOffset * effectStrength;
+                newPos.z += (random() - 0.5) * maxPosOffset * effectStrength;
+                newRot.y += (random() - 0.5) * maxRotOffset * effectStrength;
+
+                // --- COLLISION CHECK ---
+                let hasCollision = false;
+                // Create a temporary bounding box for the object's potential new position
+                const potentialBBox = new THREE.Box3().copy(object.userData.boundingBox);
+                const offset = newPos.clone().sub(object.userData.initialPosition);
+                potentialBBox.translate(offset);
+
+                // Check against every other collidable object
+                for (const other of this.collidableObjects) {
+                    if (object === other) {
+                        continue; // Don't check an object against itself!
+                    }
+
+                    if (potentialBBox.intersectsBox(other.userData.boundingBox)) {
+                        hasCollision = true;
+                        // console.log(`Collision detected between object ${object.id} and object ${other.id}`);
+                        // try again with a different random seed
+                        attemptsToPlace++;
+                        break;
+                    }
+                }
+                objectWasPlaced = true;
+                console.log(`Object ${object.id} placed after ${attemptsToPlace} attempts.`);
+
+                // --- APPLY TRANSFORMATION ---
+                // Only update the position if no collision was detected.
+                if (!hasCollision) {
+                    object.position.copy(newPos);
+                }
+                object.rotation.copy(newRot);
+            }
+        }
     }
 
     /**
