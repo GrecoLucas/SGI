@@ -13,10 +13,9 @@
 
 ### [PW1 - ThreeJS Basics](pw1)
 
-- (items briefly describing main strong points)
-- Scene
-  - (Brief description of the created scene)
-  - (relative link to the scene)
+- Scene representing a room with a door, window, a central desk with several elements, a drawer and finally a round table with a jug and some cups.
+
+![Screenshot](pw1/scene.png)
 
 -----
 
