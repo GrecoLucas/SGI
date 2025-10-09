@@ -42,6 +42,17 @@ class MyFrame extends THREE.Object3D {
         topMesh.position.y = (h - t) / 2;
         this.add(topMesh);
 
+        // add a spotlight to illuminate the picture
+        const spotLight = new THREE.SpotLight(0xffffff, 1);
+        spotLight.position.set(0, h / 2, d * 3);
+        spotLight.angle = Math.PI / 3;
+        spotLight.penumbra = 0.5;
+        spotLight.decay = 2;
+        spotLight.distance = 50;
+        spotLight.target.position.set(0, 0, 0);
+        this.add(spotLight);
+        this.add(spotLight.target);
+
         // bottom bar
         const bottomGeom = new THREE.BoxGeometry(w - 2 * t, t, d);
         const bottomMesh = new THREE.Mesh(bottomGeom, frameMaterial);
@@ -53,7 +64,7 @@ class MyFrame extends THREE.Object3D {
         const innerH = Math.max(0.01, h - 2 * t);
         const planeGeom = new THREE.PlaneGeometry(innerW, innerH);
 
-        const picMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const picMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff });
         if (texture) {
             picMaterial.map = texture;
             picMaterial.needsUpdate = true;
