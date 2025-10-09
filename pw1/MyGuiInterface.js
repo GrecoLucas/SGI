@@ -194,6 +194,21 @@ class MyGuiInterface {
         cameraFolder.close()
     }
 
+    randomEffectsFolder() {
+        const randomEffectsFolder = this.datgui.addFolder('Random Effects');
+
+        // The slider now controls 'randomEffectValue' and calls 'applyRandomEffect' on change.
+        randomEffectsFolder
+            .add(this.contents, 'randomEffectValue', 0, 10, 1) // Added step of 1
+            .name('Random Effect')
+            .onChange((value) => {
+                // Call the single, powerful function in your contents class
+                this.contents.applyRandomEffect(value);
+            });
+
+        randomEffectsFolder.open(); // Changed to open() for better UX on load
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -206,6 +221,7 @@ class MyGuiInterface {
         this.planeFolder()
         this.lightFolder()
         this.cameraFolder()
+        this.randomEffectsFolder()
     }
 }
 export { MyGuiInterface };
