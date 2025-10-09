@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 export { MyWall };
-import { MyFrame } from '../Objects/MyFrame.js';
+import { MyFrame } from '../../Objects/MyFrame.js';
 
 class MyWall extends THREE.Object3D {
 

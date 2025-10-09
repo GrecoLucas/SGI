@@ -20,7 +20,7 @@ class MyCoffeeTable extends THREE.Object3D {
 
         // Load wood texture for table parts
         const textureLoader = new THREE.TextureLoader();
-        const woodUrl = new URL('../textures/coffetable.png', import.meta.url).href;
+        const woodUrl = new URL('../../textures/coffetable.png', import.meta.url).href;
         this.woodTexture = textureLoader.load(woodUrl);
 
         this.buildTableTop();
@@ -30,7 +30,7 @@ class MyCoffeeTable extends THREE.Object3D {
 
     buildTableLegs() {
         const numLegs = 4;
-        const arcRadius = 0; 
+        const arcRadius = 0;
         const arcSegments = 32;
 
         for (let i = 0; i < numLegs; i++) {

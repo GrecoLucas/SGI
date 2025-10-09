@@ -72,7 +72,7 @@ class MyWallWithDoor extends THREE.Object3D {
 
     buildDoor() {
         const textureLoader = new THREE.TextureLoader();
-        const doorUrl = new URL('../textures/door.png', import.meta.url).href;
+        const doorUrl = new URL('../../textures/door.png', import.meta.url).href;
         const doorTexture = textureLoader.load(doorUrl, tex => {
             tex.encoding = THREE.sRGBEncoding;
             tex.needsUpdate = true;

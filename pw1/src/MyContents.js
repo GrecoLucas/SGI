@@ -121,7 +121,7 @@ class MyContents {
         const textureScale = floorSize / 5;
         // Loading floor texture using TextureLoader
         const loader = new THREE.TextureLoader();
-        const floorUrl = new URL('./textures/floor.png', import.meta.url).href;
+        const floorUrl = new URL('../textures/floor.png', import.meta.url).href;
         loader.load(
             floorUrl,
             (texture) => {

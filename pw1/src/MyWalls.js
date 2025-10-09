@@ -26,7 +26,7 @@ class MyWalls {
         wallTexture.repeat.set(0.1, 0.1);
         wallTexture.needsUpdate = true;
 
-    
+
         let wallsMaterial = new THREE.MeshLambertMaterial({
             map: wallTexture,
             side: THREE.DoubleSide
