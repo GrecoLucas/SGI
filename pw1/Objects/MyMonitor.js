@@ -24,6 +24,7 @@ class MyMonitor extends THREE.Object3D {
         this.buildScreen();
         this.buildStand();
         this.buildBase();
+        this.addGif();
     }
 
     buildScreen() {
@@ -47,5 +48,35 @@ class MyMonitor extends THREE.Object3D {
         // base center should be at y = baseThickness/2 (on the ground)
         baseMesh.position.y = this.baseThickness / 2;
         this.add(baseMesh);
+    }
+
+    addGif() {
+        const video = document.createElement('video');
+        video.src = './textures/video1.mp4';
+        video.loop = true;      // repeat
+        video.muted = true;     // autoplay
+        video.autoplay = true;  
+        video.playsInline = true;
+        video.crossOrigin = 'anonymous';
+        video.style.display = 'none';
+        document.body.appendChild(video);
+
+        video.addEventListener('canplay', () => {
+            const texture = new THREE.VideoTexture(video);
+            texture.minFilter = THREE.LinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.colorSpace = THREE.SRGBColorSpace;
+
+            const videoMaterial = new THREE.MeshBasicMaterial({ map: texture });
+            const videoGeom = new THREE.PlaneGeometry(this.width * 0.99, this.height * 0.99);
+            const videoMesh = new THREE.Mesh(videoGeom, videoMaterial);
+
+            videoMesh.position.z = (this.depth / 2) - 0.18;
+            videoMesh.rotation.y = Math.PI;
+            videoMesh.position.y = this.standHeight + (this.height / 2);
+
+            this.add(videoMesh);
+            video.play();
+        });
     }
 }
