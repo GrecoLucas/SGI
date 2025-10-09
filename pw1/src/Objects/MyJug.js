@@ -91,8 +91,10 @@ class MyJug extends THREE.Object3D {
   }
 
   createCoffeeTop() {
-    const coffeeTextureUrl = new URL('../textures/coffee_texture.png', import.meta.url).href;
+
+    const coffeeTextureUrl = new URL('../../textures/coffee_texture.png', import.meta.url).href;
     const coffeeTexture = new THREE.TextureLoader().load(coffeeTextureUrl);
+
     const geom = new THREE.CircleGeometry(this.coffeeTopRadius, 32);
     const mat = new THREE.MeshPhongMaterial({ map: coffeeTexture });
     const mesh = new THREE.Mesh(geom, mat);

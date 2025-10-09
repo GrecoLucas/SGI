@@ -22,7 +22,7 @@ class MyLandscape extends THREE.Object3D {
         const geom = new THREE.PlaneGeometry(this.MyLandscapewidth, this.MyLandscapeheight);
         this.mesh = new THREE.Mesh(geom, this.material);
         const textureLoader = new THREE.TextureLoader();
-        const textureUrl = new URL('../textures/landscape.png', import.meta.url).href;
+        const textureUrl = new URL('../../textures/landscape.png', import.meta.url).href;
         const texture = textureLoader.load(textureUrl);
         this.mesh.material.map = texture;
         this.mesh.position.z = -25;
