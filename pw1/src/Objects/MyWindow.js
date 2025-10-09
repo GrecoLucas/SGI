@@ -10,7 +10,7 @@ class MyWindow extends THREE.Object3D {
         const glassMaterial = new THREE.MeshPhongMaterial({
             color: 0x99ccff,
             transparent: true,
-            opacity: 0.5,
+            opacity: 0.1,
             shininess: 100
         });
         const panel = new THREE.Mesh(
