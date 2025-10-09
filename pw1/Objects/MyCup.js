@@ -27,9 +27,15 @@ class MyCup extends THREE.Object3D {
             coffeePer = Math.max(0, Math.min(1, coffeePer));
             const coffeeHeight = -0.075 + 0.15 * coffeePer;
 
+            const textureLoader = new THREE.TextureLoader();
+            const coffeeTexture = textureLoader.load('./textures/coffee_texture.png');
+
             const coffee = new THREE.Mesh(
-                new THREE.CircleGeometry(0.049, 24),
-                new THREE.MeshPhongMaterial({ color: 0x6f4e37, side: THREE.DoubleSide })
+            new THREE.CircleGeometry(0.049, 24),
+            new THREE.MeshPhongMaterial({ 
+                map: coffeeTexture, 
+                side: THREE.DoubleSide 
+            })
             );
             coffee.rotation.x = -Math.PI / 2;
             coffee.position.y = coffeeHeight;

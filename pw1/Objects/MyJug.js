@@ -1,62 +1,112 @@
 import * as THREE from 'three';
 
 class MyJug extends THREE.Object3D {
-    constructor() {
-        super();
+  constructor() {
+    super();
+    // dimensions
+    this.bodyTopRadius = 0.07;
+    this.bodyBottomRadius = 0.11;
+    this.bodyHeight = 0.22;
+    this.bodyRadialSegments = 32;
+    this.bodyOpen = true;
 
-        // Body (open top)
-        const body = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.07, 0.11, 0.22, 32, 1, true),
-            new THREE.MeshPhongMaterial({ color: 0xeeeeee, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
-        );
-        body.position.y = 0.11;
-        this.add(body);
+    this.bottomRadius = this.bodyBottomRadius;
+    this.bottomSegments = 32;
 
-        // Bottom disk
-        const bottom = new THREE.Mesh(
-            new THREE.CircleGeometry(0.11, 32),
-            new THREE.MeshPhongMaterial({ color: 0xeeeeee, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
-        );
-        bottom.position.y = 0;
-        bottom.rotation.x = -Math.PI / 2;
-        this.add(bottom);
+    this.rimRadius = 0.07;
+    this.rimTube = 0.005;
 
-        // Rim
-        const rim = new THREE.Mesh(
-            new THREE.TorusGeometry(0.07, 0.005, 16, 32),
-            new THREE.MeshPhongMaterial({ color: 0xcccccc })
-        );
-        rim.position.y = 0.22;
-        rim.rotation.x = Math.PI / 2;
-        this.add(rim);
+    this.handleRadius = 0.06;
+    this.handleTube = 0.012;
+    this.handleAngle = Math.PI + Math.PI / 8;
 
-        // Handle
-        const handle = new THREE.Mesh(
-            new THREE.TorusGeometry(0.06, 0.012, 16, 100, Math.PI + Math.PI / 8),
-            new THREE.MeshPhongMaterial({ color: 0xcccccc })
-        );
-        handle.position.set(-0.09, 0.13, 0);
-        handle.rotation.z = Math.PI / 2 - Math.PI / 10;
-        this.add(handle);
+    this.coffeeTopRadius = 0.079;
+    this.coffeeBottomRadius = 0.108;
+    this.coffeeHeight = 0.16;
 
-        // Coffee (cylinder to fill the jug)
-        const coffeeHeight = 0.15;
-        const coffee = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.069, 0.108, coffeeHeight, 32),
-            new THREE.MeshPhongMaterial({ color: 0x6f4e37, side: THREE.DoubleSide })
-        );
-        coffee.position.y = coffeeHeight / 2;
-        this.add(coffee);
+    // materials
+    this.glassMaterial = new THREE.MeshPhongMaterial({
+      color: 0xeeeeee,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.5
+    });
 
-        // Coffee top surface
-        const coffeeTop = new THREE.Mesh(
-            new THREE.CircleGeometry(0.069, 32),
-            new THREE.MeshPhongMaterial({ color: 0x6f4e37, side: THREE.DoubleSide })
-        );
-        coffeeTop.position.y = coffeeHeight;
-        coffeeTop.rotation.x = -Math.PI / 2;
-        this.add(coffeeTop);
-    }
+    this.metalMaterial = new THREE.MeshPhongMaterial({ color: 0xcccccc });
+    this.coffeeMaterial = new THREE.MeshPhongMaterial({ color: 0x6f4e37, side: THREE.DoubleSide });
+
+    // assemble: add returned meshes to this
+    this.add(this.createBody());
+    this.add(this.createBottom());
+    this.add(this.createRim());
+    this.add(this.createHandle());
+    this.add(this.createCoffee());
+    this.add(this.createCoffeeTop());
+    this.add(this.createPoint());
+  }
+
+  createBody() {
+    const geom = new THREE.CylinderGeometry(
+      this.bodyTopRadius,
+      this.bodyBottomRadius,
+      this.bodyHeight,
+      this.bodyRadialSegments,
+      1,
+      this.bodyOpen
+    );
+    const mesh = new THREE.Mesh(geom, this.glassMaterial);
+    mesh.position.y = this.bodyHeight / 2;
+    return mesh;
+  }
+
+  createBottom() {
+    const geom = new THREE.CircleGeometry(this.bottomRadius, this.bottomSegments);
+    const mesh = new THREE.Mesh(geom, this.glassMaterial);
+    mesh.position.y = 0;
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  }
+
+  createRim() {
+    const geom = new THREE.TorusGeometry(this.rimRadius, this.rimTube, 16, 32);
+    const mesh = new THREE.Mesh(geom, this.metalMaterial);
+    mesh.position.y = this.bodyHeight;
+    mesh.rotation.x = Math.PI / 2;
+    return mesh;
+  }
+
+  createHandle() {
+    const geom = new THREE.TorusGeometry(this.handleRadius, this.handleTube, 16, 100, this.handleAngle);
+    const mesh = new THREE.Mesh(geom, this.metalMaterial);
+    mesh.position.set(-0.09, 0.13, 0);
+    mesh.rotation.z = Math.PI / 2 - Math.PI / 10;
+    return mesh;
+  }
+
+  createCoffee() {
+    const geom = new THREE.CylinderGeometry(this.coffeeTopRadius, this.coffeeBottomRadius, this.coffeeHeight, 32);
+    const mesh = new THREE.Mesh(geom, this.coffeeMaterial);
+    mesh.position.y = this.coffeeHeight / 2;
+    return mesh;
+  }
+
+  createCoffeeTop() {
+    const coffeeTextureUrl = new URL('../textures/coffee_texture.png', import.meta.url).href;
+    const coffeeTexture = new THREE.TextureLoader().load(coffeeTextureUrl);
+    const geom = new THREE.CircleGeometry(this.coffeeTopRadius, 32);
+    const mat = new THREE.MeshPhongMaterial({ map: coffeeTexture });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.position.y = this.coffeeHeight + 0.001; // evitar z-fighting
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  }
+
+  createPoint() {
+    const geom = new THREE.SphereGeometry(0.005, 16, 16);
+    const mesh = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+    mesh.position.set(0, 0, 0);
+    return mesh;
+  }
 }
 
 export { MyJug };

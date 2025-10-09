@@ -70,7 +70,9 @@ class MyCoffeeTable extends THREE.Object3D {
 
     buildCupAndJug() {
         const numCups = 5;
-        const minDistance = 0.2; // minimum distance between cups
+        const minDistance = 0.28; // minimum distance between cups (meters)
+        const minDistanceFromJug = 0.6; // avoid placing cups too close to jug at center
+        const maxAttempts = 5;
         const placedPositions = [];
 
         // Jug at the center of the table
@@ -82,25 +84,37 @@ class MyCoffeeTable extends THREE.Object3D {
 
         // Create cups with non-overlapping positions
         for (let i = 0; i < numCups; i++) {
-            let angle, distance, x, z;
+            let placed = false;
+            let attempts = 0;
+            let x = 0, z = 0;
 
-            angle = Math.random() * Math.PI * 2;
-            distance = 0.8 + Math.random() * (this.radius - 1.2);
-            x = Math.cos(angle) * distance;
-            z = Math.sin(angle) * distance;
+            while (!placed && attempts < maxAttempts) {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 0.8 + Math.random() * (this.radius - 1.2);
+                x = Math.cos(angle) * distance;
+                z = Math.sin(angle) * distance;
 
-            // Check if it is far enough from other cups
-            placedPositions.every(pos => {
-                const dx = pos.x - x;
-                const dz = pos.z - z;
-                return Math.sqrt(dx * dx + dz * dz) >= minDistance;
-            });
+                // don't place too close to the jug
+                const distToJug = Math.sqrt(x * x + z * z);
+                if (distToJug < minDistanceFromJug) { attempts++; continue; }
+
+                // check distance against already placed cups
+                let ok = true;
+                for (const pos of placedPositions) {
+                    const dx = pos.x - x;
+                    const dz = pos.z - z;
+                    if (Math.sqrt(dx * dx + dz * dz) < minDistance) { ok = false; break; }
+                }
+
+                if (ok) placed = true;
+                attempts++;
+            }
 
             placedPositions.push({ x, z });
 
             const coffeeLevel = Math.random();
             const randomColor = Math.floor(Math.random() * 0xffffff);
-            
+
             const cup = new MyCup(true, coffeeLevel, randomColor);
             cup.position.set(
                 x,
