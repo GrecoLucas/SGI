@@ -62,9 +62,6 @@ class MyRug extends THREE.Object3D {
         this.add(bodyMesh);
     }
 
-    /**
-     * Builds the fringe tassels at both ends of the rug.
-     */
     buildFringes() {
         const fringeGeometry = new THREE.CylinderGeometry(
             RUG_DEFAULTS.fringeThickness / 2,
@@ -79,36 +76,71 @@ class MyRug extends THREE.Object3D {
             metalness: 0.0
         });
 
-        // Create groups to hold the fringes for better organization
         const frontFringes = new THREE.Group();
         const backFringes = new THREE.Group();
 
         const rugEdgeX = RUG_DEFAULTS.width / 2;
-        const spacing = RUG_DEFAULTS.width / (RUG_DEFAULTS.fringeCount - 1);
+        const spacing = RUG_DEFAULTS.width / RUG_DEFAULTS.fringeCount; // Adjusted spacing slightly
 
         for (let i = 0; i < RUG_DEFAULTS.fringeCount; i++) {
-            const fringe = new THREE.Mesh(fringeGeometry, fringeMaterial);
-            fringe.castShadow = true;
+            // Create two separate meshes instead of cloning one.
+            // This allows each fringe to have unique random properties.
+            const frontFringe = new THREE.Mesh(fringeGeometry, fringeMaterial);
+            const backFringe = new THREE.Mesh(fringeGeometry, fringeMaterial);
+            frontFringe.castShadow = true;
+            backFringe.castShadow = true;
 
-            // Calculate position along the edge of the rug
-            const xPos = -rugEdgeX + i * spacing;
-
-            // --- Front Fringes (+Z direction) ---
-            const frontFringe = fringe.clone();
-            const frontZPos = RUG_DEFAULTS.length / 2 + RUG_DEFAULTS.fringeLength / 2;
-            frontFringe.position.set(xPos, RUG_DEFAULTS.thickness / 2, frontZPos);
-            // Rotate the cylinder to hang down
-            frontFringe.rotation.x = Math.PI / 2;
+            // --- Randomize Front Fringe ---
+            this.randomizeFringe(
+                frontFringe,
+                i,
+                spacing,
+                rugEdgeX,
+                1 // Direction: 1 for front
+            );
             frontFringes.add(frontFringe);
 
-            // --- Back Fringes (-Z direction) ---
-            const backFringe = fringe.clone();
-            const backZPos = -RUG_DEFAULTS.length / 2 - RUG_DEFAULTS.fringeLength / 2;
-            backFringe.position.set(xPos, RUG_DEFAULTS.thickness / 2, backZPos);
-            backFringe.rotation.x = Math.PI / 2;
+            // --- Randomize Back Fringe ---
+            this.randomizeFringe(
+                backFringe,
+                i,
+                spacing,
+                rugEdgeX,
+                -1 // Direction: -1 for back
+            );
             backFringes.add(backFringe);
         }
 
         this.add(frontFringes, backFringes);
+    }
+
+    randomizeFringe(fringe, i, spacing, rugEdgeX, direction) {
+        // 1. Randomize Length (by scaling the Y-axis) -> e.g., +/- 15% variation
+        const lengthVariation = 1.0 + (Math.random() - 0.5) * 0.3;
+        fringe.scale.y = lengthVariation;
+
+        // 2. Randomize Position
+        // Base position along the rug's width
+        const baseX = -rugEdgeX + i * spacing;
+        // Add a little jitter so they aren't perfectly spaced
+        const xJitter = (Math.random() - 0.5) * spacing * 0.4;
+        // The fringe's center is its half-length away from the rug edge
+        const effectiveHalfLength = (RUG_DEFAULTS.fringeLength * lengthVariation) / 2;
+        const baseZ = (RUG_DEFAULTS.length / 2 + effectiveHalfLength) * direction;
+
+        fringe.position.set(
+            baseX + xJitter,
+            RUG_DEFAULTS.thickness / 2, // Keep it on the rug surface
+            baseZ
+        );
+
+        // 3. Randomize Rotation
+        // Start with the base rotation to hang down
+        const baseRotX = Math.PI / 2;
+        // Add random "droop" and "splay"
+        const randomRotX = (Math.random() - 0.5) * 0.2; // Varies how far it "droops"
+        const randomRotZ = (Math.random() - 0.5) * 0.4; // Varies the side-to-side "splay"
+
+        fringe.rotation.set(baseRotX + randomRotX, 0, randomRotZ);
     }
 }
