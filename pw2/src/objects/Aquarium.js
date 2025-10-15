@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Corals } from '../objects/CoralGroup.js';
 
 export default class Aquarium {
     constructor(width, height, depth, thickness) {
@@ -9,6 +10,9 @@ export default class Aquarium {
         this.height = height;
         this.depth = depth;
         this.thickness = thickness;
+        this.visible = undefined;
+        this.scale = undefined;
+        this.numCorals = 24;
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -29,10 +33,17 @@ export default class Aquarium {
             metalness: 0.3
         });
 
+        // Sand material - light and sandy
+        this.SandMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xead7b5, 
+            roughness: 0.2,
+            metalness: 0.4
+        });
+
         this.buildWalls();
         this.buildBottom();
-        this.visible = undefined;
-        this.scale = undefined;
+        this.buildCoral();
+        this.buildSand();
     }
 
     // Create a wall with glass and frame
@@ -98,8 +109,31 @@ export default class Aquarium {
         this.group.add(mesh);
     }
 
+    buildSand() {
+        // thin sand layer sitting on top of the bottom, inside the frame
+        const innerWidth = Math.max(0, this.width - 2 * this.thickness - 0.02);
+        const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
+        const sandThickness = Math.min(0.08, this.thickness * 0.8); // very thin
+        const geometry = new THREE.BoxGeometry(innerWidth, sandThickness, innerDepth);
+        const sand = new THREE.Mesh(geometry, this.SandMaterial);
+        // bottom top is at y = this.thickness, place sand slightly above to avoid z-fighting
+        sand.position.set(0, this.thickness + sandThickness / 2 + 0.001, 0);
+        this.group.add(sand);
+    }
+
     get object3D() {
         return this.group;
+    }
+
+    buildCoral() {
+        // compute interior available area 
+        const innerWidth = Math.max(0, this.width - 2 * this.thickness);
+        const innerDepth = Math.max(0, this.depth - 2 * this.thickness);
+        // margin to avoid corals intersecting walls/frames
+        const margin = 1;
+        const corals = new Corals(this.numCorals, innerWidth, innerDepth, margin);
+        corals.position.y = this.thickness + 0.08; // slightly above bottom
+        this.group.add(corals);
     }
 }
 

@@ -53,6 +53,7 @@ class Contents {
         this.aquarium = new Aquarium(40, 20, 40, 0.05);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
+
     }
 
 
