@@ -21,7 +21,7 @@ function createAquariumCamera(aspect) {
 	// Fixed view that looks into the aquarium from outside
 	const cam = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
 	cam.name = 'Aquarium';
-	cam.position.set(0, 3, 12);
+	cam.position.set(0, 8, 22);
 	cam.userData.type = 'aquarium';
 	// we can mark aquarium as fixed
 	cam.userData.fixed = true;

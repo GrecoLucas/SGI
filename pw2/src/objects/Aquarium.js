@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 
 export default class Aquarium {
-
     constructor(width, height, depth, thickness) {
 
         this.group = new THREE.Group();
@@ -32,6 +31,8 @@ export default class Aquarium {
 
         this.buildWalls();
         this.buildBottom();
+        this.visible = undefined;
+        this.scale = undefined;
     }
 
     // Create a wall with glass and frame

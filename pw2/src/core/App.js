@@ -180,6 +180,28 @@ class App {
         // required if controls.enableDamping or controls.autoRotate are set to true
         if (this.controls && this.controls.enabled) this.controls.update();
 
+        // clamp underwater camera to stay within aquarium bounds
+        const camType = this.activeCamera && this.activeCamera.userData ? this.activeCamera.userData.type : null;
+        if (camType === 'underwater' && this.contents && this.contents.aquarium) {
+            const aquarium = this.contents.aquarium;
+            const apos = aquarium.group.position;
+            // account for aquarium group scale (may be uniform or non-uniform)
+            const scale = aquarium.group.scale || { x: 1, y: 1, z: 1 };
+            const halfW = (aquarium.width * scale.x) / 2;
+            const halfD = (aquarium.depth * scale.z) / 2;
+            const thickness = aquarium.thickness * ((scale.x + scale.y + scale.z) / 3);
+
+            const minX = apos.x - halfW + thickness;
+            const maxX = apos.x + halfW - thickness;
+            const minY = apos.y + thickness;
+            const maxY = apos.y + (aquarium.height * scale.y) - thickness;
+            const minZ = apos.z - halfD + thickness;
+            const maxZ = apos.z + halfD - thickness;
+
+            this.activeCamera.position.x = Math.max(minX, Math.min(maxX, this.activeCamera.position.x));
+            this.activeCamera.position.y = Math.max(minY, Math.min(maxY, this.activeCamera.position.y));
+            this.activeCamera.position.z = Math.max(minZ, Math.min(maxZ, this.activeCamera.position.z));
+        }
         // render the scene
         this.renderer.render(this.scene, this.activeCamera);
 

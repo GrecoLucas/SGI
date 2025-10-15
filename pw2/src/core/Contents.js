@@ -13,11 +13,10 @@ class Contents {
     constructor(app) {
         this.app = app;
         
-        // Box properties
-        this.boxMeshSize = 2;
-        this.boxEnabled = true;
-        this.boxDisplacement = { x: 0, y: 1, z: 0 };
-        this.boxMesh = null;
+        // Aquarium properties
+        this.aquariumEnabled = true;
+        this.aquariumScale = 1.0;
+        this.aquarium = null;
         
         // Axis
         this.axisEnabled = true;
@@ -50,27 +49,22 @@ class Contents {
         plane.rotation.x = -Math.PI / 2;
         this.app.scene.add(plane);
 
-        // Create aquarium
-        const aquarium = new Aquarium(40, 20, 40, 0.05);
-        aquarium.group.position.set(0, 0, -30);
-        this.app.scene.add(aquarium.object3D);
+        // Create aquarium and expose it so other systems can query bounds
+        this.aquarium = new Aquarium(40, 20, 40, 0.05);
+        this.aquarium.group.position.set(0, 0, -30);
+        this.app.scene.add(this.aquarium.object3D);
     }
 
 
     /**
-     * Updates the scene based on box enabled state
+     * Updates the scene based on aquarium enabled state
      */
     update() {
-        if (this.boxMesh) {
-            this.boxMesh.visible = this.boxEnabled;
-            this.boxMesh.position.set(
-                this.boxDisplacement.x,
-                this.boxDisplacement.y,
-                this.boxDisplacement.z
-            );
+        if (this.aquarium) {
+            this.aquarium.visible = this.aquariumEnabled;
         }
     }
-
+    
 }
 
 export { Contents };

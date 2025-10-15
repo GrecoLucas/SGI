@@ -1,6 +1,7 @@
 import { App } from "./App.js";
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
 import { Contents } from "./Contents.js";
+
 /**
     This class customizes the gui interface for the app
 */
@@ -26,6 +27,25 @@ class GuiInterface {
             if (this.contents.axis) this.contents.axis.visible = value
         });
         axisFolder.close()
+    }
+
+    auqariumFolder() {
+        const aquariumFolder = this.datgui.addFolder('Aquarium');
+        // Visibility and uniform scale are stored on Contents
+        aquariumFolder.add(this.contents, 'aquariumEnabled', true).name('enabled').onChange((v) => {
+            // Contents.update() will apply visibility on next frame, but we can apply immediately
+            if (this.contents && this.contents.aquarium && this.contents.aquarium.object3D) {
+                this.contents.aquarium.object3D.visible = !!v;
+            }
+        });
+
+        aquariumFolder.add(this.contents, 'aquariumScale', 0.1, 5.0, 0.01).name('scale').onChange((v) => {
+            if (this.contents && this.contents.aquarium && this.contents.aquarium.object3D) {
+                this.contents.aquarium.object3D.scale.set(v, v, v);
+            }
+        });
+
+        aquariumFolder.close();
     }
 
 
@@ -65,6 +85,7 @@ class GuiInterface {
     init() {
         this.axisFolder()
         this.cameraFolder()
+        this.auqariumFolder()
     }
 }
 export { GuiInterface };
