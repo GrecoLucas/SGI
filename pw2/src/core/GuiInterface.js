@@ -28,23 +28,33 @@ class GuiInterface {
         axisFolder.close()
     }
 
-    boxFolder() { // add a folder to the gui interface for the box
-        const boxFolder = this.datgui.addFolder('Box');
-        // note that we are using a property from the contents object 
-        boxFolder.add(this.contents, 'boxMeshSize', 0, 10).name("size").onChange(() => { this.contents.rebuildBox() });
-        boxFolder.add(this.contents, 'boxEnabled', true).name("enabled");
-        boxFolder.add(this.contents.boxDisplacement, 'x', -5, 5)
-        boxFolder.add(this.contents.boxDisplacement, 'y', -5, 5)
-        boxFolder.add(this.contents.boxDisplacement, 'z', -5, 5)
-        boxFolder.close()
-    }
-
-   
 
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
-        cameraFolder.add(this.app, 'activeCameraName', ['Perspective1']).name("active camera");
-        cameraFolder.add(this.app.activeCamera.position, 'x', 0, 10).name("x coord")
+        // camera selection
+        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium'];
+        // create a proxy object so changing the dropdown triggers app logic
+        const cameraProxy = { activeCamera: this.app.activeCameraName || 'FreeFly' };
+        cameraFolder.add(cameraProxy, 'activeCamera', cameraNames).name('active camera').onChange((val) => {
+            this.app.setActiveCamera(val);
+        });
+
+        // controls enable/disable
+        cameraFolder.add(this.app.cameraOptions, 'controlsEnabled').name('controls enabled').onChange((v) => {
+            if (this.app.controls) this.app.controls.enabled = !!v;
+        });
+
+        // underwater fog density 
+        cameraFolder.add(this.app.cameraOptions, 'underwaterFogDensity', 0.0, 0.2, 0.005).name('underwater fog').onChange((v) => {
+            // update scene fog if underwater is active
+            const cam = this.app.activeCamera;
+            if (cam && cam.userData && cam.userData.type === 'underwater') {
+                const fog = this.app.scene.fog;
+                // only FogExp2 has density — use bracket access to avoid static type errors
+                if (fog && typeof fog['density'] !== 'undefined') fog['density'] = v;
+            }
+        });
+
         cameraFolder.close()
     }
 
@@ -54,7 +64,6 @@ class GuiInterface {
      */
     init() {
         this.axisFolder()
-        this.boxFolder()
         this.cameraFolder()
     }
 }

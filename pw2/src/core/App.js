@@ -3,6 +3,7 @@ import Stats from 'three/addons/libs/stats.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GuiInterface } from './GuiInterface.js';
 import { Contents } from './Contents.js';
+import { createFreeFlyCamera, createUnderwaterCamera, createAquariumCamera } from './Cameras.js';
 
 /**
  * This class contains the application object
@@ -29,6 +30,12 @@ class App {
         this.axis = null
         this._lastTime = null
         this.contents = null
+
+        // options that the GUI can control
+        this.cameraOptions = {
+            controlsEnabled: true,
+            underwaterFogDensity: 0.06
+        }
     }
     /**
      * initializes the application
@@ -39,12 +46,13 @@ class App {
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x101010);
 
-        this.stats = Stats()
+        this.stats = new Stats()
         this.stats.showPanel(1) // 0: fps, 1: ms, 2: mb, 3+: custom
         document.body.appendChild(this.stats.dom)
 
         this.initCameras();
-        this.setActiveCamera('Perspective1')
+        // default active camera
+        this.setActiveCamera('FreeFly')
 
         // Create a renderer with Antialiasing
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -71,13 +79,13 @@ class App {
     initCameras() {
         const aspect = window.innerWidth / window.innerHeight;
 
-        // Create a basic perspective camera
-        const perspective1 = new THREE.PerspectiveCamera(100, aspect, 0.1, 1000)
-        const perspective2 = new THREE.PerspectiveCamera(100, aspect, 0.1, 1000)
-        perspective1.position.set(10, 10, 3)
-        perspective2.position.set(-10, 10, 3)
-        this.cameras['Perspective1'] = perspective1
-        this.cameras['Perspective2'] = perspective2
+        // Create specialized cameras using the camera factory helpers
+        this.cameras['FreeFly'] = createFreeFlyCamera(aspect);
+        this.cameras['Underwater'] = createUnderwaterCamera(aspect);
+        this.cameras['Aquarium'] = createAquariumCamera(aspect);
+
+        // ensure names are in sync
+        Object.values(this.cameras).forEach((c) => { if (!c.name) c.name = 'camera' });
 
     }
 
@@ -118,6 +126,23 @@ class App {
             else {
                 this.controls.object = this.activeCamera
             }
+
+            const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
+            if (camType === 'underwater') {
+                // create exponential fog to simulate murkiness underwater
+                this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
+                // slightly bluish background while underwater
+                this.scene.background = new THREE.Color(0x041630);
+            } else {
+                // clear fog for other cameras
+                this.scene.fog = null;
+                this.scene.background = new THREE.Color(0x101010);
+            }
+
+            // enable/disable controls depending on camera and user option
+            const fixed = this.activeCamera.userData && this.activeCamera.userData.fixed;
+            const controlsEnabled = !!this.cameraOptions.controlsEnabled && !fixed;
+            if (this.controls) this.controls.enabled = controlsEnabled;
         }
     }
 
@@ -153,7 +178,7 @@ class App {
         }
 
         // required if controls.enableDamping or controls.autoRotate are set to true
-        this.controls.update();
+        if (this.controls && this.controls.enabled) this.controls.update();
 
         // render the scene
         this.renderer.render(this.scene, this.activeCamera);
