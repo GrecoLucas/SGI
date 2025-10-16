@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {Coral1} from './coral/Coral1.js';
-import {Coral2} from './coral/Coral2.js';
+import {Coral1} from '../coral/Coral1.js';
+import {Coral2} from '../coral/Coral2.js';
 
 class Corals extends THREE.Object3D {
 

@@ -72,10 +72,11 @@ class Contents {
         });
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         plane.rotation.x = -Math.PI / 2;
+        plane.position.y = -0.01; 
         this.app.scene.add(plane);
 
         // Create aquarium and expose it so other systems can query bounds
-        this.aquarium = new Aquarium(40, 20, 40, 0.05);
+        this.aquarium = new Aquarium(50, 30, 50, 0.05);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 
