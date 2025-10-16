@@ -2,6 +2,7 @@ import { App } from './App.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { Fish } from '../objects/Fish.js';
+import { ComplexFish } from '../objects/ComplexFish.js';
 
 /**
  * This class contains the contents of the scene
@@ -81,9 +82,14 @@ class Contents {
         this.app.scene.add(this.aquarium.object3D);
 
         // Add a fish inside the aquarium
-        const fish = new Fish(0.5);
-        fish.position.set(0, 0, 0);
-        this.app.scene.add(fish);
+        // const fish = new Fish(0.5);
+        // fish.position.set(0, 0, 0);
+        // this.app.scene.add(fish);
+
+        // Add a complex fish inside the aquarium
+        const complexFish = new ComplexFish(0.5);
+        complexFish.position.set(0, 2, 0);
+        this.app.scene.add(complexFish);
 
 
     }
