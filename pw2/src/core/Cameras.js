@@ -12,9 +12,11 @@ function createUnderwaterCamera(aspect) {
 	// Lower FOV and position to feel submerged
 	const cam = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
 	cam.name = 'Underwater';
-	cam.position.set(0, 1.5, 5);
+	cam.position.set(0, 5, -10);
 	cam.userData.type = 'underwater';
-	return cam;
+	cam.userData.target = new THREE.Vector3(5, 4, 5);
+	cam.lookAt(cam.userData.target);
+    return cam;
 }
 
 function createAquariumCamera(aspect) {

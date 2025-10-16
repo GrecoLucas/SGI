@@ -24,6 +24,23 @@ class Contents {
         
         // Random effect
         this.randomEffectValue = 0;
+
+        // Light options 
+        this.lightOptions = {
+            ambientEnabled: true,
+            ambientIntensity: 0.5,
+            ambientColor: 0xffffff,
+            directionalEnabled: true,
+            directionalIntensity: 1.0,
+            directionalColor: 0xffffff,
+            directionalX: 5,
+            directionalY: 10,
+            directionalZ: 7.5
+        };
+
+        // Light objects
+        this.ambientLight = null;
+        this.dirLight = null;
     }
 
     /**
@@ -35,9 +52,17 @@ class Contents {
         this.axis.visible = this.axisEnabled;
         this.app.scene.add(this.axis);
 
-        // Add basic lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 2);
-        this.app.scene.add(ambientLight);
+        // Ambient light 
+        this.ambientLight = new THREE.AmbientLight(this.lightOptions.ambientColor, this.lightOptions.ambientIntensity);
+        this.ambientLight.visible = !!this.lightOptions.ambientEnabled;
+        this.app.scene.add(this.ambientLight);
+
+        // Directional light 
+        this.dirLight = new THREE.DirectionalLight(this.lightOptions.directionalColor, this.lightOptions.directionalIntensity);
+        this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
+        this.dirLight.castShadow = true;
+        this.dirLight.visible = !!this.lightOptions.directionalEnabled;
+        this.app.scene.add(this.dirLight);
 
         // Add a simple ground plane
         const planeGeometry = new THREE.PlaneGeometry(20, 20);
@@ -63,6 +88,18 @@ class Contents {
     update() {
         if (this.aquarium) {
             this.aquarium.visible = this.aquariumEnabled;
+        }
+        // Sync lights with options (allow GUI to update values live)
+        if (this.ambientLight) {
+            this.ambientLight.intensity = this.lightOptions.ambientIntensity;
+            this.ambientLight.color.set(this.lightOptions.ambientColor);
+            this.ambientLight.visible = !!this.lightOptions.ambientEnabled;
+        }
+        if (this.dirLight) {
+            this.dirLight.intensity = this.lightOptions.directionalIntensity;
+            this.dirLight.color.set(this.lightOptions.directionalColor);
+            this.dirLight.visible = !!this.lightOptions.directionalEnabled;
+            this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
     }
     

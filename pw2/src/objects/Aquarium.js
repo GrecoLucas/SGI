@@ -46,6 +46,10 @@ export default class Aquarium {
         this.buildSand();
     }
 
+    get object3D() {
+        return this.group;
+    }
+
     // Create a wall with glass and frame
     /**
      * @param {number} width
@@ -119,10 +123,6 @@ export default class Aquarium {
         // bottom top is at y = this.thickness, place sand slightly above to avoid z-fighting
         sand.position.set(0, this.thickness + sandThickness / 2 + 0.001, 0);
         this.group.add(sand);
-    }
-
-    get object3D() {
-        return this.group;
     }
 
     buildCoral() {

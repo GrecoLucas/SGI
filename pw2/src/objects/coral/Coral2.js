@@ -9,7 +9,7 @@ class Coral2 extends THREE.Object3D {
         this.lineCount = 3 + Math.floor(rnd * 4); // 3..6
         this.spikesPerLine = 18 + Math.floor(rnd * 20); // 18..37
         this.baseRadius = 0.35 + rnd * 0.35;
-        this.spikeLength = 0.35 + rnd * 0.35;
+        this.spikeLength = 0.2 + rnd * 0.5;
         this.spikeRadius = 0.03 + rnd * 0.05;
         this.spikeAngle = -(Math.PI / 6);  // Spike angle (outward)
 

@@ -29,7 +29,46 @@ class GuiInterface {
         axisFolder.close()
     }
 
-    auqariumFolder() {
+    lightFolder() {
+        const lightFolder = this.datgui.addFolder('Light');
+
+        // Ambient controls
+        const AmbientLight = lightFolder.addFolder('Ambient Light');
+        AmbientLight.add(this.contents.lightOptions, 'ambientEnabled').name('enabled').onChange((v) => {
+            if (this.contents.ambientLight) this.contents.ambientLight.visible = !!v;
+        });
+        AmbientLight.add(this.contents.lightOptions, 'ambientIntensity', 0, 2, 0.01).name('intensity').onChange((v) => {
+            if (this.contents.ambientLight) this.contents.ambientLight.intensity = v;
+        });
+        AmbientLight.close();
+
+        // Directional controls
+        const DirectionalLight = lightFolder.addFolder('Directional Light');
+        DirectionalLight.add(this.contents.lightOptions, 'directionalEnabled').name('enabled').onChange((v) => {
+            if (this.contents.dirLight) this.contents.dirLight.visible = !!v;
+        });
+        DirectionalLight.add(this.contents.lightOptions, 'directionalIntensity', 0, 4, 0.01).name('intensity').onChange((v) => {
+            if (this.contents.dirLight) this.contents.dirLight.intensity = v;
+        });
+
+        // Position controls for the directional light
+        const posFolder = DirectionalLight.addFolder('position');
+        posFolder.add(this.contents.lightOptions, 'directionalX', -50, 50, 0.1).name('x').onChange((v) => {
+            if (this.contents.dirLight) this.contents.dirLight.position.x = v;
+        });
+        posFolder.add(this.contents.lightOptions, 'directionalY', -50, 50, 0.1).name('y').onChange((v) => {
+            if (this.contents.dirLight) this.contents.dirLight.position.y = v;
+        });
+        posFolder.add(this.contents.lightOptions, 'directionalZ', -50, 50, 0.1).name('z').onChange((v) => {
+            if (this.contents.dirLight) this.contents.dirLight.position.z = v;
+        });
+        posFolder.close();
+
+        DirectionalLight.close();
+        lightFolder.close();
+    }
+
+    aquariumFolder() {
         const aquariumFolder = this.datgui.addFolder('Aquarium');
         // Visibility and uniform scale are stored on Contents
         aquariumFolder.add(this.contents, 'aquariumEnabled', true).name('enabled').onChange((v) => {
@@ -85,7 +124,8 @@ class GuiInterface {
     init() {
         this.axisFolder()
         this.cameraFolder()
-        this.auqariumFolder()
+        this.aquariumFolder()
+        this.lightFolder()
     }
 }
 export { GuiInterface };

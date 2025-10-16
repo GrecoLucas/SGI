@@ -133,6 +133,16 @@ class App {
                 this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
                 // slightly bluish background while underwater
                 this.scene.background = new THREE.Color(0x041630);
+                // if we have an aquarium, try to look at its center
+                const aqGroup = this.contents?.aquarium?.group;
+                if (aqGroup) {
+                        aqGroup.updateMatrixWorld(true);
+                        const target = new THREE.Box3().setFromObject(aqGroup).getCenter(new THREE.Vector3());
+                        this.activeCamera.userData = this.activeCamera.userData || {};
+                        this.activeCamera.userData.target = target.clone();
+                        this.activeCamera.lookAt(target);
+                        if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
+                    }
             } else {
                 // clear fog for other cameras
                 this.scene.fog = null;
