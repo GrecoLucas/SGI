@@ -99,6 +99,10 @@ class Contents {
             this.dirLight.visible = !!this.lightOptions.directionalEnabled;
             this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
+        // Update bubble machine
+        if (this.aquarium && this.aquarium.bubbleMachine) {
+            this.aquarium.bubbleMachine.update();
+        }     
     }
     
 }
