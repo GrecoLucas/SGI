@@ -10,7 +10,7 @@ class Aquarium {
         this.height = height;
         this.depth = depth;
         this.thickness = thickness;
-        this.numCorals = 32;
+        this.numCorals = 24;
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({

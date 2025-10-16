@@ -10,9 +10,9 @@ class Terrain {
         this.heightGrid = null;
         this.hmW = 0;
         this.hmH = 0;
-        this.heightScale = 3; // controla a intensidade do relevo
+        this.heightScale = 5; // controla a intensidade do relevo
         this.MinHeight = 0.1;
-        this.path = './src/assets/Heightmap.png';
+        this.path = './src/assets/Heightmap3.png';
 
         // create a group to hold both terrain mesh and corals
         this.group = new THREE.Group();
@@ -27,7 +27,7 @@ class Terrain {
         this.buildTerrain();
     }
 
-    //
+    // Build Terrain from heightmap --------------------
     buildTerrain() {
         const loader = new THREE.TextureLoader();
         loader.load(this.path, (texture) => {
@@ -91,6 +91,72 @@ class Terrain {
         posAttr.needsUpdate = true;
         geometry.computeVertexNormals();
     }
+
+    // Build a solid BufferGeometry (top + sides)
+    buildSolidFromTop(topGeometry, w, h) {
+        const posAttr = topGeometry.attributes.position;
+        const topPositions = posAttr.array;
+        const topIndex = topGeometry.index.array;
+        const N = posAttr.count;
+
+        // Positions 
+        const positions = new Float32Array((N * 2) * 3);
+        for (let i = 0; i < N; i++) {
+            positions[3 * i + 0] = topPositions[3 * i + 0];
+            positions[3 * i + 1] = topPositions[3 * i + 1];
+            positions[3 * i + 2] = topPositions[3 * i + 2];
+        }
+        for (let i = 0; i < N; i++) {
+            positions[3 * (N + i) + 0] = topPositions[3 * i + 0];
+            positions[3 * (N + i) + 1] = topPositions[3 * i + 1];
+        }
+
+        // Index 
+        const topIndices = Array.from(topIndex);
+        const sideIndices = [];
+        const pushSideQuad = (aTop, bTop, aBot, bBot) => {
+            sideIndices.push(aTop, bTop, bBot);
+            sideIndices.push(aTop, bBot, aBot);
+        };
+
+        // Horizontal edges (y = 0) and (y = h-1)
+        for (let x = 0; x < w - 1; x++) {
+            let a = 0 * w + x;
+            let b = 0 * w + (x + 1);
+            pushSideQuad(a, b, a + N, b + N);
+
+            a = (h - 1) * w + x;
+            b = (h - 1) * w + (x + 1);
+            pushSideQuad(b, a, b + N, a + N);
+        }
+
+        // Vertical edges (x = 0) and (x = w-1)
+        for (let y = 0; y < h - 1; y++) {
+            let a = y * w + 0;
+            let b = (y + 1) * w + 0;
+            pushSideQuad(b, a, b + N, a + N);
+
+            a = y * w + (w - 1);
+            b = (y + 1) * w + (w - 1);
+            pushSideQuad(a, b, a + N, b + N);
+        }
+
+        const allIndices = new Uint32Array(topIndices.length + topIndices.length + sideIndices.length);
+        allIndices.set(topIndices, 0);
+        allIndices.set(topIndices, topIndices.length);
+        allIndices.set(sideIndices, topIndices.length + topIndices.length);
+
+        const solid = new THREE.BufferGeometry();
+        solid.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        solid.setIndex(new THREE.BufferAttribute(allIndices, 1));
+        solid.computeVertexNormals();
+
+        return solid;
+    }
+
+    // ------------------------------------------------
+
+    // Build Corals on Terrain ------------------------
 
     // Sample height at local terrain coords (x,z) with bilinear interpolation
     getHeightAt(x, z) {
@@ -187,67 +253,7 @@ class Terrain {
         });
     }
 
-    // Build a solid BufferGeometry (top + sides)
-    buildSolidFromTop(topGeometry, w, h) {
-        const posAttr = topGeometry.attributes.position;
-        const topPositions = posAttr.array;
-        const topIndex = topGeometry.index.array;
-        const N = posAttr.count;
-
-        // Positions 
-        const positions = new Float32Array((N * 2) * 3);
-        for (let i = 0; i < N; i++) {
-            positions[3 * i + 0] = topPositions[3 * i + 0];
-            positions[3 * i + 1] = topPositions[3 * i + 1];
-            positions[3 * i + 2] = topPositions[3 * i + 2];
-        }
-        for (let i = 0; i < N; i++) {
-            positions[3 * (N + i) + 0] = topPositions[3 * i + 0];
-            positions[3 * (N + i) + 1] = topPositions[3 * i + 1];
-        }
-
-        // Index 
-        const topIndices = Array.from(topIndex);
-        const sideIndices = [];
-        const pushSideQuad = (aTop, bTop, aBot, bBot) => {
-            sideIndices.push(aTop, bTop, bBot);
-            sideIndices.push(aTop, bBot, aBot);
-        };
-
-        // Horizontal edges (y = 0) and (y = h-1)
-        for (let x = 0; x < w - 1; x++) {
-            let a = 0 * w + x;
-            let b = 0 * w + (x + 1);
-            pushSideQuad(a, b, a + N, b + N);
-
-            a = (h - 1) * w + x;
-            b = (h - 1) * w + (x + 1);
-            pushSideQuad(b, a, b + N, a + N);
-        }
-
-        // Vertical edges (x = 0) and (x = w-1)
-        for (let y = 0; y < h - 1; y++) {
-            let a = y * w + 0;
-            let b = (y + 1) * w + 0;
-            pushSideQuad(b, a, b + N, a + N);
-
-            a = y * w + (w - 1);
-            b = (y + 1) * w + (w - 1);
-            pushSideQuad(a, b, a + N, b + N);
-        }
-
-        const allIndices = new Uint32Array(topIndices.length + topIndices.length + sideIndices.length);
-        allIndices.set(topIndices, 0);
-        allIndices.set(topIndices, topIndices.length);
-        allIndices.set(sideIndices, topIndices.length + topIndices.length);
-
-        const solid = new THREE.BufferGeometry();
-        solid.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        solid.setIndex(new THREE.BufferAttribute(allIndices, 1));
-        solid.computeVertexNormals();
-
-        return solid;
-    }
+    // ------------------------------------------------
 }
 
 export { Terrain };
