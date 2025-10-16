@@ -41,6 +41,10 @@ class Contents {
         // Light objects
         this.ambientLight = null;
         this.dirLight = null;
+
+        // Bubble machine enabled
+        this.bubbleMachineEnabled = false;
+
     }
 
     /**
@@ -100,7 +104,7 @@ class Contents {
             this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
         // Update bubble machine
-        if (this.aquarium && this.aquarium.bubbleMachine) {
+        if (this.aquarium && this.aquarium.bubbleMachine && this.bubbleMachineEnabled) {
             this.aquarium.bubbleMachine.update();
         }     
     }

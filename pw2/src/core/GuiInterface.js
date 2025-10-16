@@ -84,6 +84,13 @@ class GuiInterface {
             }
         });
 
+        aquariumFolder.add(this.contents, 'bubbleMachineEnabled', true).name('bubbles enabled').onChange((v) => {
+            // Contents.update() will apply visibility on next frame, but we can apply immediately
+            if (this.contents && this.contents.aquarium && this.contents.aquarium.bubbleMachine) {
+                this.contents.aquarium.bubbleMachine.visible = !!v;
+            }
+        });
+
         aquariumFolder.close();
     }
 
