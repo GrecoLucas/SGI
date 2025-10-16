@@ -1,6 +1,7 @@
 import { App } from './App.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
+import { Fish } from '../objects/Fish.js';
 
 /**
  * This class contains the contents of the scene
@@ -12,16 +13,16 @@ class Contents {
      */
     constructor(app) {
         this.app = app;
-        
+
         // Aquarium properties
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
-        
+
         // Axis
         this.axisEnabled = true;
         this.axis = null;
-        
+
         // Random effect
         this.randomEffectValue = 0;
 
@@ -66,9 +67,9 @@ class Contents {
 
         // Add a simple ground plane
         const planeGeometry = new THREE.PlaneGeometry(20, 20);
-        const planeMaterial = new THREE.MeshStandardMaterial({ 
+        const planeMaterial = new THREE.MeshStandardMaterial({
             color: 0x808080,
-            side: THREE.DoubleSide 
+            side: THREE.DoubleSide
         });
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         plane.rotation.x = -Math.PI / 2;
@@ -78,6 +79,12 @@ class Contents {
         this.aquarium = new Aquarium(40, 20, 40, 0.05);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
+
+        // Add a fish inside the aquarium
+        const fish = new Fish(0.5);
+        fish.position.set(0, 0, 0);
+        this.app.scene.add(fish);
+
 
     }
 
@@ -102,7 +109,7 @@ class Contents {
             this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
     }
-    
+
 }
 
 export { Contents };
