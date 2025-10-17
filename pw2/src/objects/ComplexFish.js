@@ -36,26 +36,48 @@ export default class ComplexFish extends THREE.Object3D {
         const headWidth = 2;
 
         const bodyLength = 4;
-        const bodyHeight = 2;
-        const bodyWidth = 1;
+        // const bodyHeight = 2;
+        // const bodyWidth = 1;
+
+        const finHeight = 1.5;
+        const findLength = 1;
 
         const vertices = new Float32Array([
             0, 0, 0, // v0
-            -headLength, headHeight, 0, // v1
-            -headLength, -headHeight, 0, // v2
-
-            -bodyLength, 0, 0, // v3
+            -headLength, headHeight / 2, 0, // v1
+            -headLength, 0, headWidth / 2, // v2
+            -headLength, 0, -headWidth / 2, // v3
+            -headLength, -headHeight / 2, 0, // v4
+            -bodyLength, 0, 0, // v5
+            -headLength - bodyLength - findLength, finHeight, 0, // v6
+            -headLength - bodyLength - findLength / 2, 0, 0, // v7 
+            -headLength - bodyLength - findLength, -finHeight, 0, // v8 
         ]);
 
         const indices = [
             0, 1, 2,
-            1, 2, 3,
+            0, 1, 3,
+            0, 2, 4,
+            0, 4, 3,
+            2, 4, 5,
+            1, 2, 5,
+            1, 3, 5,
+            5, 4, 3,
+            5, 6, 7,
+            5, 7, 8,
+
         ];
 
         geometry.setIndex(indices);
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        geometry.computeVertexNormals();
 
-        const material = new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide });
+        const material = new THREE.MeshStandardMaterial({
+            color: 0x0099ff,
+            side: THREE.DoubleSide,
+            metalness: 0.1, // How metallic the surface is
+            roughness: 0.5, // How rough the surface is
+        });
 
         const mesh = new THREE.Mesh(geometry, material);
         this.add(mesh);
