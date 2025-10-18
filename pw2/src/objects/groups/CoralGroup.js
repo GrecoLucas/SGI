@@ -19,20 +19,20 @@ class Corals extends THREE.Object3D {
         this.areaDepth = Math.max(0, areaDepth);
         this.margin = Math.max(0, margin);
 
-        this.minDistance = 2; // minimum distance between corals
+        this.minDistance = 0.4; // minimum distance between corals
         this.minDistSq = this.minDistance * this.minDistance;
         this.maxAttempts = 10; 
 
-        this._populate(numCorals);
+        this.populate(numCorals);
     }
 
     // creates and positions N corals
-    _populate(count) {
+    populate(count) {
         for (let i = 0; i < count; i++) {
-            const CoralType = this._pickType();
-            const coral = this._createCoralInstance(CoralType);
+            const CoralType = this.pickType();
+            const coral = this.createCoralInstance(CoralType);
 
-            const pos = this._generateNonOverlappingPosition();
+            const pos = this.generateNonOverlappingPosition();
             if (pos === undefined) {
                 console.warn("Could not find non-overlapping position for coral");
                 return;
@@ -40,18 +40,18 @@ class Corals extends THREE.Object3D {
 
             this.positions.push(pos.clone());
 
-            this._placeCoral(coral, pos);
+            this.placeCoral(coral, pos);
             this.add(coral);
         }
     }
 
     // picks a coral type 
-    _pickType() {
+    pickType() {
         return this.types[Math.floor(Math.random() * this.types.length)];
     }
 
     // creates a coral instance and applies initial scale/rotation
-    _createCoralInstance(CoralType) {
+    createCoralInstance(CoralType) {
         const randomColor = Math.random();
         const coral = new CoralType(randomColor);
         coral.rotation.y = Math.random() * Math.PI * 2;
@@ -61,12 +61,12 @@ class Corals extends THREE.Object3D {
     }
 
     // places the coral in the scene 
-    _placeCoral(coral, position) {
+    placeCoral(coral, position) {
         coral.position.copy(position);
     }
 
     // generates a position that is not too close to existing ones
-    _generateNonOverlappingPosition() {
+    generateNonOverlappingPosition() {
         let attempts = 0;
         let pos;
         do {

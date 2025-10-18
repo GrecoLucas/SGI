@@ -1,18 +1,30 @@
 import * as THREE from 'three';
 import { Corals } from '../objects/groups/CoralGroup.js';
+import { Plants } from '../objects/groups/PlantGroup.js';
 
 class Terrain {
-    constructor(width, depth, material, numCorals = 24) {
+    constructor(width, depth, material, numSeafloor = 24) {
         this.width = width;
         this.depth = depth;
         this.material = material;
-        this.numCorals = numCorals;
+        this.numSeafloor = numSeafloor;
+
+        // groups to hold generated things so we can clear/replace them
+        this.coralsGroup = null;
+        this.plantsGroup = null;
+        // default configuration for things placement (can be overridden in buildThings)
+        this.thingConfig = {
+            corals: { count: this.numSeafloor, marginRatio: 0.05 },
+            plants: { count: Math.floor(this.numSeafloor * 0.7), marginRatio: 0.05 },
+            liftOffset: 0.05
+        };
+
         this.heightGrid = null;
         this.hmW = 0;
         this.hmH = 0;
         this.heightScale = 5; // controla a intensidade do relevo
         this.MinHeight = 0.1;
-        this.path = './src/assets/Heightmap3.png';
+        this.path = './src/assets/Heightmap4.png';
 
         // create a group to hold both terrain mesh and corals
         this.group = new THREE.Group();
@@ -51,8 +63,9 @@ class Terrain {
                 this.mesh.castShadow = false;
                 this.mesh.rotation.x = -Math.PI / 2;
                 
-                // build and position corals after terrain is ready
-                this.buildCoral();
+                // create things with default configuration after terrain is ready
+                this.buildThings();
+
             }
         });
     }
@@ -153,106 +166,86 @@ class Terrain {
 
         return solid;
     }
-
     // ------------------------------------------------
 
-    // Build Corals on Terrain ------------------------
 
+    // Build Corals on Terrain ------------------------
     // Sample height at local terrain coords (x,z) with bilinear interpolation
+    /**
+     * @param {number} x
+     * @param {number} z
+     */
     getHeightAt(x, z) {
         if (!this.heightGrid || !this.hmW || !this.hmH) return this.MinHeight;
 
-        const halfW = this.width / 2;
-        const halfD = this.depth / 2;
-        let u = (x + halfW) / this.width * (this.hmW - 1);
-        let v = (z + halfD) / this.depth * (this.hmH - 1);
+        let u = (x + this.width * 0.5) / this.width * (this.hmW - 1);
+        let v = (z + this.depth * 0.5) / this.depth * (this.hmH - 1);
         u = Math.max(0, Math.min(this.hmW - 1, u));
         v = Math.max(0, Math.min(this.hmH - 1, v));
 
         const i0 = Math.floor(u), j0 = Math.floor(v);
         const i1 = Math.min(i0 + 1, this.hmW - 1), j1 = Math.min(j0 + 1, this.hmH - 1);
         const s = u - i0, t = v - j0;
+        const g = this.heightGrid;
 
-        const h00 = this.heightGrid[j0 * this.hmW + i0];
-        const h10 = this.heightGrid[j0 * this.hmW + i1];
-        const h01 = this.heightGrid[j1 * this.hmW + i0];
-        const h11 = this.heightGrid[j1 * this.hmW + i1];
-
-        const h0 = h00 * (1 - s) + h10 * s;
-        const h1 = h01 * (1 - s) + h11 * s;
-        const h = h0 * (1 - t) + h1 * t;
-
-        return h;
+        return (1 - t) * ((1 - s) * g[j0 * this.hmW + i0] + s * g[j0 * this.hmW + i1])
+               + t * ((1 - s) * g[j1 * this.hmW + i0] + s * g[j1 * this.hmW + i1]);
     }
 
     // Estimate normal at local terrain coords (x,z) using central differences
+    /**
+     * @param {number} x
+     * @param {number} z
+     */
     getNormalAt(x, z) {
         if (!this.heightGrid || !this.hmW || !this.hmH) return new THREE.Vector3(0, 1, 0);
 
         const dx = this.width / Math.max(1, this.hmW - 1);
         const dz = this.depth / Math.max(1, this.hmH - 1);
 
-        const hL = this.getHeightAt(x - dx, z);
-        const hR = this.getHeightAt(x + dx, z);
-        const hD = this.getHeightAt(x, z - dz);
-        const hU = this.getHeightAt(x, z + dz);
+        const dhdx = (this.getHeightAt(x + dx, z) - this.getHeightAt(x - dx, z)) / (2 * dx);
+        const dhdz = (this.getHeightAt(x, z + dz) - this.getHeightAt(x, z - dz)) / (2 * dz);
 
-        const dhdx = (hR - hL) / (2 * dx);
-        const dhdz = (hU - hD) / (2 * dz);
-
-        const nx = -dhdx;
-        const ny = 1;
-        const nz = -dhdz;
-        const normal = new THREE.Vector3(nx, ny, nz).normalize();
-        return normal;
+        return new THREE.Vector3(-dhdx, 1, -dhdz).normalize();
     }
 
-    // Build and position corals on terrain surface
-    buildCoral() {
-        const innerWidth = Math.max(0, this.width);
-        const innerDepth = Math.max(0, this.depth);
-        const margin = Math.min(innerWidth, innerDepth) * 0.05;
+    // Build and position corals and plants on terrain surface
+    buildThings(options = {}) {
+        const cfg = Object.assign({}, this.thingConfig, options);
+        const innerW = Math.max(0, this.width), innerD = Math.max(0, this.depth);
+        const margin = Math.min(innerW, innerD) * (cfg.corals?.marginRatio ?? cfg.marginRatio ?? 0.05);
 
-        const corals = new Corals(this.numCorals, innerWidth, innerDepth, margin);
-        // add corals to the group (not to mesh, to avoid rotation issues)
+        const corals = new Corals(cfg.corals?.count ?? this.numSeafloor, innerW, innerD, margin);
+        const plants = new Plants(cfg.plants?.count ?? Math.floor(this.numSeafloor * 0.7), innerW, innerD, margin);
+
+        this.coralsGroup = corals;
+        this.plantsGroup = plants;
+
         this.group.add(corals);
+        this.group.add(plants);
+
+        const offset = cfg.liftOffset ?? this.thingConfig.liftOffset ?? 0.05;
+        const alignChild = (child) => {
+            // assume child's local x,z are the placement coords
+            const hx = child.position.x, hz = child.position.z;
+            const terrainY = this.getHeightAt(hx, hz);
+            child.position.y = terrainY + offset;
+
+            // orient to terrain normal
+            const n = this.getNormalAt(hx, hz);
+            if (n) {
+                const up = new THREE.Vector3(0, 1, 0);
+                child.quaternion.setFromUnitVectors(up, n);
+            }
+            child.updateMatrix();
+        };
+
+        corals.children.forEach(alignChild);
+        plants.children.forEach(alignChild);
 
         corals.updateMatrixWorld(true);
-
-        const offset = 0.05;
-
-        corals.children.forEach((c) => {
-            // coral positions in XZ plane
-            const hx = c.position.x;
-            const hz = c.position.z;
-
-            // get terrain height at this position
-            const terrainY = this.getHeightAt(hx, hz);
-
-            // compute bounding box to find coral's bottom
-            c.updateMatrixWorld(true);
-            const box = new THREE.Box3().setFromObject(c);
-            
-            // the bottom Y in world space
-            const bottomY = box.min.y;
-            
-            // current coral Y position
-            const currentY = c.position.y;
-            
-            // calculate how much to lift the coral so its bottom sits at terrainY
-            const delta = terrainY - bottomY + offset;
-            c.position.y = currentY + delta;
-
-            // orient coral to terrain normal
-            const normal = this.getNormalAt(hx, hz);
-            if (normal) {
-                const up = new THREE.Vector3(0, 1, 0);
-                const q = new THREE.Quaternion().setFromUnitVectors(up, normal.clone().normalize());
-                c.quaternion.copy(q);
-            }
-        });
+        plants.updateMatrixWorld(true);
     }
-
     // ------------------------------------------------
 }
 

@@ -87,9 +87,6 @@ class Contents {
      * Updates the scene based on aquarium enabled state
      */
     update() {
-        if (this.aquarium) {
-            this.aquarium.visible = this.aquariumEnabled;
-        }
         // Sync lights with options (allow GUI to update values live)
         if (this.ambientLight) {
             this.ambientLight.intensity = this.lightOptions.ambientIntensity;
