@@ -5,29 +5,19 @@ class Plant1 extends THREE.Object3D {
         super();
 
         // L-system parameters
-        this.segments = 4; // L-system iteration depth
+        this.segments = 10; // L-system iteration depth
         this.baseRadius = 0.02; // base radius for branches
-        this.degreeSpan = 20; // degrees used by + - & ^
-        this.height = 0.6; // base length for F
+        this.degreeSpan = 25; 
+        this.height = 0.4; // base length for F
 
         // colors 
         const greenBase = THREE.MathUtils.lerp(0.20, 0.45, randomColor);
         this.branchColor = new THREE.Color().setHSL(greenBase - 0.05, 0.45, 0.35);
 
-        // L-system presets
         this.axiom = 'X';
         this.rules = {
-            'X': [
-                { prob: 0.55, rule: 'F&[+X]F[-X]^X' },
-                { prob: 0.25, rule: 'F[+X][-X]FX' },
-                { prob: 0.15, rule: 'F&[+X]X' },
-                { prob: 0.05, rule: 'F' }
-            ],
-            'F': [
-                { prob: 0.70, rule: 'FF' },
-                { prob: 0.20, rule: 'F' },
-                { prob: 0.10, rule: 'F[+F][-F]' }
-            ]
+            'X': 'F[rX]F[dX]F[fX]F[eX]X',
+            'F': 'F'
         };
 
         // reusable geometries/materials to avoid recreating them
@@ -40,23 +30,8 @@ class Plant1 extends THREE.Object3D {
     }
 
 
-    // findRule: returns a chosen rule string for a symbol using deterministic RNG
-    findRule(symbol, rng) {
-        const options = this.rules[symbol];
-        if (!options) return null;
-        const r = rng();
-        let acc = 0;
-        for (let i = 0; i < options.length; i++) {
-            acc += options[i].prob;
-            if (r <= acc) return options[i].rule;
-        }
-        return options[options.length - 1].rule;
-    }
-
-    
-    //generateSentence: expands the axiom using rules for `iterations` times. 
+    //generateSentence: expands the axiom using rules for `iterations` times.
     generateSentence(axiom, rules, iterations) {
-        const rng = () => Math.random();
         let current = axiom;
 
         // cap instances to avoid runaway growth
@@ -67,8 +42,7 @@ class Plant1 extends THREE.Object3D {
             for (let i = 0; i < current.length; i++) {
                 const c = current[i];
                 if (rules[c]) {
-                    const rule = this.findRule(c, rng);
-                    next += rule;
+                    next += rules[c];
                 } else {
                     next += c;
                 }
@@ -125,7 +99,7 @@ class Plant1 extends THREE.Object3D {
             switch (c) {
                 case 'F': {
                     const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(state.quat);
-                    const len = state.len * (0.9 + Math.random() * 0.3);
+                    const len = state.len; 
                     const start = state.pos.clone();
                     const end = start.clone().addScaledVector(dir, len);
                     const mid = start.clone().addScaledVector(dir, len * 0.5);
@@ -142,34 +116,51 @@ class Plant1 extends THREE.Object3D {
                 case '[':
                     stack.push({ pos: state.pos.clone(), quat: state.quat.clone(), len: state.len, depth: state.depth });
                     state.depth++;
-                    state.len *= 0.5 + Math.random() * 0.25;
+                    state.len *= 0.6; // decreasing length for branches
                     break;
                 case ']':
                     const s = stack.pop();
                     if (s) { state.pos.copy(s.pos); state.quat.copy(s.quat); state.len = s.len; state.depth = s.depth; }
                     break;
-                case '+': {
-                    const angle = this.degreeSpan * (0.7 + Math.random() * 0.6) * DEG;
+                case 'r': {
+                    // rotate around Z by fixed positive degreeSpan
+                    const angle = this.degreeSpan * DEG;
                     state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, angle));
                     break;
                 }
-                case '-': {
-                    const angle = -this.degreeSpan * (0.7 + Math.random() * 0.6) * DEG;
+                case 'd': {
+                    // rotate around Z by fixed negative degreeSpan
+                    const angle = -this.degreeSpan * DEG;
                     state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, angle));
+                    break;
+                }
+                case 'f': {
+                    // rotate around X by fixed positive degreeSpan
+                    const angle = this.degreeSpan * DEG;
+                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
+                    break;
+                }
+                case 'e': {
+                    // rotate around X by fixed negative degreeSpan
+                    const angle = -this.degreeSpan * DEG;
+                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
                     break;
                 }
                 case '&': {
-                    const angle = this.degreeSpan * (0.4 + Math.random() * 0.6) * DEG;
+                    // tilt down by a fixed amount around X
+                    const angle = this.degreeSpan * 0.5 * DEG;
                     state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
                     break;
                 }
                 case '^': {
-                    const angle = -this.degreeSpan * (0.4 + Math.random() * 0.6) * DEG;
+                    // tilt up by a fixed amount around X
+                    const angle = -this.degreeSpan * 0.5 * DEG;
                     state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
                     break;
                 }
                 case '|': {
-                    const angle = (Math.random() - 0.5) * Math.PI * 2;
+                    // align around Y using fixed rotation for symmetry
+                    const angle = Math.PI; // flip 180 degrees deterministically
                     state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Y, angle));
                     break;
                 }
