@@ -8,7 +8,7 @@ class Plant1 extends THREE.Object3D {
         this.segments = 10; // L-system iteration depth
         this.baseRadius = 0.02; // base radius for branches
         this.degreeSpan = 25; 
-        this.height = 0.4; // base length for F
+        this.height = 0.06; // base length for F
 
         // colors 
         const greenBase = THREE.MathUtils.lerp(0.20, 0.45, randomColor);
@@ -17,7 +17,7 @@ class Plant1 extends THREE.Object3D {
         this.axiom = 'X';
         this.rules = {
             'X': 'F[rX]F[dX]F[fX]F[eX]X',
-            'F': 'F'
+            'F': 'FF'
         };
 
         // reusable geometries/materials to avoid recreating them
@@ -116,7 +116,7 @@ class Plant1 extends THREE.Object3D {
                 case '[':
                     stack.push({ pos: state.pos.clone(), quat: state.quat.clone(), len: state.len, depth: state.depth });
                     state.depth++;
-                    state.len *= 0.6; // decreasing length for branches
+                    state.len *= 0.8; // decreasing length for branches
                     break;
                 case ']':
                     const s = stack.pop();
