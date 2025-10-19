@@ -16,8 +16,15 @@ class Plant1 extends THREE.Object3D {
 
         this.axiom = 'X';
         this.rules = {
-            'X': 'F[rX]F[dX]F[fX]F[eX]X',
-            'F': 'FF'
+            'X': [
+                { prob: 0.7, rule: 'F[rX]F[dX]F[fX]F[eX]X' },
+                { prob: 0.2, rule: 'F[rX]F[fX]X' },
+                { prob: 0.1, rule: 'F[dX]F[eX]X' }
+            ],
+            'F': [
+                { prob: 0.8, rule: 'FF' },
+                { prob: 0.2, rule: 'F' }
+            ]
         };
 
         // reusable geometries/materials to avoid recreating them
@@ -40,22 +47,27 @@ class Plant1 extends THREE.Object3D {
         for (let iter = 0; iter < iterations; iter++) {
             let next = '';
             for (let i = 0; i < current.length; i++) {
-                const c = current[i];
-                if (rules[c]) {
-                    next += rules[c];
-                } else {
-                    next += c;
-                }
+                const char = current[i];
+                const symbolRules = rules[char];
 
-                // safe-guard growth
-                if (next.length > maxInstances * 6) {
-                    next += current.slice(i + 1);
-                    break;
+                if (Array.isArray(symbolRules)) {
+                    const total = symbolRules.reduce((sum, r) => sum + (r.prob || 0), 0);
+                    const roll = Math.random() * total;
+                    let acc = 0;
+
+                    for (let r of symbolRules) {
+                    acc += (r.prob || 0);
+                    if (roll <= acc) {
+                        next += r.rule;
+                        break;
+                    }
+                    }
+                } else {
+                    next += char;
                 }
-            }
+            }           
             current = next;
-            const approxF = (current.match(/F/g) || []).length;
-            if (approxF > maxInstances) break;
+            if ((current.match(/F/g) || []).length > maxInstances) break;
         }
 
         return current;
