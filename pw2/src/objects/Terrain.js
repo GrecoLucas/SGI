@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Corals } from '../objects/groups/CoralGroup.js';
 import { Plants } from '../objects/groups/PlantGroup.js';
-import { Rocks } from '../objects/groups/RockGroup.js'; // <--- added
+import { Rocks } from '../objects/groups/RockGroup.js';
 
 class Terrain {
     constructor(width, depth, material, numSeafloor = 24) {
@@ -13,12 +13,12 @@ class Terrain {
         // groups to hold generated things so we can clear/replace them
         this.coralsGroup = null;
         this.plantsGroup = null;
-        this.rocksGroup = null; // <--- added
+        this.rocksGroup = null;
         // default configuration for things placement (can be overridden in buildThings)
         this.thingConfig = {
             corals: { count: this.numSeafloor, marginRatio: 0.05 },
             plants: { count: Math.floor(this.numSeafloor * 0.7), marginRatio: 0.05 },
-            rocks: { count: Math.max(3, Math.floor(this.numSeafloor * 0.25)), marginRatio: 0.08 }, // <--- added
+            rocks: { count: Math.max(3, Math.floor(this.numSeafloor * 0.25)), marginRatio: 0.08 },
             liftOffset: 0.05
         };
 
@@ -220,7 +220,7 @@ class Terrain {
 
         const corals = new Corals(cfg.corals?.count ?? this.numSeafloor, innerW, innerD, margin);
         const plants = new Plants(cfg.plants?.count ?? Math.floor(this.numSeafloor * 0.7), innerW, innerD, margin);
-        const rocks = new Rocks(cfg.rocks?.count ?? Math.max(3, Math.floor(this.numSeafloor * 0.25)), innerW, innerD, Math.min(innerW, innerD) * (cfg.rocks?.marginRatio ?? 0.08)); // <--- added
+        const rocks = new Rocks(cfg.rocks?.count ?? Math.max(3, Math.floor(this.numSeafloor * 0.25)), innerW, innerD, Math.min(innerW, innerD) * (cfg.rocks?.marginRatio ?? 0.08));
 
         // remove existing groups if present (so rebuilds don't duplicate)
         if (this.coralsGroup) this.group.remove(this.coralsGroup);
