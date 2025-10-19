@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Rock } from '../rock/Rock1.js';
+import { Rock1 } from '../rock/Rock1.js';
 
 class Rocks extends THREE.Group {
     constructor(count = 10, width = 10, depth = 10, margin = 0.5) {
@@ -9,7 +9,7 @@ class Rocks extends THREE.Group {
         const halfD = depth * 0.5;
 
         for (let i = 0; i < count; i++) {
-            const r = new Rock();
+            const r = new Rock1();
 
             // random scale and slight flattening to look natural
             const sx = THREE.MathUtils.lerp(0.6, 2.0, Math.random());

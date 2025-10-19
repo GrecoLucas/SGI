@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export class Rock extends THREE.Group {
+export class Rock1 extends THREE.Group {
   constructor({
     position = new THREE.Vector3(0, 0, 0),
     size = 1,
