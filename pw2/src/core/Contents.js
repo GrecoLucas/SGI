@@ -24,6 +24,9 @@ class Contents {
         
         // Random effect
         this.randomEffectValue = 0;
+        
+        // Wireframe mode
+        this.wireframeMode = false;
 
         // Light options 
         this.lightOptions = {
@@ -101,6 +104,27 @@ class Contents {
         }
     }
     
+    /**
+     * Sets wireframe mode for all materials in the scene
+     * @param {boolean} enabled - Whether to enable wireframe mode
+     */
+    setWireframeMode(enabled) {
+        this.wireframeMode = enabled;
+        this.app.scene.traverse((object) => {
+            if (object instanceof THREE.Mesh) {
+                if (Array.isArray(object.material)) {
+                    object.material.forEach(mat => {
+                        if (mat.isMaterial) {
+                            mat.wireframe = enabled;
+                        }
+                    });
+                } else if (object.material && object.material.isMaterial) {
+                    object.material.wireframe = enabled;
+                }
+            }
+        });
+    }
+    
 }
-
+ 
 export { Contents };

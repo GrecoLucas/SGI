@@ -1,6 +1,5 @@
 import { App } from "./App.js";
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
-import { Contents } from "./Contents.js";
 
 /**
     This class customizes the gui interface for the app
@@ -87,7 +86,19 @@ class GuiInterface {
         aquariumFolder.close();
     }
 
-
+    renderingFolder() {
+        const renderingFolder = this.datgui.addFolder('Rendering');
+        
+        // Wireframe/Fill mode toggle
+        renderingFolder.add(this.contents, 'wireframeMode').name('wireframe mode').onChange((v) => {
+            if (this.contents) {
+                this.contents.setWireframeMode(v);
+            }
+        });
+        
+        renderingFolder.close();
+    }
+    
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
@@ -126,6 +137,7 @@ class GuiInterface {
         this.cameraFolder()
         this.aquariumFolder()
         this.lightFolder()
+        this.renderingFolder()
     }
 }
 export { GuiInterface };
