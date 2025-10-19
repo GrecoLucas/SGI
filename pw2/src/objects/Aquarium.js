@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Terrain } from './Terrain.js';
+import { BubbleMachine } from './BubbleMachine.js';
 
 class Aquarium {
     constructor(width, height, depth, thickness) {
@@ -11,6 +12,12 @@ class Aquarium {
         this.depth = depth;
         this.thickness = thickness;
         this.numCorals = 24;
+        this.numBubbles = 10;
+
+        // Add bubble machine
+        this.bubbleMachine = new BubbleMachine(this.numBubbles);
+        this.bubbleMachine.position.set(0, 3, 0);
+        this.group.add(this.bubbleMachine);
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
