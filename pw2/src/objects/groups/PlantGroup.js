@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Plant1 } from '../plant/Plant1.js';
+import { Plant2 } from '../plant/Plant2.js';
 
 class Plants extends THREE.Object3D {
 
@@ -11,7 +12,7 @@ class Plants extends THREE.Object3D {
      */
     constructor(numPlants, areaWidth, areaDepth, margin) {
         super();
-        this.types = [Plant1];
+        this.types = [Plant1, Plant2];
         this.positions = [];
 
         this.areaWidth = Math.max(0, areaWidth);
