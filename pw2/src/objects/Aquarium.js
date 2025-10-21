@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Terrain } from './Terrain.js';
+import { LifeGroup } from './groups/LifeGroup.js';
 import { BubbleMachine } from './BubbleMachine.js';
 
 class Aquarium {
@@ -13,6 +14,7 @@ class Aquarium {
         this.thickness = thickness;
         this.numCorals = 24;
         this.numBubbles = 10;
+        this.numlifes = 5;
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -40,7 +42,7 @@ class Aquarium {
             metalness: 0.4
         });
 
-        this.buildWalls();
+      this.buildWalls();
         this.buildBottom();
         this.buildSand();
         this.buildBubbleMachine();
@@ -109,11 +111,17 @@ class Aquarium {
         // thin sand layer sitting on top of the bottom, inside the frame
         const innerWidth = Math.max(0, this.width - 2 * this.thickness - 0.02);
         const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
+        const waterHeight = Math.max(0, this.height - this.thickness - 0.2);
 
         const terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals);
         terrain.group.position.y = this.thickness;
         this.group.add(terrain.group);
+
+        this.lifeGroup = new LifeGroup(this.numlifes, innerWidth, innerDepth, waterHeight, 0.05);
+        this.lifeGroup.position.y = this.thickness;
+        this.group.add(this.lifeGroup);
     }
+
 
     buildBubbleMachine() {
         this.bubbleMachine = new BubbleMachine(this.numBubbles);
