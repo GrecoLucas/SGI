@@ -14,11 +14,6 @@ class Aquarium {
         this.numCorals = 24;
         this.numBubbles = 10;
 
-        // Add bubble machine
-        this.bubbleMachine = new BubbleMachine(this.numBubbles);
-        this.bubbleMachine.position.set(0, 3, 0);
-        this.group.add(this.bubbleMachine);
-
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
@@ -48,6 +43,8 @@ class Aquarium {
         this.buildWalls();
         this.buildBottom();
         this.buildSand();
+        this.buildBubbleMachine();
+
     }
 
     get object3D() {
@@ -117,6 +114,14 @@ class Aquarium {
         terrain.group.position.y = this.thickness;
         this.group.add(terrain.group);
     }
+
+    buildBubbleMachine() {
+        this.bubbleMachine = new BubbleMachine(this.numBubbles);
+        this.bubbleMachine.position.set(0, 3, 0);
+        this.group.add(this.bubbleMachine);
+    }
+
+
 }
 
 export { Aquarium };
