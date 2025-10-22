@@ -215,6 +215,10 @@ class App {
         // render the scene
         this.renderer.render(this.scene, this.activeCamera);
 
+        this.scene.traverse(obj => {
+          if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
+        });
+
         // subsequent async calls to the render loop
         requestAnimationFrame(this.render.bind(this));
 

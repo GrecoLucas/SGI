@@ -89,4 +89,18 @@ class Coral2 extends THREE.Object3D {
     }
 }
 
+Coral2.prototype.getParameters = function() {
+    return {
+        lineCount: this.lineCount,
+        spikesPerLine: this.spikesPerLine,
+        baseRadius: this.baseRadius,
+        spikeLength: this.spikeLength,
+        spikeRadius: this.spikeRadius,
+        colors: {
+            base: this.baseMaterial ? this.baseMaterial.color.getHex() : 0x9bd7ff,
+            spike: this.spikeMaterial ? this.spikeMaterial.color.getHex() : 0x9bd7ff
+        }
+    };
+};
+
 export { Coral2 };
