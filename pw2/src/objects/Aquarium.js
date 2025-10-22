@@ -124,8 +124,11 @@ class Aquarium {
 
 
     buildBubbleMachine() {
+        // Position the bubble machine at corner inside the aquarium
+        const innerW = Math.max(0, this.width / 2 - this.thickness - 1.05);
+        const innerD = Math.max(0, this.depth / 2 - this.thickness - 1.05);
         this.bubbleMachine = new BubbleMachine(this.numBubbles);
-        this.bubbleMachine.position.set(0, 3, 0);
+        this.bubbleMachine.position.set(innerW, 0, -innerD);
         this.group.add(this.bubbleMachine);
     }
 

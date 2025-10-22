@@ -14,6 +14,7 @@ class Bubble extends THREE.Object3D {
         this.maxHeight = maxHeight;
 
         // Create bubble geometry and material
+        // MIGHT REDUCE OVERLOAD ON RENDERING BY AVOIDING CREATING A NEW MESH FOR EACH BUBBLE
         const geometry = new THREE.SphereGeometry(this.size, 16, 16);
         const material = new THREE.MeshPhongMaterial({
             color: 0x99ccff,
