@@ -15,6 +15,7 @@ class Aquarium {
         this.numCorals = 24;
         this.numBubbles = 10;
         this.numlifes = 5;
+        this.terrain = null;
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -113,9 +114,9 @@ class Aquarium {
         const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
         const waterHeight = Math.max(0, this.height - this.thickness - 0.2);
 
-        const terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals);
-        terrain.group.position.y = this.thickness;
-        this.group.add(terrain.group);
+        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals);
+        this.terrain.group.position.y = this.thickness;
+        this.group.add(this.terrain.group);
 
         this.lifeGroup = new LifeGroup(this.numlifes, innerWidth, innerDepth, waterHeight, 0.05);
         this.lifeGroup.position.y = this.thickness;

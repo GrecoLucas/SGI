@@ -34,6 +34,10 @@ class Plant1 extends THREE.Object3D {
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);
         this.renderPlant(sentence);
+
+        // sway animation state 
+        this._swayPhase = Math.random() * Math.PI * 2;
+        this._swayAmplitude = 0.04 + Math.random() * 0.06; 
     }
 
 
@@ -181,6 +185,17 @@ class Plant1 extends THREE.Object3D {
         }
         // return result
         return matrices;
+    }
+
+
+    // Animation update 
+    update(delta = 0.016, swaySpeed) {
+        this._swayPhase += swaySpeed * delta;
+
+        const sway = Math.sin(this._swayPhase) * this._swayAmplitude;
+
+        this.rotation.x = sway * 0.35;
+        this.rotation.z = sway * 0.65;
     }
 
 }

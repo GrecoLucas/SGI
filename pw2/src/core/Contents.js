@@ -27,6 +27,10 @@ class Contents {
         this.jellyTentacleSpinEnabled = true;
         this.jellyTentacleSpinSpeed = 0.12; 
 
+        // Plant animations
+        this.plantSwayEnabled = true;
+        this.plantSwaySpeed = 0.1;
+
         // Random effect
         this.randomEffectValue = 0;
         
@@ -115,15 +119,19 @@ class Contents {
         if (this.bubbleMachineEnabled) {
             this.aquarium?.bubbleMachine?.update?.();
         }
-
-        
         // Only update Jellyfish instances 
         this.aquarium?.lifeGroup?.traverse((obj) => {
             if (obj instanceof Jellyfish) {
                 obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
             }
         });
-        
+
+        const terrain = this.aquarium?.terrain;
+        if (terrain) {
+            if (this.plantSwayEnabled && terrain.plantsGroup) {
+                terrain.plantsGroup.children.forEach((child) => { if (typeof child['update'] === 'function') child['update'](delta, this.plantSwaySpeed); });
+            }
+        }
     }
     
     /**

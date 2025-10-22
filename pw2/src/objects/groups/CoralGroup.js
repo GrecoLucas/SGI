@@ -160,8 +160,8 @@ class Corals extends THREE.Object3D {
         // build LOD and add levels (tune distances if needed)
         const lod = new THREE.LOD();
         lod.addLevel(high, 0);      // full detail
-        lod.addLevel(medium, 30);   // medium distance (closer - shows intermediate)
-        lod.addLevel(low, 45);      // far away
+        lod.addLevel(medium, 60);   // medium distance (closer - shows intermediate)
+        lod.addLevel(low, 120);      // far away
 
         return lod;
     }

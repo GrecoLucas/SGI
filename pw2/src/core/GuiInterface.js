@@ -78,6 +78,13 @@ class GuiInterface {
         });
         jellyfish.close();
 
+        const plant = aquariumFolder.addFolder('Plants');
+        plant.add(this.contents, 'plantSwayEnabled', true).name('plant sway enabled').onChange(() => {
+        });
+        plant.add(this.contents, 'plantSwaySpeed', 0, 1.0, 0.01).name('plant sway speed').onChange(() => {
+        });
+        plant.close();
+
         // Visibility and uniform scale are stored on Contents
         aquariumFolder.add(this.contents, 'aquariumEnabled', true).name('enabled').onChange((v) => {
             // Contents.update() will apply visibility on next frame, but we can apply immediately
