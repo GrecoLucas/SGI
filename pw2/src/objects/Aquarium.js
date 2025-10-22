@@ -42,7 +42,7 @@ class Aquarium {
             metalness: 0.4
         });
 
-      this.buildWalls();
+        this.buildWalls();
         this.buildBottom();
         this.buildSand();
         this.buildBubbleMachine();

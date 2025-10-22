@@ -1,6 +1,7 @@
 import { App } from './App.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
+import { Jellyfish } from '../objects/life/Jellyfish.js';
 
 /**
  * This class contains the contents of the scene
@@ -22,6 +23,10 @@ class Contents {
         this.axisEnabled = true;
         this.axis = null;
         
+        // Jellyfish animations
+        this.jellyTentacleSpinEnabled = true;
+        this.jellyTentacleSpinSpeed = 0.12; 
+
         // Random effect
         this.randomEffectValue = 0;
         
@@ -93,7 +98,7 @@ class Contents {
     /**
      * Updates the scene based on aquarium enabled state
      */
-    update() {
+    update(delta = 0.6) {
         // Sync lights with options (allow GUI to update values live)
         if (this.ambientLight) {
             this.ambientLight.intensity = this.lightOptions.ambientIntensity;
@@ -106,10 +111,19 @@ class Contents {
             this.dirLight.visible = !!this.lightOptions.directionalEnabled;
             this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
-        // Update bubble machine
-        if (this.aquarium && this.aquarium.bubbleMachine && this.bubbleMachineEnabled) {
-            this.aquarium.bubbleMachine.update();
-        }     
+        // Update bubble machine (only when enabled and present)
+        if (this.bubbleMachineEnabled) {
+            this.aquarium?.bubbleMachine?.update?.();
+        }
+
+        
+        // Only update Jellyfish instances 
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Jellyfish) {
+                obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
+            }
+        });
+        
     }
     
     /**

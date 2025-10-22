@@ -170,6 +170,67 @@ class Jellyfish extends THREE.Object3D {
         }
         return pts;
     }
+
+
+    // generic group updater: children wobble, rotation and radial offset
+    updateTentacleGroup(group, opts = {}) {
+        if (!group) return;
+        const children = group.children;
+        const count = Math.max(1, children.length);
+        const step = (Math.PI * 2) / count;
+        const amp = opts.amp;
+        const freq = opts.freq;
+        const phaseOffset = opts.phaseOffset || 0.0;
+        const rotXmul = opts.rotXmul || 0.12;
+        const rotZphase = opts.rotZphase || 0.5;
+        const offsetScale = opts.offsetScale === undefined ? 1.0 : opts.offsetScale;
+
+        for (let i = 0; i < count; i++) {
+            const m = children[i];
+            const angle = i * step;
+            const phase = this._time * freq + i * phaseOffset;
+            const w = Math.sin(phase);
+
+            const radialDirX = Math.cos(angle);
+            const radialDirZ = Math.sin(angle);
+            const offset = -w * amp * offsetScale;
+            m.position.x = radialDirX * offset;
+            m.position.z = radialDirZ * offset;
+
+            m.rotation.x = w * rotXmul;
+            m.rotation.z = Math.cos(this._time * freq + angle * rotZphase) * 0.06;
+        }
+    }
+
+    // tentacle animation update;
+    update(delta = 0.016, options = {}) {
+        const enabled = options.spinEnabled !== undefined ? options.spinEnabled : true;
+        if (!enabled) return;
+
+        // compact defaults
+        const speed = options.spinSpeed !== undefined ? options.spinSpeed : 0.06;
+        this._time = (this._time || 0) + delta;
+
+        // outer tentacles
+        this.updateTentacleGroup(this.tentacles, {
+            amp: options.outerWobbleAmp !== undefined ? options.outerWobbleAmp : this.outerTentacleLength * 0.06,
+            freq: options.outerWobbleFreq !== undefined ? options.outerWobbleFreq : speed * 0.4,
+            phaseOffset: 0.1,
+            rotXmul: 0.12,
+            rotZphase: 0.5,
+            offsetScale: 1.0
+        });
+
+        // inner tentacles (weaker motion)
+        this.updateTentacleGroup(this.innerTentacles, {
+            amp: options.innerWobbleAmp !== undefined ? options.innerWobbleAmp : this.innerTentacleLength * 0.01,
+            freq: options.innerWobbleFreq !== undefined ? options.innerWobbleFreq : speed * 0.2,
+            phaseOffset: 0.12,
+            rotXmul: 0.2,
+            rotZphase: 0.7,
+            offsetScale: 0.5
+        });
+    }
 }
 
 export { Jellyfish };

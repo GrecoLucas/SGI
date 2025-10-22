@@ -1,5 +1,6 @@
 import { App } from "./App.js";
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
+import { Jellyfish } from "../objects/life/Jellyfish.js";
 
 /**
     This class customizes the gui interface for the app
@@ -69,6 +70,14 @@ class GuiInterface {
 
     aquariumFolder() {
         const aquariumFolder = this.datgui.addFolder('Aquarium');
+
+        const jellyfish = aquariumFolder.addFolder('Jellyfish');
+        jellyfish.add(this.contents, 'jellyTentacleSpinEnabled', true).name('jelly spin enabled').onChange(() => {
+        });
+        jellyfish.add(this.contents, 'jellyTentacleSpinSpeed', 0, 0.5, 0.01).name('jelly spin speed (rad/s)').onChange(() => {
+        });
+        jellyfish.close();
+
         // Visibility and uniform scale are stored on Contents
         aquariumFolder.add(this.contents, 'aquariumEnabled', true).name('enabled').onChange((v) => {
             // Contents.update() will apply visibility on next frame, but we can apply immediately
