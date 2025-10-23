@@ -92,7 +92,32 @@ export default class ComplexFish extends THREE.Object3D {
         this.castShadow = true;
         this.receiveShadow = true;
 
+        // keep a temp vector
+        this._tmpVec = new THREE.Vector3();
+
     }
+
+    applyBoidForces(accel, dt, info = {}) {
+        // info.params may contain maxSpeed
+        const params = info.params || {};
+        const maxSpeed = params.maxSpeed || 1.0;
+
+        const v = this.userData.velocity;
+        // integrate acceleration (steering) -> velocity
+        v.addScaledVector(accel, dt);
+        // clamp speed
+        if (v.lengthSq() > maxSpeed * maxSpeed) v.setLength(maxSpeed);
+        // integrate position
+        this.position.addScaledVector(v, dt);
+
+        // orient fish to velocity smoothly
+        if (v.lengthSq() > 1e-6) {
+            // compute a forward target position and lookAt it
+            const target = this._tmpVec.copy(this.position).add(v);
+            this.lookAt(target);
+        }
+    }
+    
     update(time) {
         // Get the geometry's position attribute
         const positions = this.mesh.geometry.attributes.position;

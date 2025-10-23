@@ -14,7 +14,7 @@ class Aquarium {
         this.thickness = thickness;
         this.numCorals = 24;
         this.numBubbles = 10;
-        this.numlifes = 5;
+        this.numLifes = 8;
         this.terrain = null;
         this.visible = true;    
 
@@ -119,7 +119,7 @@ class Aquarium {
         this.terrain.group.position.y = this.thickness;
         this.group.add(this.terrain.group);
 
-        this.lifeGroup = new LifeGroup(this.numlifes, innerWidth, innerDepth, waterHeight, 0.05);
+        this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05);
         this.lifeGroup.position.y = this.thickness;
         this.group.add(this.lifeGroup);
     }
