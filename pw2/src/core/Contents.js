@@ -112,29 +112,50 @@ class Contents {
         // fish.position.set(0, 0, 0);
         // this.app.scene.add(fish);
 
+        let all_the_fishes = []; // global array to hold all fishes
+
         // Add a complex fish at 0,0
         this.complexFish = new ComplexFish(0.5);
         this.complexFish.position.set(0, 2, 0);
         this.app.scene.add(this.complexFish);
+        all_the_fishes.push(this.complexFish);
 
 
     }
 
     updateFishGeometry() {
-        if (this.complexFish) {
-            // Call a new method on the fish itself, passing all the GUI parameters
-            console.log("Updating fish geometry from Contents");
-            console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
-            this.complexFish.updateGeometry(
-                this.headLength,
-                this.headHeight,
-                this.headWidth,
-                this.bodyLength,
-                this.finHeight,
-                this.finLength,
-                this.dorsalFinHeight
-            );
-        }
+        // if (this.complexFish) {
+        //     // Call a new method on the fish itself, passing all the GUI parameters
+        //     console.log("Updating fish geometry from Contents");
+        //     console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
+        //     this.complexFish.updateGeometry(
+        //         this.headLength,
+        //         this.headHeight,
+        //         this.headWidth,
+        //         this.bodyLength,
+        //         this.finHeight,
+        //         this.finLength,
+        //         this.dorsalFinHeight
+        //     );
+        // }
+
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Jellyfish) {
+
+            }
+            if (obj instanceof ComplexFish) {
+                obj.updateGeometry(
+                    this.headLength,
+                    this.headHeight,
+                    this.headWidth,
+                    this.bodyLength,
+                    this.finHeight,
+                    this.finLength,
+                    this.dorsalFinHeight
+                );
+            }
+        });
+
     }
 
 
