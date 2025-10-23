@@ -1,8 +1,7 @@
-import { App } from './App.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
-import { Fish } from '../objects/Fish.js';
 import { ComplexFish } from '../objects/ComplexFish.js';
+import { App } from './App.js';
 
 /**
  * This class contains the contents of the scene
@@ -87,9 +86,9 @@ class Contents {
         // this.app.scene.add(fish);
 
         // Add a complex fish inside the aquarium
-        const complexFish = new ComplexFish(0.5);
-        complexFish.position.set(0, 2, 0);
-        this.app.scene.add(complexFish);
+        this.complexFish = new ComplexFish(0.5);
+        this.complexFish.position.set(0, 2, 0);
+        this.app.scene.add(this.complexFish);
 
 
     }
@@ -98,7 +97,7 @@ class Contents {
     /**
      * Updates the scene based on aquarium enabled state
      */
-    update() {
+    update(elapsedTime) {
         if (this.aquarium) {
             this.aquarium.visible = this.aquariumEnabled;
         }
@@ -114,6 +113,7 @@ class Contents {
             this.dirLight.visible = !!this.lightOptions.directionalEnabled;
             this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
+        this.complexFish.update(elapsedTime);
     }
 
 }

@@ -1,7 +1,5 @@
 import * as THREE from 'three';
-import { Corals } from './CoralGroup.js';
 // import { degToRad } from '../src/utils/utils.js';
-import { degreesToRadians } from '../utils/utils.js';
 
 // Loading module from “http://127.0.0.1:5500/pw2/src/src/utils/utils.js” was blocked because of a disallowed MIME type (“text/html”).
 // import { degToRad } from 'three';
@@ -32,14 +30,12 @@ export default class ComplexFish extends THREE.Object3D {
         const geometry = new THREE.BufferGeometry();
 
         const headLength = 1;
-        const headHeight = 1;
-        const headWidth = 2;
+        const headHeight = 1.3;
+        const headWidth = 1.6;
 
         const bodyLength = 4;
-        // const bodyHeight = 2;
-        // const bodyWidth = 1;
 
-        const finHeight = 1.5;
+        const finHeight = 1;
         const findLength = 1;
 
         const vertices = new Float32Array([
@@ -53,6 +49,8 @@ export default class ComplexFish extends THREE.Object3D {
             -headLength - bodyLength - findLength / 2, 0, 0, // v7 
             -headLength - bodyLength - findLength, -finHeight, 0, // v8 
         ]);
+
+        this.originalVertices = new Float32Array(vertices);
 
         const indices = [
             0, 1, 2,
@@ -77,10 +75,12 @@ export default class ComplexFish extends THREE.Object3D {
             side: THREE.DoubleSide,
             metalness: 0.1, // How metallic the surface is
             roughness: 0.5, // How rough the surface is
+            flatShading: true // <-- Add this line
         });
 
-        const mesh = new THREE.Mesh(geometry, material);
-        this.add(mesh);
+
+        this.mesh = new THREE.Mesh(geometry, material);
+        this.add(this.mesh);
 
         // Build the components
         // this.buildHead();
@@ -93,100 +93,41 @@ export default class ComplexFish extends THREE.Object3D {
         this.receiveShadow = true;
 
     }
+    update(time) {
+        // Get the geometry's position attribute
+        const positions = this.mesh.geometry.attributes.position;
 
-    buildHead() {
-        const headGeometry = new THREE.SphereGeometry(1, 32, 32);
-        const headMaterial = new THREE.MeshStandardMaterial({ color: 0xffa500, roughness: 0.7 });
-        const head = new THREE.Mesh(headGeometry, headMaterial);
-        head.position.set(0, 1.5, 0);
-        head.castShadow = true;
-        head.receiveShadow = true;
-        this.add(head);
+        // Define our animation parameters
+        const amplitude = 0.2;  // How far it moves side-to-side
+        const speed = 3;        // How fast it wobbles
+        const frequency = 1;    // How many "bends" in the body (lower = wider bends)
+
+        // Loop through every vertex in the geometry
+        for (let i = 0; i < positions.count; i++) {
+
+            // Get the original (x, z) coordinates for this vertex
+            const originalX = this.originalVertices[i * 3];
+            const originalZ = this.originalVertices[i * 3 + 2];
+
+            // Calculate the wobble using a sine wave.
+            // The wobble depends on:
+            // 1. time: To make it move
+            // 2. originalX: So the wobble travels down the fish's body
+            const wobble = Math.sin(originalX * frequency + time * speed) * amplitude;
+
+            // Apply the wobble to the vertex's Z-axis (side-to-side)
+            positions.setZ(i, originalZ + wobble);
+        }
+
+        // --- VERY IMPORTANT ---
+        // Tell three.js that the vertex positions need to be updated
+        positions.needsUpdate = true;
+
+        // We also need to re-calculate the normals if we're not using flat shading
+        // Since we ARE using flat shading, this is less critical,
+        // but it's good practice if you ever turn flat shading off.
+        this.mesh.geometry.computeVertexNormals();
     }
-
-    buildBody() {
-        const radiusTop = 0.60;
-        const radiusBottom = 1;
-        const height = 3;
-        const segments = 32;
-
-        const bodyGeometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments);
-        const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xffa500, roughness: 0.7 });
-
-        const frontBodyGeometry = new THREE.CylinderGeometry(radiusTop + 0.25, radiusBottom, height, segments);
-        const frontBody = new THREE.Mesh(frontBodyGeometry, bodyMaterial);
-        frontBody.position.set(0, 1, 0);
-        frontBody.rotation.z = degreesToRadians(90)
-        frontBody.castShadow = true;
-        frontBody.receiveShadow = true;
-        this.add(frontBody);
-
-
-        const rearBody = new THREE.Mesh(bodyGeometry, bodyMaterial);
-        rearBody.position.set(height, 1, 0);
-        rearBody.rotation.z = degreesToRadians(90)
-        rearBody.rotation.y = degreesToRadians(180)
-        rearBody.castShadow = true;
-        rearBody.receiveShadow = true;
-        this.add(rearBody);
-
-        // Tail
-        const tailRadiusTop = 0.10;
-        const tailRadiusBottom = radiusTop;
-        const tailHeight = 2;
-        const tailSegments = 32;
-
-        const tailGeometry = new THREE.CylinderGeometry(tailRadiusTop, tailRadiusBottom, tailHeight, tailSegments);
-        const tailBody = new THREE.Mesh(tailGeometry, bodyMaterial);
-        tailBody.position.set(height * 2 - 0.5, 1, 0);
-        tailBody.rotation.z = degreesToRadians(90)
-        tailBody.rotation.y = degreesToRadians(180)
-        tailBody.castShadow = true;
-        tailBody.receiveShadow = true;
-        this.add(tailBody);
-
-        // front
-        const frontGeometry = new THREE.CylinderGeometry(radiusTop + 0.25, 0.3, 1.3, segments);
-        const front = new THREE.Mesh(frontGeometry, bodyMaterial);
-        front.position.set(-2.15, 1, 0);
-        front.rotation.z = degreesToRadians(90);
-        front.rotation.y = degreesToRadians(180)
-        front.castShadow = true;
-        front.receiveShadow = true;
-        this.add(front);
-
-    }
-
-    buildFins() {
-        const finGeometry = new THREE.BoxGeometry(0.1, 1.5, 2);
-        const finMaterial = new THREE.MeshStandardMaterial({ color: 0xff4500, roughness: 0.7 });
-
-        const leftFin = new THREE.Mesh(finGeometry, finMaterial);
-        leftFin.position.set(0.75, 0, -1);
-        leftFin.rotation.z = degreesToRadians(45);
-        leftFin.rotation.y = degreesToRadians(90);
-        leftFin.castShadow = true;
-        leftFin.receiveShadow = true;
-        this.add(leftFin);
-
-        const rightFin = new THREE.Mesh(finGeometry, finMaterial);
-        rightFin.position.set(0.75, 0, 1);
-        rightFin.rotation.z = degreesToRadians(-45);
-        rightFin.rotation.y = degreesToRadians(90);
-        rightFin.castShadow = true;
-        rightFin.receiveShadow = true;
-        this.add(rightFin);
-
-        const topFin = new THREE.Mesh(finGeometry, finMaterial);
-        topFin.position.set(1, 2, 0);
-        // topFin.rotation.x = degreesToRadians(90);
-        topFin.rotation.y = degreesToRadians(90);
-        topFin.castShadow = true;
-        topFin.receiveShadow = true;
-        this.add(topFin);
-
-    }
-
 }
 
 export { ComplexFish };
