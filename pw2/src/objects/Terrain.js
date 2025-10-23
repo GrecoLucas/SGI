@@ -25,7 +25,7 @@ class Terrain {
         this.heightGrid = null;
         this.hmW = 0;
         this.hmH = 0;
-        this.heightScale = 5; // controla a intensidade do relevo
+        this.heightScale = 10; // controla a intensidade do relevo
         this.MinHeight = 0.1;
         this.path = './src/assets/Heightmap4.png';
 

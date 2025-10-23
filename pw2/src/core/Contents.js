@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
-import { ComplexFish } from '../objects/ComplexFish.js';
+import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { App } from './App.js';
 
 /**
@@ -103,9 +103,9 @@ class Contents {
         // this.app.scene.add(fish);
 
         // Add a complex fish inside the aquarium
-        this.complexFish = new ComplexFish(0.5);
-        this.complexFish.position.set(0, 2, 0);
-        this.app.scene.add(this.complexFish);
+        //this.complexFish = new ComplexFish(0.5);
+        //this.complexFish.position.set(0, 2, 0);
+        //this.app.scene.add(this.complexFish);
 
 
     }
@@ -142,13 +142,16 @@ class Contents {
             if (obj instanceof Jellyfish) {
                 obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
             }
+            if (obj instanceof ComplexFish) {
+                obj.update(elapsedTime);
+            }
         });
 
+
         // Update complex fish animation using accumulated time so its internal
-        // sine-based deformation receives a continuously increasing time value
-        if (this.complexFish && typeof this.complexFish.update === 'function') {
-            this.complexFish.update(elapsedTime);
-        }
+        // if (this.complexFish && typeof this.complexFish.update === 'function') {
+        //     this.complexFish.update(elapsedTime);
+        // }
 
         const terrain = this.aquarium?.terrain;
         if (terrain) {

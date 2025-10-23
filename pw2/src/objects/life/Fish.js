@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { Corals } from './groups/CoralGroup.js';
 // import { degToRad } from '../src/utils/utils.js';
-import { degreesToRadians } from '../utils/utils.js';
+import { degreesToRadians } from '../../utils/utils.js';
 
 // Loading module from “http://127.0.0.1:5500/pw2/src/src/utils/utils.js” was blocked because of a disallowed MIME type (“text/html”).
 // import { degToRad } from 'three';
@@ -29,7 +28,6 @@ export default class Fish extends THREE.Object3D {
         //     map: leatherTexture,
         //     roughness: 0.8
         // });
-
 
 
         // Build the components

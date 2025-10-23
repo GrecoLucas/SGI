@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {Jellyfish} from '../life/Jellyfish.js';
+import {ComplexFish} from '../life/ComplexFish.js';
 
 class LifeGroup extends THREE.Object3D {
 
@@ -13,7 +14,7 @@ class LifeGroup extends THREE.Object3D {
     constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
         super();
 
-        this.types = [Jellyfish];
+        this.types = [Jellyfish, ComplexFish];
 
         // store placed instances with their positions and horizontal radius for spacing
         this.placed = [];
