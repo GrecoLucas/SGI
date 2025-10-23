@@ -158,6 +158,13 @@ class App {
         }
     }
 
+    updateFishGeometry() {
+        if (this.contents) {
+            // Call a new method on your Contents class
+            this.contents.updateFishGeometry();
+        }
+    }
+
     /**
      * the window resize handler
      */
@@ -221,7 +228,7 @@ class App {
         this.renderer.render(this.scene, this.activeCamera);
 
         this.scene.traverse(obj => {
-          if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
+            if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
         });
 
         // subsequent async calls to the render loop

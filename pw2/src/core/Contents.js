@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
-import { Jellyfish } from '../objects/life/Jellyfish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
+import { Jellyfish } from '../objects/life/Jellyfish.js';
 import { App } from './App.js';
 
 /**
@@ -23,10 +23,10 @@ class Contents {
         // Axis
         this.axisEnabled = true;
         this.axis = null;
-        
+
         // Jellyfish animations
         this.jellyTentacleSpinEnabled = true;
-        this.jellyTentacleSpinSpeed = 0.12; 
+        this.jellyTentacleSpinSpeed = 0.12;
 
         // Plant animations
         this.plantSwayEnabled = true;
@@ -34,7 +34,7 @@ class Contents {
 
         // Random effect
         this.randomEffectValue = 0;
-        
+
         // Wireframe mode
         this.wireframeMode = false;
 
@@ -89,7 +89,7 @@ class Contents {
         });
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         plane.rotation.x = -Math.PI / 2;
-        plane.position.y = -0.01; 
+        plane.position.y = -0.01;
         this.app.scene.add(plane);
 
         // Create aquarium and expose it so other systems can query bounds
@@ -102,12 +102,27 @@ class Contents {
         // fish.position.set(0, 0, 0);
         // this.app.scene.add(fish);
 
-        // Add a complex fish inside the aquarium
-        //this.complexFish = new ComplexFish(0.5);
-        //this.complexFish.position.set(0, 2, 0);
-        //this.app.scene.add(this.complexFish);
+        // Add a complex fish at 0,0
+        this.complexFish = new ComplexFish(0.5);
+        this.complexFish.position.set(0, 2, 0);
+        this.app.scene.add(this.complexFish);
 
 
+    }
+
+    updateFishGeometry() {
+        if (this.complexFish) {
+            // Call a new method on the fish itself, passing all the GUI parameters
+            this.complexFish.updateGeometry(
+                this.headLength,
+                this.headHeight,
+                this.headWidth,
+                this.bodyLength,
+                this.finHeight,
+                this.finLength,
+                this.dorsalFinHeight
+            );
+        }
     }
 
 
@@ -156,15 +171,15 @@ class Contents {
         const terrain = this.aquarium?.terrain;
         if (terrain) {
             if (this.plantSwayEnabled && terrain.plantsGroup) {
-                terrain.plantsGroup.children.forEach((child) => { 
+                terrain.plantsGroup.children.forEach((child) => {
                     if (typeof child['update'] === 'function') {
-                        child['update'](delta, this.plantSwaySpeed); 
+                        child['update'](delta, this.plantSwaySpeed);
                     }
                 });
             }
         }
     }
-    
+
     /**
      * Sets wireframe mode for all materials in the scene
      * @param {boolean} enabled - Whether to enable wireframe mode
@@ -187,5 +202,5 @@ class Contents {
     }
 
 }
- 
+
 export { Contents };

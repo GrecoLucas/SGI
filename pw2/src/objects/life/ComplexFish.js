@@ -10,7 +10,7 @@ export default class ComplexFish extends THREE.Object3D {
     constructor(scale_factor = 1) {
         super();
 
-        const geometry = new THREE.BufferGeometry();
+        this.geometry = new THREE.BufferGeometry();
 
         this.headLength = 1;
         this.headHeight = 1.3;
@@ -51,9 +51,9 @@ export default class ComplexFish extends THREE.Object3D {
 
         this.createDorsalFin();
 
-        geometry.setIndex(indices);
-        geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-        geometry.computeVertexNormals();
+        this.geometry.setIndex(indices);
+        this.geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        this.geometry.computeVertexNormals();
 
         this.material = new THREE.MeshStandardMaterial({
             color: 0x0099ff,
@@ -64,7 +64,7 @@ export default class ComplexFish extends THREE.Object3D {
         });
 
 
-        this.mesh = new THREE.Mesh(geometry, this.material);
+        this.mesh = new THREE.Mesh(this.geometry, this.material);
         this.add(this.mesh);
 
         // Build the components
@@ -79,30 +79,53 @@ export default class ComplexFish extends THREE.Object3D {
 
     }
 
+    updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight) {
+
+        // 1. Update the instance properties
+        this.headLength = headLength;
+        this.headHeight = headHeight;
+        this.headWidth = headWidth;
+        this.bodyLength = bodyLength;
+        this.finHeight = finHeight;
+        this.finLength = finLength;
+        this.dorsalFinHeight = dorsalFinHeight; // Store this, even if not used yet
+
+        // 2. Recalculate the vertices array
+        // (This is the same logic from your original constructor)
+        const vertices = [
+            0, 0, 0, // v0
+            -this.headLength, this.headHeight / 2, 0, // v1
+            -this.headLength, 0, this.headWidth / 2, // v2
+            -this.headLength, 0, -this.headWidth / 2, // v3
+            -this.headLength, -this.headHeight / 2, 0, // v4
+            -this.bodyLength, 0, 0, // v5
+            -this.headLength - this.bodyLength - this.finLength, this.finHeight, 0, // v6
+            -this.headLength - this.bodyLength - this.finLength / 2, 0, 0, // v7 
+            -this.headLength - this.bodyLength - this.finLength, -this.finHeight, 0, // v8 
+        ];
+
+        // (Note: Your vertex list doesn't seem to use dorsalFinHeight yet, 
+        // but you can now easily add it to your calculations here!)
+
+        // 3. Get the geometry's position attribute
+        const positionAttribute = this.geometry.getAttribute('position');
+
+        // 4. Update the attribute's underlying array
+        positionAttribute.set(vertices);
+
+        // 5. !!! CRITICAL !!! Tell Three.js that the attribute has changed
+        positionAttribute.needsUpdate = true;
+
+        // 6. (Optional but good practice) Re-compute normals and bounds
+        this.geometry.computeVertexNormals();
+        this.geometry.computeBoundingSphere();
+    }
+
     createDorsalFin() {
         const finGeometry = new THREE.BufferGeometry();
 
 
         this.dorsalFinHeight = 0.7; // You can adjust this value for fin height
-
-        // Define vertices for a simple 3D wedge (prism)
-        // These coordinates are relative to the body's top ridge
-        // const finVertices = new Float32Array([
-        //     // Base of the fin
-        //     -1.5, 0.55, 0.1, // v0 (front-bottom-right)
-        //     -1.5, 0.55, -0.1, // v1 (front-bottom-left)
-        //     -3.0, 0.22, 0.05, // v2 (back-bottom-right)
-        //     -3.0, 0.22, -0.05, // v3 (back-bottom-left)
-
-        //     // Tip of the fin
-        //     -2.25, 1.2, 0.0,  // v4 (top-tip)
-        // ]);
-
-        // Use trignometric functions to find the y position of the fin base points along the body
-        // Point A: -this.headLength, this.headHeight / 2, 0, // v1
-        // Point B: -this.bodyLength, 0, 0, // v5
-        // const yLocationOfFirstFinTouchPoint = s
-        // console.log("yLocationOfFirstFinTouchPoint: ", yLocationOfFirstFinTouchPoint);
 
         // --- Setup from before ---
         // Define the two points of the line (fish's topline)

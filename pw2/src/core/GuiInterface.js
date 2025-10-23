@@ -1,6 +1,5 @@
-import { App } from "./App.js";
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
-import { Jellyfish } from "../objects/life/Jellyfish.js";
+import { App } from "./App.js";
 
 /**
     This class customizes the gui interface for the app
@@ -111,17 +110,17 @@ class GuiInterface {
 
     renderingFolder() {
         const renderingFolder = this.datgui.addFolder('Rendering');
-        
+
         // Wireframe/Fill mode toggle
         renderingFolder.add(this.contents, 'wireframeMode').name('wireframe mode').onChange((v) => {
             if (this.contents) {
                 this.contents.setWireframeMode(v);
             }
         });
-        
+
         renderingFolder.close();
     }
-    
+
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
@@ -151,7 +150,54 @@ class GuiInterface {
         cameraFolder.close()
     }
 
+    fishFolder() {
+        // 1. Set default values on 'this' context, as per your stub
+        this.headLength = 1.0;
+        this.headHeight = 1.3;
+        this.headWidth = 1.6;
+        this.bodyLength = 4.0;
+        this.finHeight = 1.0;
+        this.finLength = 1.0;
+        this.dorsalFinHeight = 0.7;
 
+        // 2. Define an update function to be called on any change
+        const regenerateFish = () => {
+            // We assume there's a function on the main app to handle this,
+            // similar to how cameraFolder calls this.app.setActiveCamera.
+            // This function can just read the values from 'this' (this.headLength, etc.)
+            if (this.app && typeof this.app.updateFishGeometry === 'function') {
+                this.app.updateFishGeometry();
+            } else {
+                // Log a warning if the update function doesn't exist, which is helpful for debugging
+                console.warn('Fish parameter changed. Implement this.app.updateFishGeometry() to see live updates.');
+                console.log('New params:', {
+                    headLength: this.headLength,
+                    headHeight: this.headHeight,
+                    headWidth: this.headWidth,
+                    bodyLength: this.bodyLength,
+                    finHeight: this.finHeight,
+                    finLength: this.finLength,
+                    dorsalFinHeight: this.dorsalFinHeight
+                });
+            }
+        };
+
+        // 3. Create the GUI folder
+        const fishFolder = this.datgui.addFolder('Fish');
+
+        // 4. Add sliders for each property, binding directly to 'this'
+        //    I've added logical min, max, and step values.
+        fishFolder.add(this, 'headLength', 0.1, 3.0, 0.05).name('head length').onChange(regenerateFish);
+        fishFolder.add(this, 'headHeight', 0.1, 3.0, 0.05).name('head height').onChange(regenerateFish);
+        fishFolder.add(this, 'headWidth', 0.1, 3.0, 0.05).name('head width').onChange(regenerateFish);
+        fishFolder.add(this, 'bodyLength', 1.0, 10.0, 0.1).name('body length').onChange(regenerateFish);
+        fishFolder.add(this, 'finHeight', 0.1, 3.0, 0.05).name('fin height').onChange(regenerateFish);
+        fishFolder.add(this, 'finLength', 0.1, 3.0, 0.05).name('fin length').onChange(regenerateFish);
+        fishFolder.add(this, 'dorsalFinHeight', 0.1, 3.0, 0.05).name('dorsal fin height').onChange(regenerateFish);
+
+        // 5. Close the folder by default, just like cameraFolder
+        fishFolder.close();
+    }
     /**
      * Initialize the gui interface
      */
@@ -161,6 +207,7 @@ class GuiInterface {
         this.aquariumFolder()
         this.lightFolder()
         this.renderingFolder()
+        this.fishFolder()
     }
 }
 export { GuiInterface };
