@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { Corals } from '../objects/CoralGroup.js';
+import { Terrain } from './Terrain.js';
+import { LifeGroup } from './groups/LifeGroup.js';
+import { BubbleMachine } from './BubbleMachine.js';
 
-export default class Aquarium {
+class Aquarium {
     constructor(width, height, depth, thickness) {
 
         this.group = new THREE.Group();
@@ -10,9 +12,11 @@ export default class Aquarium {
         this.height = height;
         this.depth = depth;
         this.thickness = thickness;
-        this.visible = undefined;
-        this.scale = undefined;
         this.numCorals = 24;
+        this.numBubbles = 10;
+        this.numlifes = 5;
+        this.terrain = null;
+        this.visible = true;    
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -42,23 +46,15 @@ export default class Aquarium {
 
         this.buildWalls();
         this.buildBottom();
-        this.buildCoral();
         this.buildSand();
+        this.buildBubbleMachine();
+
     }
 
     get object3D() {
         return this.group;
     }
 
-    // Create a wall with glass and frame
-    /**
-     * @param {number} width
-     * @param {number} height
-     * @param {number} depth
-     * @param {number} x
-     * @param {number} y
-     * @param {number} z
-     */
     buildWall(width, height, depth, x, y, z, rotY = 0) {
         const wallGroup = new THREE.Group();
 
@@ -117,24 +113,28 @@ export default class Aquarium {
         // thin sand layer sitting on top of the bottom, inside the frame
         const innerWidth = Math.max(0, this.width - 2 * this.thickness - 0.02);
         const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
-        const sandThickness = Math.min(0.08, this.thickness * 0.8); // very thin
-        const geometry = new THREE.BoxGeometry(innerWidth, sandThickness, innerDepth);
-        const sand = new THREE.Mesh(geometry, this.SandMaterial);
-        // bottom top is at y = this.thickness, place sand slightly above to avoid z-fighting
-        sand.position.set(0, this.thickness + sandThickness / 2 + 0.001, 0);
-        this.group.add(sand);
+        const waterHeight = Math.max(0, this.height - this.thickness - 0.2);
+
+        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals);
+        this.terrain.group.position.y = this.thickness;
+        this.group.add(this.terrain.group);
+
+        this.lifeGroup = new LifeGroup(this.numlifes, innerWidth, innerDepth, waterHeight, 0.05);
+        this.lifeGroup.position.y = this.thickness;
+        this.group.add(this.lifeGroup);
     }
 
-    buildCoral() {
-        // compute interior available area 
-        const innerWidth = Math.max(0, this.width - 2 * this.thickness);
-        const innerDepth = Math.max(0, this.depth - 2 * this.thickness);
-        // margin to avoid corals intersecting walls/frames
-        const margin = 1;
-        const corals = new Corals(this.numCorals, innerWidth, innerDepth, margin);
-        corals.position.y = this.thickness + 0.08; // slightly above bottom
-        this.group.add(corals);
+
+    buildBubbleMachine() {
+        // Position the bubble machine at corner inside the aquarium
+        const innerW = Math.max(0, this.width / 2 - this.thickness - 1.05);
+        const innerD = Math.max(0, this.depth / 2 - this.thickness - 1.05);
+        this.bubbleMachine = new BubbleMachine(this.numBubbles);
+        this.bubbleMachine.position.set(innerW, 0, -innerD);
+        this.group.add(this.bubbleMachine);
     }
+
+
 }
 
 export { Aquarium };

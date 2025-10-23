@@ -181,14 +181,15 @@ class App {
     * the main render function. Called in a requestAnimationFrame loop
     */
     render() {
-        const elapsedTime = this.clock.getElapsedTime();
-
         this.stats.begin()
         this.updateCameraIfRequired()
 
+        // Get elapsed time (total time)
+        const elapsedTime = this.clock.getElapsedTime();
+
         // Update contents
         if (this.contents) {
-            this.contents.update(elapsedTime);
+            this.contents.update(1, elapsedTime);
         }
 
         // required if controls.enableDamping or controls.autoRotate are set to true
@@ -218,6 +219,10 @@ class App {
         }
         // render the scene
         this.renderer.render(this.scene, this.activeCamera);
+
+        this.scene.traverse(obj => {
+          if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
+        });
 
         // subsequent async calls to the render loop
         requestAnimationFrame(this.render.bind(this));

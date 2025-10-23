@@ -1,6 +1,6 @@
 import { App } from "./App.js";
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
-import { Contents } from "./Contents.js";
+import { Jellyfish } from "../objects/life/Jellyfish.js";
 
 /**
     This class customizes the gui interface for the app
@@ -70,6 +70,21 @@ class GuiInterface {
 
     aquariumFolder() {
         const aquariumFolder = this.datgui.addFolder('Aquarium');
+
+        const jellyfish = aquariumFolder.addFolder('Jellyfish');
+        jellyfish.add(this.contents, 'jellyTentacleSpinEnabled', true).name('jelly spin enabled').onChange(() => {
+        });
+        jellyfish.add(this.contents, 'jellyTentacleSpinSpeed', 0, 0.5, 0.01).name('jelly spin speed (rad/s)').onChange(() => {
+        });
+        jellyfish.close();
+
+        const plant = aquariumFolder.addFolder('Plants');
+        plant.add(this.contents, 'plantSwayEnabled', true).name('plant sway enabled').onChange(() => {
+        });
+        plant.add(this.contents, 'plantSwaySpeed', 0, 1.0, 0.01).name('plant sway speed').onChange(() => {
+        });
+        plant.close();
+
         // Visibility and uniform scale are stored on Contents
         aquariumFolder.add(this.contents, 'aquariumEnabled', true).name('enabled').onChange((v) => {
             // Contents.update() will apply visibility on next frame, but we can apply immediately
@@ -84,10 +99,29 @@ class GuiInterface {
             }
         });
 
+        aquariumFolder.add(this.contents, 'bubbleMachineEnabled', true).name('bubbles enabled').onChange((v) => {
+            // Contents.update() will apply visibility on next frame, but we can apply immediately
+            if (this.contents && this.contents.aquarium && this.contents.aquarium.bubbleMachine) {
+                this.contents.aquarium.bubbleMachine.visible = !!v;
+            }
+        });
+
         aquariumFolder.close();
     }
 
-
+    renderingFolder() {
+        const renderingFolder = this.datgui.addFolder('Rendering');
+        
+        // Wireframe/Fill mode toggle
+        renderingFolder.add(this.contents, 'wireframeMode').name('wireframe mode').onChange((v) => {
+            if (this.contents) {
+                this.contents.setWireframeMode(v);
+            }
+        });
+        
+        renderingFolder.close();
+    }
+    
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
@@ -126,6 +160,7 @@ class GuiInterface {
         this.cameraFolder()
         this.aquariumFolder()
         this.lightFolder()
+        this.renderingFolder()
     }
 }
 export { GuiInterface };

@@ -9,7 +9,7 @@ class Coral2 extends THREE.Object3D {
         this.lineCount = 3 + Math.floor(rnd * 4); // 3..6
         this.spikesPerLine = 18 + Math.floor(rnd * 20); // 18..37
         this.baseRadius = 0.35 + rnd * 0.35;
-        this.spikeLength = 0.2 + rnd * 0.5;
+        this.spikeLength = 0.2 + rnd * 0.1;
         this.spikeRadius = 0.03 + rnd * 0.05;
         this.spikeAngle = -(Math.PI / 6);  // Spike angle (outward)
 
@@ -88,5 +88,19 @@ class Coral2 extends THREE.Object3D {
         }
     }
 }
+
+Coral2.prototype.getParameters = function() {
+    return {
+        lineCount: this.lineCount,
+        spikesPerLine: this.spikesPerLine,
+        baseRadius: this.baseRadius,
+        spikeLength: this.spikeLength,
+        spikeRadius: this.spikeRadius,
+        colors: {
+            base: this.baseMaterial ? this.baseMaterial.color.getHex() : 0x9bd7ff,
+            spike: this.spikeMaterial ? this.spikeMaterial.color.getHex() : 0x9bd7ff
+        }
+    };
+};
 
 export { Coral2 };

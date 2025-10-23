@@ -1,0 +1,20 @@
+title,description,labels
+Set up project framework (pw2),"Create the ""pw2"" folder in the git repository. Copy pw1 files as a base and adapt them for an empty scene.",Week 1
+Implement multiple camera perspectives,"Implement camera views: ""free-fly"", ""underwater view"", and ""fixed aquarium view"". Support switching between them using a 2D GUI.",Week 1
+Create Object3D subclasses for scene elements,"Implement classes inheriting from Object3D for: terrain segments, rocks, corals, fish, bubbles.",Week 1
+Create placeholder geometry for scene elements,"Use basic primitives as placeholders: spheres (bubbles), cubes/planes (rocks/terrain), cylinders (corals), small blocks (fish).",Week 1
+Build the scene graph structure,"Organize elements into a scene graph. Create nodes to group related objects (e.g., a node for multiple fish, a node for corals).",Week 1
+Position static elements in the scene,"Use transformations to place corals, plants, and rocks to create a basic seafloor layout.",Week 1
+Implement fill/wireframe mode toggle,"Add a control to the 2D GUI to switch the polygonal mode between ""fill"" and ""wireframe"".",Week 1
+Week 1 Milestone: Tag release 'basic-modelling',"Merge all completed Week 1 features. Ensure the scene is a stable, static 3D environment with camera controls. Create the git tag 'basic-modelling'.","Week 1,Milestone"
+Implement parameterized fish geometry (BufferGeometry),"Replace the placeholder fish block with a `BufferGeometry` (vertices + triangle connectivity). The constructor should be parameterized to vary proportions, fins, and color/texture. Add a dorsal fin and two belly fins as sub-objects.",Week 2
+Generate corals using Stochastic L-Systems,"Implement Stochastic L-Systems (L-Systems with probabilities) to create varied coral geometries.",Week 2
+Implement LOD for distant objects,"Create a simple LOD system. If fish or corals are beyond a certain threshold distance, render their basic block placeholders instead of the detailed geometry.",Week 2
+Refactor and improve scene graph hierarchy,"Review and update the scene graph. Ensure proper parent/child relationships for fish groups, coral clusters, etc., to support new models and LOD.",Week 2
+Week 2 Milestone: Tag release 'improved-modelling',"Merge all completed Week 2 features. The scene should be efficient, hierarchical, and use varied models. Create the git tag 'improved-modelling'.","Week 2,Milestone"
+Implement fish skinning (skeleton),"Animate the fish using a simple skeleton (2-3 bones). Define vertex weights for the fish mesh (skinning) to allow deformation.",Week 3
+Animate fish bone movement,"Animate the fish skeleton bones. The front and back joints should have a periodic left-right (sine-wave) movement to bend the fish's body.",Week 3
+Implement keyframe animation for object paths,"Create a keyframe animation system that moves and orients an object along a given path (sequence of positions) based on timing information.",Week 3
+Apply path animation to fish,"Use the new keyframe system to animate fish. Generate random or defined paths for individual fish or small groups.",Week 3
+Animate corals/seaweed with sine-wave deformation,"Implement a sine-wave deformation shader or vertex manipulation to simulate underwater swaying for static objects like seaweed and corals.",Week 3
+Week 3 Milestone: Tag release 'animation',"Merge all completed Week 3 features. The scene should be fully animated. Create the git tag 'animation'.","Week 3,Milestone"

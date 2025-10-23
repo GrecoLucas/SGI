@@ -207,4 +207,19 @@ class Coral1 extends THREE.Object3D {
     }
 }
 
+// new: expose creation parameters so callers can build matching LOD proxies
+Coral1.prototype.getParameters = function() {
+    return {
+        baseRadius: this.baseRadius,
+        height: this.height,
+        branchCount: this.branchCount,
+        degreeSpan: this.degreeSpan,
+        colors: {
+            base: this.baseMaterial ? this.baseMaterial.color.getHex() : 0x9bd7ff,
+            outer: this.outerTubeMaterial ? this.outerTubeMaterial.color.getHex() : 0x9bd7ff,
+            inner: this.innerTubeMaterial ? this.innerTubeMaterial.color.getHex() : 0x9bd7ff
+        }
+    };
+};
+
 export { Coral1 };

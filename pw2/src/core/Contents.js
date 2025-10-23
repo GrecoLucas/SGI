@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
-import { ComplexFish } from '../objects/ComplexFish.js';
+import { Jellyfish } from '../objects/life/Jellyfish.js';
+import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { App } from './App.js';
 
 /**
@@ -22,9 +23,20 @@ class Contents {
         // Axis
         this.axisEnabled = true;
         this.axis = null;
+        
+        // Jellyfish animations
+        this.jellyTentacleSpinEnabled = true;
+        this.jellyTentacleSpinSpeed = 0.12; 
+
+        // Plant animations
+        this.plantSwayEnabled = true;
+        this.plantSwaySpeed = 0.1;
 
         // Random effect
         this.randomEffectValue = 0;
+        
+        // Wireframe mode
+        this.wireframeMode = false;
 
         // Light options 
         this.lightOptions = {
@@ -42,6 +54,10 @@ class Contents {
         // Light objects
         this.ambientLight = null;
         this.dirLight = null;
+
+        // Bubble machine enabled
+        this.bubbleMachineEnabled = false;
+
     }
 
     /**
@@ -73,10 +89,11 @@ class Contents {
         });
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         plane.rotation.x = -Math.PI / 2;
+        plane.position.y = -0.01; 
         this.app.scene.add(plane);
 
         // Create aquarium and expose it so other systems can query bounds
-        this.aquarium = new Aquarium(40, 20, 40, 0.05);
+        this.aquarium = new Aquarium(50, 30, 50, 0.05);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 
@@ -86,9 +103,9 @@ class Contents {
         // this.app.scene.add(fish);
 
         // Add a complex fish inside the aquarium
-        this.complexFish = new ComplexFish(0.5);
-        this.complexFish.position.set(0, 2, 0);
-        this.app.scene.add(this.complexFish);
+        //this.complexFish = new ComplexFish(0.5);
+        //this.complexFish.position.set(0, 2, 0);
+        //this.app.scene.add(this.complexFish);
 
 
     }
@@ -97,7 +114,10 @@ class Contents {
     /**
      * Updates the scene based on aquarium enabled state
      */
-    update(elapsedTime) {
+    update(delta, elapsedTime = 0) {
+        delta = 0.5;
+
+        // advance global elapsed time 
         if (this.aquarium) {
             this.aquarium.visible = this.aquariumEnabled;
         }
@@ -113,9 +133,59 @@ class Contents {
             this.dirLight.visible = !!this.lightOptions.directionalEnabled;
             this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
         }
-        this.complexFish.update(elapsedTime);
+        // Update bubble machine (only when enabled and present)
+        if (this.bubbleMachineEnabled) {
+            this.aquarium?.bubbleMachine?.update?.();
+        }
+        // Only update Jellyfish instances 
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Jellyfish) {
+                obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
+            }
+            if (obj instanceof ComplexFish) {
+                obj.update(elapsedTime);
+            }
+        });
+
+
+        // Update complex fish animation using accumulated time so its internal
+        // if (this.complexFish && typeof this.complexFish.update === 'function') {
+        //     this.complexFish.update(elapsedTime);
+        // }
+
+        const terrain = this.aquarium?.terrain;
+        if (terrain) {
+            if (this.plantSwayEnabled && terrain.plantsGroup) {
+                terrain.plantsGroup.children.forEach((child) => { 
+                    if (typeof child['update'] === 'function') {
+                        child['update'](delta, this.plantSwaySpeed); 
+                    }
+                });
+            }
+        }
+    }
+    
+    /**
+     * Sets wireframe mode for all materials in the scene
+     * @param {boolean} enabled - Whether to enable wireframe mode
+     */
+    setWireframeMode(enabled) {
+        this.wireframeMode = enabled;
+        this.app.scene.traverse((object) => {
+            if (object instanceof THREE.Mesh) {
+                if (Array.isArray(object.material)) {
+                    object.material.forEach(mat => {
+                        if (mat.isMaterial) {
+                            mat.wireframe = enabled;
+                        }
+                    });
+                } else if (object.material && object.material.isMaterial) {
+                    object.material.wireframe = enabled;
+                }
+            }
+        });
     }
 
 }
-
+ 
 export { Contents };
