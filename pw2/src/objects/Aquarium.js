@@ -16,6 +16,7 @@ class Aquarium {
         this.numBubbles = 10;
         this.numlifes = 5;
         this.terrain = null;
+        this.visible = true;    
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({

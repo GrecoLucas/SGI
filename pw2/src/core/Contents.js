@@ -32,7 +32,6 @@ class Contents {
         this.plantSwayEnabled = true;
         this.plantSwaySpeed = 0.1;
 
-
         // Random effect
         this.randomEffectValue = 0;
         
@@ -115,8 +114,10 @@ class Contents {
     /**
      * Updates the scene based on aquarium enabled state
      */
-    update(delta = 0.6) {
-    update(elapsedTime) {
+    update(delta, elapsedTime = 0) {
+        delta = 0.5;
+
+        // advance global elapsed time 
         if (this.aquarium) {
             this.aquarium.visible = this.aquariumEnabled;
         }
@@ -143,10 +144,20 @@ class Contents {
             }
         });
 
+        // Update complex fish animation using accumulated time so its internal
+        // sine-based deformation receives a continuously increasing time value
+        if (this.complexFish && typeof this.complexFish.update === 'function') {
+            this.complexFish.update(elapsedTime);
+        }
+
         const terrain = this.aquarium?.terrain;
         if (terrain) {
             if (this.plantSwayEnabled && terrain.plantsGroup) {
-                terrain.plantsGroup.children.forEach((child) => { if (typeof child['update'] === 'function') child['update'](delta, this.plantSwaySpeed); });
+                terrain.plantsGroup.children.forEach((child) => { 
+                    if (typeof child['update'] === 'function') {
+                        child['update'](delta, this.plantSwaySpeed); 
+                    }
+                });
             }
         }
     }
@@ -170,7 +181,6 @@ class Contents {
                 }
             }
         });
-        this.complexFish.update(elapsedTime);
     }
 
 }

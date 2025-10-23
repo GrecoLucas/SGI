@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Corals } from './CoralGroup.js';
+import { Corals } from './groups/CoralGroup.js';
 // import { degToRad } from '../src/utils/utils.js';
 import { degreesToRadians } from '../utils/utils.js';
 
