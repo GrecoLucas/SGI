@@ -1,41 +1,47 @@
 import * as THREE from 'three';
 
-// Loading module from “http://127.0.0.1:5500/pw2/src/src/utils/utils.js” was blocked because of a disallowed MIME type (“text/html”).
-// import { degToRad } from 'three';
-// import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/'
-// Uncaught TypeError: The specifier “three/src/math/MathUtils.js” was a bare specifier, but was not remapped to anything. Relative module specifiers must start with “./”, “../” or “/”.
+// Note on your import errors: 
+// The "MIME type" and "bare specifier" errors are related to your
+// local server setup, not this class's logic. You need to either:
+// 1. Use a bundler (like Vite or Webpack) which handles "bare specifiers" (e.g., 'three').
+// 2. Or, if not using a bundler, use an "import map" in your HTML to tell
+//    the browser what 'three' means.
+//    Example in your HTML <head>:
+//    <script type="importmap">
+//    {
+//      "imports": {
+//        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+//      }
+//    }
+//    </script>
+//    Then your `import * as THREE from 'three';` will work.
 
 export default class ComplexFish extends THREE.Object3D {
 
     constructor(scale_factor = 1) {
         super();
 
-        this.geometry = new THREE.BufferGeometry();
-
-        this.headLength = 1;
+        // --- 1. Set default geometry properties ---
+        this.headLength = 1.0;
         this.headHeight = 1.3;
         this.headWidth = 1.6;
+        this.bodyLength = 4.0;
+        this.finHeight = 1.0;
+        this.finLength = 1.0;
+        this.dorsalFinHeight = 0.7;
 
-        this.bodyLength = 4;
+        // --- 2. Setup single, unified geometry ---
+        // We will merge the body (9 vertices) and fin (5 vertices)
+        const numVertices = 9 + 5; // 14 vertices total
+        this.geometry = new THREE.BufferGeometry();
 
-        this.finHeight = 1;
-        this.finLength = 1;
+        // Buffers to hold vertex data
+        this.vertices = new Float32Array(numVertices * 3);
+        this.originalVertices = new Float32Array(numVertices * 3);
 
-        const vertices = new Float32Array([
-            0, 0, 0, // v0
-            -this.headLength, this.headHeight / 2, 0, // v1
-            -this.headLength, 0, this.headWidth / 2, // v2
-            -this.headLength, 0, -this.headWidth / 2, // v3
-            -this.headLength, -this.headHeight / 2, 0, // v4
-            -this.bodyLength, 0, 0, // v5
-            -this.headLength - this.bodyLength - this.finLength, this.finHeight, 0, // v6
-            -this.headLength - this.bodyLength - this.finLength / 2, 0, 0, // v7 
-            -this.headLength - this.bodyLength - this.finLength, -this.finHeight, 0, // v8 
-        ]);
-
-        this.originalVertices = new Float32Array(vertices);
-
-        const indices = [
+        // --- Define ALL indices together ---
+        // Body indices (0-8)
+        const bodyIndices = [
             0, 1, 2,
             0, 1, 3,
             0, 2, 4,
@@ -46,41 +52,50 @@ export default class ComplexFish extends THREE.Object3D {
             5, 4, 3,
             5, 6, 7,
             5, 7, 8,
-
         ];
 
-        this.createDorsalFin();
+        // Fin indices (0-4), offset by 9 (the number of body vertices)
+        const finIndices = [
+            // Original: [0, 2, 4, 1, 4, 3, 0, 4, 1, 2, 3, 4, 0, 3, 2, 0, 1, 3]
+            // Add 9 to each index
+            (0 + 9), (2 + 9), (4 + 9), // 9, 11, 13
+            (1 + 9), (4 + 9), (3 + 9), // 10, 13, 12
+            (0 + 9), (4 + 9), (1 + 9), // 9, 13, 10
+            (2 + 9), (3 + 9), (4 + 9), // 11, 12, 13
+            (0 + 9), (3 + 9), (2 + 9), // 9, 12, 11
+            (0 + 9), (1 + 9), (3 + 9)  // 9, 10, 12
+        ];
 
-        this.geometry.setIndex(indices);
-        this.geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-        this.geometry.computeVertexNormals();
+        this.geometry.setIndex([...bodyIndices, ...finIndices]);
+        this.geometry.setAttribute('position', new THREE.BufferAttribute(this.vertices, 3));
 
+        // --- 3. Setup Material and Mesh ---
         this.material = new THREE.MeshStandardMaterial({
             color: 0x0099ff,
             side: THREE.DoubleSide,
-            metalness: 0.1, // How metallic the surface is
-            roughness: 0.5, // How rough the surface is
-            flatShading: true // <-- Add this line
+            metalness: 0.1,
+            roughness: 0.5,
+            flatShading: true
         });
-
 
         this.mesh = new THREE.Mesh(this.geometry, this.material);
         this.add(this.mesh);
 
-        // Build the components
-        // this.buildHead();
-        // this.buildBody();
-        // this.buildFins();
-
-        // Scale the entire object
+        // --- 4. Scale and Shadow ---
         this.scale.set(scale_factor, scale_factor, scale_factor);
         this.castShadow = true;
         this.receiveShadow = true;
 
+        // --- 5. Build the initial geometry ---
+        // This replaces the repeated code from the constructor
+        this._buildGeometry();
     }
 
+    /**
+     * Public method called by the GUI.
+     * It updates the properties and triggers a geometry rebuild.
+     */
     updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight) {
-
         // 1. Update the instance properties
         this.headLength = headLength;
         this.headHeight = headHeight;
@@ -88,122 +103,92 @@ export default class ComplexFish extends THREE.Object3D {
         this.bodyLength = bodyLength;
         this.finHeight = finHeight;
         this.finLength = finLength;
-        this.dorsalFinHeight = dorsalFinHeight; // Store this, even if not used yet
+        this.dorsalFinHeight = dorsalFinHeight;
 
-        // 2. Recalculate the vertices array
-        // (This is the same logic from your original constructor)
-        const vertices = [
-            0, 0, 0, // v0
-            -this.headLength, this.headHeight / 2, 0, // v1
-            -this.headLength, 0, this.headWidth / 2, // v2
-            -this.headLength, 0, -this.headWidth / 2, // v3
-            -this.headLength, -this.headHeight / 2, 0, // v4
-            -this.bodyLength, 0, 0, // v5
-            -this.headLength - this.bodyLength - this.finLength, this.finHeight, 0, // v6
-            -this.headLength - this.bodyLength - this.finLength / 2, 0, 0, // v7 
-            -this.headLength - this.bodyLength - this.finLength, -this.finHeight, 0, // v8 
-        ];
-
-        // (Note: Your vertex list doesn't seem to use dorsalFinHeight yet, 
-        // but you can now easily add it to your calculations here!)
-
-        // 3. Get the geometry's position attribute
-        const positionAttribute = this.geometry.getAttribute('position');
-
-        // 4. Update the attribute's underlying array
-        positionAttribute.set(vertices);
-
-        // 5. !!! CRITICAL !!! Tell Three.js that the attribute has changed
-        positionAttribute.needsUpdate = true;
-
-        // 6. (Optional but good practice) Re-compute normals and bounds
-        this.geometry.computeVertexNormals();
-        this.geometry.computeBoundingSphere();
+        // 2. Rebuild the geometry with new properties
+        this._buildGeometry();
     }
 
-    createDorsalFin() {
-        const finGeometry = new THREE.BufferGeometry();
+    /**
+     * Private method to calculate all vertices and update the BufferGeometry.
+     * This is the single source of truth for the fish's shape.
+     */
+    _buildGeometry() {
+        const v = this.vertices; // Get a reference to the vertex array
 
+        // --- 1. Recalculate Body Vertices (Indices 0-8) ---
+        v[0] = 0; v[1] = 0; v[2] = 0; // v0
+        v[3] = -this.headLength; v[4] = this.headHeight / 2; v[5] = 0; // v1
+        v[6] = -this.headLength; v[7] = 0; v[8] = this.headWidth / 2; // v2
+        v[9] = -this.headLength; v[10] = 0; v[11] = -this.headWidth / 2; // v3
+        v[12] = -this.headLength; v[13] = -this.headHeight / 2; v[14] = 0; // v4
+        v[15] = -this.bodyLength; v[16] = 0; v[17] = 0; // v5
+        v[18] = -this.headLength - this.bodyLength - this.finLength; v[19] = this.finHeight; v[20] = 0; // v6
+        v[21] = -this.headLength - this.bodyLength - this.finLength / 2; v[22] = 0; v[23] = 0; // v7 
+        v[24] = -this.headLength - this.bodyLength - this.finLength; v[25] = -this.finHeight; v[26] = 0; // v8 
 
-        this.dorsalFinHeight = 0.7; // You can adjust this value for fin height
-
-        // --- Setup from before ---
-        // Define the two points of the line (fish's topline)
+        // --- 2. Recalculate Fin Vertices (Indices 9-13) ---
         const x1 = -this.headLength;
         const y1 = this.headHeight / 2;
         const x2 = -this.bodyLength;
         const y2 = 0;
 
-        // Calculate the slope of the line
-        const slope = (y2 - y1) / (x2 - x1);
+        // ** FIX for NaN Bug **
+        // Prevent division by zero if headLength and bodyLength are equal.
+        let slope = 0; // Default to a flat slope if they are equal
+        if (Math.abs(x2 - x1) > 0.0001) { // Use an epsilon check for float comparison
+            slope = (y2 - y1) / (x2 - x1);
+        }
 
-        // --- Fin base points ---
         const finX1 = -this.bodyLength / 3;
         const yLocationOfFirstFinTouchPoint = y1 + slope * (finX1 - x1);
-
         const finX2 = -this.bodyLength / 1.2;
         const yLocationOfSecondFinTouchPoint = y1 + slope * (finX2 - x1);
 
-        // 1. Define a height for the fin. 
-        //    (You should add `dorsalFinHeight` as a property to your fish class)
-        const dorsalFinHeight = this.dorsalFinHeight || 1.2; // Uses class property or 1.2 as default
-
-        // 2. Calculate the tip's X-coordinate (midpoint of the base)
         const finTipX = (finX1 + finX2) / 2;
-
-        // 3. Find the Y-coordinate on the fish's body at that X-midpoint
         const finTipBaseY = y1 + slope * (finTipX - x1);
+        const finTipY = finTipBaseY + this.dorsalFinHeight; // Use the class property
 
-        // 4. Calculate the final Y-coordinate for the tip
-        const finTipY = finTipBaseY + dorsalFinHeight;
+        // v9 (fin base front-right)
+        v[27] = finX1; v[28] = yLocationOfFirstFinTouchPoint; v[29] = 0.1;
+        // v10 (fin base front-left)
+        v[30] = finX1; v[31] = yLocationOfFirstFinTouchPoint; v[32] = -0.1;
+        // v11 (fin base back-right)
+        v[33] = finX2; v[34] = yLocationOfSecondFinTouchPoint; v[35] = 0.05;
+        // v12 (fin base back-left)
+        v[36] = finX2; v[37] = yLocationOfSecondFinTouchPoint; v[38] = -0.05;
+        // v13 (fin tip)
+        v[39] = finTipX; v[40] = finTipY; v[41] = 0.0;
 
+        // --- 3. Update the geometry attribute ---
+        const positionAttribute = this.geometry.getAttribute('position');
 
-        console.log("yLocationOfFirstFinTouchPoint: ", yLocationOfFirstFinTouchPoint);
-        console.log("yLocationOfSecondFinTouchPoint: ", yLocationOfSecondFinTouchPoint);
-        console.log("finTipX: ", finTipX);
-        console.log("finTipY: ", finTipY);
+        // ** FIX for TypeScript Error **
+        // Check if it's the expected attribute type before calling .set()
+        if (positionAttribute instanceof THREE.InterleavedBufferAttribute) {
+            console.error("Fish geometry has an unexpected InterleavedBufferAttribute. Cannot update.");
+            return;
+        }
 
-        const finVertices = new Float32Array([
-            // Base of the fin
-            finX1, yLocationOfFirstFinTouchPoint, 0.1, // v0 (front-bottom-right)
-            finX1, yLocationOfFirstFinTouchPoint, -0.1, // v1 (front-bottom-left)
-            finX2, yLocationOfSecondFinTouchPoint, 0.05, // v2 (back-bottom-right)
-            finX2, yLocationOfSecondFinTouchPoint, -0.05, // v3 (back-bottom-left)
+        // Update the attribute's underlying array
+        positionAttribute.set(this.vertices);
 
-            // Tip of the fin
-            finTipX, finTipY, 0.0,  // v4 (top-tip)
-        ]);
+        // Tell Three.js that the attribute has changed
+        positionAttribute.needsUpdate = true;
 
-        // Define the triangles (faces)
-        const finIndices = [
-            // Right face
-            0, 2, 4,
-            // Left face
-            1, 4, 3,
-            // Front face (two triangles)
-            0, 4, 1,
-            // Back face (two triangles)
-            2, 3, 4,
-            // Bottom face (two triangles)
-            0, 3, 2,
-            0, 1, 3
-        ];
+        // --- 4. Update the originalVertices for the animation ---
+        // ** FIX for Animation Bug **
+        // This ensures the animation always uses the new, correct base shape
+        this.originalVertices.set(this.vertices);
 
-        finGeometry.setIndex(finIndices);
-        finGeometry.setAttribute('position', new THREE.BufferAttribute(finVertices, 3));
-        finGeometry.computeVertexNormals();
-
-        // Create the mesh using the same material as the body
-        const finMesh = new THREE.Mesh(finGeometry, this.material);
-
-        // Set shadows for the fin
-        finMesh.castShadow = true;
-        finMesh.receiveShadow = true;
-
-        // Add the fin mesh to the main object
-        this.add(finMesh);
+        // --- 5. Re-compute normals and bounds ---
+        this.geometry.computeVertexNormals();
+        this.geometry.computeBoundingSphere();
     }
 
+    /**
+     * Animation loop logic.
+     */
     update(time) {
         // Get the geometry's position attribute
         const positions = this.mesh.geometry.attributes.position;
@@ -211,34 +196,32 @@ export default class ComplexFish extends THREE.Object3D {
         // Define our animation parameters
         const amplitude = 0.2;  // How far it moves side-to-side
         const speed = 3;        // How fast it wobbles
-        const frequency = 1;    // How many "bends" in the body (lower = wider bends)
+        const frequency = 1;    // How many "bends" in the body
 
         // Loop through every vertex in the geometry
         for (let i = 0; i < positions.count; i++) {
 
-            // Get the original (x, z) coordinates for this vertex
+            // Get the *original* (x, z) coordinates for this vertex
+            // This now correctly reads from the most recent base shape
             const originalX = this.originalVertices[i * 3];
             const originalZ = this.originalVertices[i * 3 + 2];
 
-            // Calculate the wobble using a sine wave.
-            // The wobble depends on:
-            // 1. time: To make it move
-            // 2. originalX: So the wobble travels down the fish's body
+            // Calculate the wobble
             const wobble = Math.sin(originalX * frequency + time * speed) * amplitude;
 
             // Apply the wobble to the vertex's Z-axis (side-to-side)
+            // We use .setZ() which is a helper on BufferAttribute
             positions.setZ(i, originalZ + wobble);
         }
 
-        // --- VERY IMPORTANT ---
         // Tell three.js that the vertex positions need to be updated
         positions.needsUpdate = true;
 
-        // We also need to re-calculate the normals if we're not using flat shading
-        // Since we ARE using flat shading, this is less critical,
-        // but it's good practice if you ever turn flat shading off.
+        // Re-calculate normals if you're not using flat shading.
+        // It's good practice to keep this, though flatShading makes it less critical.
         this.mesh.geometry.computeVertexNormals();
     }
 }
 
 export { ComplexFish };
+

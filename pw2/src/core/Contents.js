@@ -58,6 +58,16 @@ class Contents {
         // Bubble machine enabled
         this.bubbleMachineEnabled = false;
 
+        // Complex fish parameters
+        this.headLength = 1.0;
+        this.headHeight = 1.3;
+        this.headWidth = 1.6;
+        this.bodyLength = 5.0;
+        this.finHeight = 1.0;
+        this.finLength = 1.0;
+        this.dorsalFinHeight = 0.7;
+
+
     }
 
     /**
@@ -113,6 +123,8 @@ class Contents {
     updateFishGeometry() {
         if (this.complexFish) {
             // Call a new method on the fish itself, passing all the GUI parameters
+            console.log("Updating fish geometry from Contents");
+            console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
             this.complexFish.updateGeometry(
                 this.headLength,
                 this.headHeight,
