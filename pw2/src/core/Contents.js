@@ -1,7 +1,8 @@
-import { App } from './App.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
+import { ComplexFish } from '../objects/ComplexFish.js';
+import { App } from './App.js';
 
 /**
  * This class contains the contents of the scene
@@ -13,12 +14,12 @@ class Contents {
      */
     constructor(app) {
         this.app = app;
-        
+
         // Aquarium properties
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
-        
+
         // Axis
         this.axisEnabled = true;
         this.axis = null;
@@ -30,6 +31,7 @@ class Contents {
         // Plant animations
         this.plantSwayEnabled = true;
         this.plantSwaySpeed = 0.1;
+
 
         // Random effect
         this.randomEffectValue = 0;
@@ -82,9 +84,9 @@ class Contents {
 
         // Add a simple ground plane
         const planeGeometry = new THREE.PlaneGeometry(20, 20);
-        const planeMaterial = new THREE.MeshStandardMaterial({ 
+        const planeMaterial = new THREE.MeshStandardMaterial({
             color: 0x808080,
-            side: THREE.DoubleSide 
+            side: THREE.DoubleSide
         });
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         plane.rotation.x = -Math.PI / 2;
@@ -96,6 +98,17 @@ class Contents {
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 
+        // Add a fish inside the aquarium
+        // const fish = new Fish(0.5);
+        // fish.position.set(0, 0, 0);
+        // this.app.scene.add(fish);
+
+        // Add a complex fish inside the aquarium
+        this.complexFish = new ComplexFish(0.5);
+        this.complexFish.position.set(0, 2, 0);
+        this.app.scene.add(this.complexFish);
+
+
     }
 
 
@@ -103,6 +116,10 @@ class Contents {
      * Updates the scene based on aquarium enabled state
      */
     update(delta = 0.6) {
+    update(elapsedTime) {
+        if (this.aquarium) {
+            this.aquarium.visible = this.aquariumEnabled;
+        }
         // Sync lights with options (allow GUI to update values live)
         if (this.ambientLight) {
             this.ambientLight.intensity = this.lightOptions.ambientIntensity;
@@ -153,8 +170,9 @@ class Contents {
                 }
             }
         });
+        this.complexFish.update(elapsedTime);
     }
-    
+
 }
  
 export { Contents };

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import Stats from 'three/addons/libs/stats.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GuiInterface } from './GuiInterface.js';
+import Stats from 'three/addons/libs/stats.module.js';
+import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 import { Contents } from './Contents.js';
-import { createFreeFlyCamera, createUnderwaterCamera, createAquariumCamera } from './Cameras.js';
+import { GuiInterface } from './GuiInterface.js';
 
 /**
  * This class contains the application object
@@ -71,6 +71,8 @@ class App {
 
         // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this), false);
+
+        this.clock = new THREE.Clock();
     }
 
     /**
@@ -136,13 +138,13 @@ class App {
                 // if we have an aquarium, try to look at its center
                 const aqGroup = this.contents?.aquarium?.group;
                 if (aqGroup) {
-                        aqGroup.updateMatrixWorld(true);
-                        const target = new THREE.Box3().setFromObject(aqGroup).getCenter(new THREE.Vector3());
-                        this.activeCamera.userData = this.activeCamera.userData || {};
-                        this.activeCamera.userData.target = target.clone();
-                        this.activeCamera.lookAt(target);
-                        if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
-                    }
+                    aqGroup.updateMatrixWorld(true);
+                    const target = new THREE.Box3().setFromObject(aqGroup).getCenter(new THREE.Vector3());
+                    this.activeCamera.userData = this.activeCamera.userData || {};
+                    this.activeCamera.userData.target = target.clone();
+                    this.activeCamera.lookAt(target);
+                    if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
+                }
             } else {
                 // clear fog for other cameras
                 this.scene.fog = null;
@@ -179,12 +181,14 @@ class App {
     * the main render function. Called in a requestAnimationFrame loop
     */
     render() {
+        const elapsedTime = this.clock.getElapsedTime();
+
         this.stats.begin()
         this.updateCameraIfRequired()
 
         // Update contents
         if (this.contents) {
-            this.contents.update();
+            this.contents.update(elapsedTime);
         }
 
         // required if controls.enableDamping or controls.autoRotate are set to true
