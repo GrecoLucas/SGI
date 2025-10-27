@@ -4,21 +4,21 @@ import ComplexFish from './ComplexFish.js';
 export default class Shoal extends THREE.Object3D {
     constructor(color) {
         super();
-        this.shoalSize = 20 + Math.floor(Math.random() * 5); // 10-14 fish
+        this.shoalSize = 10 + Math.floor(Math.random() * 5); // 10-14 fish
         this.spread = 9; // radius of initial placement
 
-    // Flocking parameters
-    this.neighborRadius = 4.0;
-    this.separationRadius = 2.6;
-    this.maxSpeed = 4.95;
-    this.maxForce = 5.22;
+        // Flocking parameters
+        this.neighborRadius = 4.0;
+        this.separationRadius = 2.6;
+        this.maxSpeed = 4.95;
+        this.maxForce = 5.22;
 
-    // Behavior weights
-    this.weightSeparation = 1.8;
-    this.weightAlignment = 0.8;
-    this.weightCohesion = 0.8;
-    this.weightGoal = 0.9;
-    this.arrivalRadius = 1.2;
+        // Behavior weights
+        this.weightSeparation = 1.8;
+        this.weightAlignment = 0.8;
+        this.weightCohesion = 0.8;
+        this.weightGoal = 0.9;
+        this.arrivalRadius = 1.2;
 
         
         // small pool of temporary vectors reused to reduce allocations
@@ -32,15 +32,13 @@ export default class Shoal extends THREE.Object3D {
 
         this._startCentroidWorld = null; // captured on first update, world-space
         this._goals = [
-            new THREE.Vector3(-10, 16, -45),  // primeiro goal
-            new THREE.Vector3(-5, 8, -12),    // segundo goal
-            new THREE.Vector3( 8, 12, -40),   // terceiro goal
+            new THREE.Vector3(-10, 16, -45),  // first goal
+            new THREE.Vector3(-5, 8, -12),    // second goal
+            new THREE.Vector3( 8, 12, -40),   // third goal
         ];
+
         this._goalIndex = 0;
         this._goalReachedEps = 0.7; // threshold for group centroid to switch goal
-
-        this._lastTime = null;
-        this.animator = null; // may be set from outside (LifeGroup)
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
@@ -62,12 +60,8 @@ export default class Shoal extends THREE.Object3D {
         }
     }
 
-    getGoals() {
-        return this._goals.map(g => g.clone());
-    }
-
     // Compute centroid of all fish in local coordinates
-    _computeLocalCentroid() {
+    computeLocalCentroid() {
         const c = new THREE.Vector3();
         const n = this.children.length;
         if (n === 0) return c;
@@ -76,7 +70,7 @@ export default class Shoal extends THREE.Object3D {
     }
 
     // Clamp vector length to maxLen (mutates input)
-    _limitVector(v, maxLen) {
+    limitVector(v, maxLen) {
         const l2 = v.lengthSq();
         if (l2 > maxLen * maxLen) v.multiplyScalar(maxLen / Math.sqrt(l2));
         return v;
@@ -98,24 +92,15 @@ export default class Shoal extends THREE.Object3D {
         desired.multiplyScalar(1 / dist).multiplyScalar(desiredSpeed);
         // steer = desired - currentVel
         const steer = this._tmp.steer.subVectors(desired, currentVel);
-        return this._limitVector(steer, this.maxForce);
+        return this.limitVector(steer, this.maxForce);
     }
 
     update(delta = 0.016, elapsedTime = 0) {
         // Cap delta to keep motion stable even if caller provides large time steps
         const dt = Math.min(Math.max(delta, 0.005), 0.03); // 5ms..30ms
 
-        // capture initial centroid in world space on first update and set default goals only if none provided
-        if (!this._startCentroidWorld) {
-            const centroidLocal = this._computeLocalCentroid();
-            const centroidWorld = centroidLocal.clone();
-            this.localToWorld(centroidWorld);
-            this._startCentroidWorld = centroidWorld.clone();
-            this._goalIndex = 0;
-        }
-
         // compute group centroid (world) to decide goal transitions
-        const centroidLocal = this._computeLocalCentroid();
+        const centroidLocal = this.computeLocalCentroid();
         const centroidWorld = centroidLocal.clone();
         this.localToWorld(centroidWorld);
 
@@ -173,14 +158,14 @@ export default class Shoal extends THREE.Object3D {
                 align.multiplyScalar(1 / count);
                 align.normalize().multiplyScalar(this.maxSpeed);
                 align.sub(vel);
-                this._limitVector(align, this.maxForce);
+                this.limitVector(align, this.maxForce);
 
                 // cohesion
                 coh.multiplyScalar(1 / count);
                 const cohesionSteer = this._seek(pos, coh, vel);
 
                 // separation already points away; scale to maxForce
-                this._limitVector(sep, this.maxForce);
+                this.limitVector(sep, this.maxForce);
 
                 steer.addScaledVector(sep, this.weightSeparation)
                      .addScaledVector(align, this.weightAlignment)
@@ -196,7 +181,7 @@ export default class Shoal extends THREE.Object3D {
 
             // integrate velocity and position
             vel.addScaledVector(steer, dt);
-            this._limitVector(vel, this.maxSpeed);
+            this.limitVector(vel, this.maxSpeed);
             pos.addScaledVector(vel, dt);
 
             // face velocity direction smoothly (align model +X to velocity)
@@ -208,7 +193,6 @@ export default class Shoal extends THREE.Object3D {
                 f.quaternion.slerp(desiredQuat, smoothT);
             }
 
-            // animate fish body wobble
             if (f instanceof ComplexFish && typeof f.update === 'function') {
                 f.update(elapsedTime);
             }

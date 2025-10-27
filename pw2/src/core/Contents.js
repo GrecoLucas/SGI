@@ -143,9 +143,6 @@ class Contents {
             if (obj instanceof Jellyfish) {
                 obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
             }
-            if (obj instanceof ComplexFish) {
-                obj.update(elapsedTime);
-            }
             if (obj instanceof Shoal) {
                 obj.update(delta, elapsedTime);
             }

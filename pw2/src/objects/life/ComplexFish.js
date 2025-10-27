@@ -97,14 +97,9 @@ export default class ComplexFish extends THREE.Object3D {
 
     }
     
-    update(time) {
+    update(time, speed = 3, amplitude = 0.2, frequency = 1) {
         // Get the geometry's position attribute
         const positions = this.mesh.geometry.attributes.position;
-
-        // Define our animation parameters
-        const amplitude = 0.2;  // How far it moves side-to-side
-        const speed = 3;        // How fast it wobbles
-        const frequency = 1;    // How many "bends" in the body (lower = wider bends)
 
         // Loop through every vertex in the geometry
         for (let i = 0; i < positions.count; i++) {
