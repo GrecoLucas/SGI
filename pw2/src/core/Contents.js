@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
+import Shoal from '../objects/life/Shoal.js';
 import { App } from './App.js';
 
 /**
@@ -144,6 +145,9 @@ class Contents {
             }
             if (obj instanceof ComplexFish) {
                 obj.update(elapsedTime);
+            }
+            if (obj instanceof Shoal) {
+                obj.update(delta, elapsedTime);
             }
         });
 

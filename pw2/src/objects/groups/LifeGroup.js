@@ -4,18 +4,18 @@ import Shoal from '../life/Shoal.js';
 class LifeGroup extends THREE.Object3D {
 
     /**
-     * @param {number} count - number of life objects 
-     * @param {number} areaWidth - available width inside aquarium
-     * @param {number} areaDepth - available depth inside aquarium
-     * @param {number} areaHeight - available water height (y range)
+     * @param {number} count - number of life objects
+     * @param {number} areaWidth - aquarium width
+     * @param {number} areaDepth - aquarium depth
+     * @param {number} areaHeight - water height
      * @param {number} margin - safety margin from aquarium walls
      */
     constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
         super();
 
-        this.types = [Jellyfish, Shoal];
+        this.types = [Jellyfish];
 
-        // store placed instances with their positions and horizontal radius for spacing
+    // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
 
         this.count = Math.max(0, Math.floor(count));
@@ -24,33 +24,42 @@ class LifeGroup extends THREE.Object3D {
         this.areaHeight = Math.max(0, areaHeight);
         this.margin = Math.max(0, margin);
 
-        // minimum 3D spacing 
-        this.minDistance = 0.6;
-        this.minDistSq = this.minDistance * this.minDistance;
-        this.maxAttempts = 30;
+    // Minimum spacing and attempt limits
+    this.minDistance = 0.6;
+    this.minDistSq = this.minDistance * this.minDistance;
+    this.maxAttempts = 30;
 
         this.populate(this.count);
+        this.addShoal();
     }
 
+    addShoal() {
+        // Add a predefined shoal placed at a fixed offset
+        const shoalPosition = new THREE.Vector3(3, 8, 3);
+        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6));
+        shoal.position.copy(shoalPosition);
+        this.add(shoal);
+    }
+
+
+    // Choose a life type at random
     pickType() {
         return this.types[Math.floor(Math.random() * this.types.length)];
     }
 
+    // Create an instance with a soft random color, orientation and scale
     createInstance(Type) {
-        // pass a color object to life types that accept color; pick a soft random color
         const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
         const inst = new Type(color);
-        // random orientation and scale
-        // give each life instance a slightly different orientation in all axes
-        inst.rotation.x = (Math.random() - 0.5) * 1.0; // tilt up to ~0.5 rad
-        inst.rotation.y = Math.random() * Math.PI * 2; // full yaw
-        inst.rotation.z = (Math.random() - 0.5) * 1.0; // tilt up to ~0.5 rad
+        inst.rotation.x = (Math.random() - 0.5) * 1.0;
+        inst.rotation.y = Math.random() * Math.PI * 2;
+        inst.rotation.z = (Math.random() - 0.5) * 1.0;
         const s = 0.55 + Math.random() * 0.55;
         inst.scale.set(s, s, s);
         return inst;
     }
 
-    // Compute extents using bounding box for better accuracy
+    // Estimate vertical and horizontal extents via bounding box
     estimateExtents(inst) {
         inst.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(inst);
@@ -61,11 +70,11 @@ class LifeGroup extends THREE.Object3D {
             Math.abs(box.min.x), Math.abs(box.max.x),
             Math.abs(box.min.z), Math.abs(box.max.z)
         );
-        // Add a tiny buffer
+        // Add a small buffer
         return { up: up + 0.02, down: down + 0.02, horizontalRadius: horizontalRadius + 0.02 };
     }
 
-    // avoid placing too close to each other and to walls/floor/top
+    // Generate a non-overlapping position inside the aquarium bounds
     generateNonOverlappingPosition(extents) {
         let attempts = 0;
 
@@ -86,7 +95,7 @@ class LifeGroup extends THREE.Object3D {
             const y = minY + Math.random() * (maxY - minY);
             const pos = new THREE.Vector3(x, y, z);
 
-            // spacing based on sum of radii + margin
+            // spacing check based on radii + margin
             const tooClose = this.placed.some(p => p.position.distanceToSquared(pos) < Math.pow(p.radius + extents.horizontalRadius + this.margin, 2));
             if (!tooClose) return pos;
             attempts++;
