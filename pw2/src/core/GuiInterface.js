@@ -67,7 +67,6 @@ class GuiInterface {
         DirectionalLight.close();
         lightFolder.close();
     }
-
     aquariumFolder() {
         const aquariumFolder = this.datgui.addFolder('Aquarium');
 

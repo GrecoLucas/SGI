@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
-import { ComplexFish } from '../objects/life/ComplexFish.js';
 import Shoal from '../objects/life/Shoal.js';
 import { App } from './App.js';
-
+import { Lights } from './Lights.js'; 
 /**
  * This class contains the contents of the scene
  */
@@ -49,12 +48,10 @@ class Contents {
             directionalColor: 0xffffff,
             directionalX: 5,
             directionalY: 10,
-            directionalZ: 7.5
+            directionalZ: 7.5,
         };
 
-        // Light objects
-        this.ambientLight = null;
-        this.dirLight = null;
+        this.lights = null;
 
         // Bubble machine enabled
         this.bubbleMachineEnabled = false;
@@ -70,17 +67,8 @@ class Contents {
         this.axis.visible = this.axisEnabled;
         this.app.scene.add(this.axis);
 
-        // Ambient light 
-        this.ambientLight = new THREE.AmbientLight(this.lightOptions.ambientColor, this.lightOptions.ambientIntensity);
-        this.ambientLight.visible = !!this.lightOptions.ambientEnabled;
-        this.app.scene.add(this.ambientLight);
-
-        // Directional light 
-        this.dirLight = new THREE.DirectionalLight(this.lightOptions.directionalColor, this.lightOptions.directionalIntensity);
-        this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
-        this.dirLight.castShadow = true;
-        this.dirLight.visible = !!this.lightOptions.directionalEnabled;
-        this.app.scene.add(this.dirLight);
+        // Initialize lights via Lights manager
+        this.lights = new Lights(this.app.scene, this.lightOptions);
 
         // Add a simple ground plane
         const planeGeometry = new THREE.PlaneGeometry(20, 20);
@@ -123,17 +111,8 @@ class Contents {
             this.aquarium.visible = this.aquariumEnabled;
         }
         // Sync lights with options (allow GUI to update values live)
-        if (this.ambientLight) {
-            this.ambientLight.intensity = this.lightOptions.ambientIntensity;
-            this.ambientLight.color.set(this.lightOptions.ambientColor);
-            this.ambientLight.visible = !!this.lightOptions.ambientEnabled;
-        }
-        if (this.dirLight) {
-            this.dirLight.intensity = this.lightOptions.directionalIntensity;
-            this.dirLight.color.set(this.lightOptions.directionalColor);
-            this.dirLight.visible = !!this.lightOptions.directionalEnabled;
-            this.dirLight.position.set(this.lightOptions.directionalX, this.lightOptions.directionalY, this.lightOptions.directionalZ);
-        }
+        this.lights?.update(this.lightOptions);
+        
         // Update bubble machine (only when enabled and present)
         if (this.bubbleMachineEnabled) {
             this.aquarium?.bubbleMachine?.update?.();

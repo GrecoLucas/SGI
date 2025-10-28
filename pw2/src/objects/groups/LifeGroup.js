@@ -15,7 +15,7 @@ class LifeGroup extends THREE.Object3D {
 
         this.types = [Jellyfish];
 
-    // Placed instances with positions and horizontal radius used for spacing
+        // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
 
         this.count = Math.max(0, Math.floor(count));
@@ -24,10 +24,8 @@ class LifeGroup extends THREE.Object3D {
         this.areaHeight = Math.max(0, areaHeight);
         this.margin = Math.max(0, margin);
 
-    // Minimum spacing and attempt limits
-    this.minDistance = 0.6;
-    this.minDistSq = this.minDistance * this.minDistance;
-    this.maxAttempts = 30;
+        // Minimum spacing and attempt limits
+        this.maxAttempts = 30;
 
         this.populate(this.count);
         this.addShoal();
