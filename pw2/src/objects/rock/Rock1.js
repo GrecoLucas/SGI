@@ -1,46 +1,39 @@
 import * as THREE from 'three';
 
-export class Rock1 extends THREE.Group {
-  constructor({
-    position = new THREE.Vector3(0, 0, 0),
-    size = 1,
-    color = 0x888888,
-    segments = 1, // number of sub-blocks to merge
-    tilt = 0.4
-  } = {}) {
-    super();
+export class Rock1 extends THREE.Mesh {
 
-    // Create several box pieces for a more natural cluster
-    for (let i = 0; i < segments; i++) {
-      const piece = this.#createPiece(size, color, tilt);
-      piece.position.x += (Math.random() - 0.5) * size * 0.6;
-      piece.position.z += (Math.random() - 0.5) * size * 0.6;
-      this.add(piece);
-    }
-
-    this.position.copy(position);
+  constructor(seed = 0) {
+    const size = 1.5;
+    const geometry = new THREE.IcosahedronGeometry(size, 3);
+    // Pass the seed so each rock can have a different, deterministic variation
+    Rock1.applySmoothNoise(geometry, 1.0, seed);
+      const material = new THREE.MeshStandardMaterial({ color: 0x888888, flatShading: true });
+      super(geometry, material);
   }
 
-  // Private method that generates one “irregular box”
-  #createPiece(size, color, tilt) {
-    const geometry = new THREE.BoxGeometry(
-      size * (0.6 + Math.random() * 0.6),
-      size * (0.8 + Math.random() * 1.0),
-      size * (0.6 + Math.random() * 0.6)
-    );
+static applySmoothNoise(geometry, factor, seed = 0) {
+  const pos = geometry.attributes.position;
+  const vertex = new THREE.Vector3();
+  const normal = new THREE.Vector3();
 
-    const material = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 1,
-      metalness: 0
-    });
+  const freq = 2.0; 
+  const amp = factor * (0.15 + seed * 0.25);
+  const phase = seed * 10.0;
 
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.rotation.y = Math.random() * Math.PI;
-    mesh.rotation.z = (Math.random() - 0.5) * tilt; // tilt around z-axis
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+  for (let i = 0; i < pos.count; i++) {
+    vertex.fromBufferAttribute(pos, i);
+    normal.copy(vertex).normalize();
 
-    return mesh;
+    const noise =
+      Math.sin(vertex.x * freq + vertex.y * freq + phase) * amp +
+      Math.cos(vertex.y * freq + vertex.z * freq + phase * 0.5) * amp * 0.5;
+
+    vertex.addScaledVector(normal, noise);
+    pos.setXYZ(i, vertex.x, vertex.y, vertex.z);
   }
+
+  geometry.computeVertexNormals();
+}
+
+
 }

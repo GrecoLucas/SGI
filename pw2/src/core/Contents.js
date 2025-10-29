@@ -82,7 +82,7 @@ class Contents {
         this.app.scene.add(plane);
 
         // Create aquarium and expose it so other systems can query bounds
-        this.aquarium = new Aquarium(50, 30, 50, 0.05);
+        this.aquarium = new Aquarium(70, 50, 70, 0.05);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 
