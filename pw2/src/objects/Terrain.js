@@ -171,13 +171,15 @@ class Terrain {
         return new THREE.Vector3(-dhdx, 1, -dhdz).normalize();
     }
 
-    // Cluster distribution 
+    // Cluster distribution with collision avoidance and safety margin
     buildThings(options = {}) {
         const cfg = { ...this.thingConfig, ...options };
         const clusterData = cfg.clusterConfig;
         const { width, depth } = this;
 
-        // Predefined cluster centers
+        // Safety margin from terrain edges (percentage)
+        const edgeMargin = Math.min(width, depth) * 0.02;
+
         const clusterCenters = [
             new THREE.Vector3(-width * 0.35, 0, -depth * 0.35),
             new THREE.Vector3(width * 0.35, 0, -depth * 0.35),
@@ -191,17 +193,17 @@ class Terrain {
         const clusterRadius = Math.min(width, depth) * (cfg.clusterRadiusFactor ?? 0.14);
         const offset = cfg.liftOffset ?? 0.05;
 
-        // Remove old groups
         if (this.coralsGroup) this.group.remove(this.coralsGroup);
         if (this.plantsGroup) this.group.remove(this.plantsGroup);
         if (this.rocksGroup) this.group.remove(this.rocksGroup);
 
-        // Create final (empty) groups that will be filled
         const corals = new Corals(0, width, depth, 0);
         const plants = new Plants(0, width, depth, 0);
         const rocks = new Rocks(0, width, depth, 0);
 
-        // Helper function to position/align an object to the terrain height and normal
+        // Track all placed object positions to avoid overlap
+        const allPositions = [];
+
         const alignToTerrain = (obj, px, pz) => {
             const py = this.getHeightAt(px, pz) + offset;
             obj.position.set(px, py, pz);
@@ -210,63 +212,80 @@ class Terrain {
             obj.updateMatrix();
         };
 
-        clusterData.forEach((cCfg, idx) => {
-            const center = clusterCenters[idx % clusterCenters.length];
-
-            // Populate cluster items
-            if ((cCfg.corals ?? 0) > 0) {
-                const tmp = new Corals(cCfg.corals, width, depth, 0);
-                tmp.children.slice().forEach(child => {
-                    const px = center.x + (Math.random() - 0.5) * clusterRadius;
-                    const pz = center.z + (Math.random() - 0.5) * clusterRadius;
-                    alignToTerrain(child, px, pz);
-                    corals.add(child);
-                });
-            }
-
-            if ((cCfg.plants ?? 0) > 0) {
-                const tmp = new Plants(cCfg.plants, width, depth, 0);
-                tmp.children.slice().forEach(child => {
-                    const px = center.x + (Math.random() - 0.5) * clusterRadius;
-                    const pz = center.z + (Math.random() - 0.5) * clusterRadius;
-                    alignToTerrain(child, px, pz);
-                    plants.add(child);
-                });
-            }
-
-            if ((cCfg.rocks ?? 0) > 0) {
-                const tmp = new Rocks(cCfg.rocks, width, depth, 0);
-                tmp.children.slice().forEach(child => {
-                    const px = center.x + (Math.random() - 0.5) * clusterRadius;
-                    const pz = center.z + (Math.random() - 0.5) * clusterRadius;
-                    alignToTerrain(child, px, pz);
-                    rocks.add(child);
-                });
-            }
-        });
-
-        // Scattered placement
-        const placeScattered = (count, GroupClass, targetGroup) => {
-            if (!count || count <= 0) return;
-            let remaining = count;
-            while (remaining > 0) {
-                const batch = Math.min(remaining, 12);
-                const tmp = new GroupClass(batch, width, depth, 0);
-                tmp.children.slice().forEach(child => {
-                    const px = (Math.random() - 0.5) * width;
-                    const pz = (Math.random() - 0.5) * depth;
-                    alignToTerrain(child, px, pz);
-                    targetGroup.add(child);
-                });
-                remaining -= batch;
-            }
+        // Check if position is within safe bounds (away from edges)
+        const isWithinBounds = (px, pz) => {
+            const halfW = width / 2 - edgeMargin;
+            const halfD = depth / 2 - edgeMargin;
+            return Math.abs(px) <= halfW && Math.abs(pz) <= halfD;
         };
 
-        placeScattered(cfg.scattered.corals, Corals, corals);
-        placeScattered(cfg.scattered.plants, Plants, plants);
-        placeScattered(cfg.scattered.rocks, Rocks, rocks);
+        // Check if position is far enough from all existing objects
+        const isPositionSafe = (px, pz, minDist) => {
+            const testPos = new THREE.Vector3(px, 0, pz);
+            for (let pos of allPositions) {
+                if (pos.distanceTo(testPos) < minDist) {
+                    return false;
+                }
+            }
+            return true;
+        };
 
-        // Add to main group and keep reference
+        const placeObjectSafely = (obj, getPosition, minDist = 0.8) => {
+            let tries = 30;
+            while (tries--) {
+                const { px, pz } = getPosition();
+                if (isWithinBounds(px, pz) && isPositionSafe(px, pz, minDist)) {
+                    alignToTerrain(obj, px, pz);
+                    allPositions.push(new THREE.Vector3(px, 0, pz));
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        const addItems = (count, GroupClass, target, randomPosFunc, minDist = 0.8) => {
+            if (!count) return;
+            const tmp = new GroupClass(count, width, depth, 0);
+            tmp.children.slice().forEach(child => {
+                const placed = placeObjectSafely(child, randomPosFunc, minDist);
+                if (placed) {
+                    target.add(child);
+                }
+            });
+        };
+
+        clusterData.forEach((cCfg, idx) => {
+            const center = clusterCenters[idx];
+
+            // Place rocks first with larger minimum distance
+            addItems(cCfg.rocks, Rocks, rocks, () => ({
+                px: center.x + (Math.random() - 0.5) * clusterRadius,
+                pz: center.z + (Math.random() - 0.5) * clusterRadius
+            }), 1.2);
+
+            // Place corals with moderate spacing
+            addItems(cCfg.corals, Corals, corals, () => ({
+                px: center.x + (Math.random() - 0.5) * clusterRadius,
+                pz: center.z + (Math.random() - 0.5) * clusterRadius
+            }), 0.8);
+
+            // Place plants with tighter spacing (can be closer together)
+            addItems(cCfg.plants, Plants, plants, () => ({
+                px: center.x + (Math.random() - 0.5) * clusterRadius,
+                pz: center.z + (Math.random() - 0.5) * clusterRadius
+            }), 0.6);
+        });
+
+        // Scattered items (random across terrain)
+        const randomScattered = () => ({
+            px: (Math.random() - 0.5) * (width - edgeMargin * 2),
+            pz: (Math.random() - 0.5) * (depth - edgeMargin * 2)
+        });
+
+        addItems(cfg.scattered.rocks, Rocks, rocks, randomScattered, 1.2);
+        addItems(cfg.scattered.corals, Corals, corals, randomScattered, 0.8);
+        addItems(cfg.scattered.plants, Plants, plants, randomScattered, 0.6);
+
         this.group.add(rocks);
         this.group.add(corals);
         this.group.add(plants);

@@ -21,7 +21,7 @@ class Contents {
         this.aquarium = null;
 
         // Axis
-        this.axisEnabled = true;
+        this.axisEnabled = false;
         this.axis = null;
         
         // Jellyfish animations
@@ -69,17 +69,6 @@ class Contents {
 
         // Initialize lights via Lights manager
         this.lights = new Lights(this.app.scene, this.lightOptions);
-
-        // Add a simple ground plane
-        const planeGeometry = new THREE.PlaneGeometry(20, 20);
-        const planeMaterial = new THREE.MeshStandardMaterial({
-            color: 0x808080,
-            side: THREE.DoubleSide
-        });
-        const plane = new THREE.Mesh(planeGeometry, planeMaterial);
-        plane.rotation.x = -Math.PI / 2;
-        plane.position.y = -0.01; 
-        this.app.scene.add(plane);
 
         // Create aquarium and expose it so other systems can query bounds
         this.aquarium = new Aquarium(70, 50, 70, 0.05);
