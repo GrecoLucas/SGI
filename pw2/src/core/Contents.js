@@ -115,10 +115,10 @@ class Contents {
         let all_the_fishes = []; // global array to hold all fishes
 
         // Add a complex fish at 0,0
-        this.complexFish = new ComplexFish(0.5);
-        this.complexFish.position.set(0, 2, 0);
-        this.app.scene.add(this.complexFish);
-        all_the_fishes.push(this.complexFish);
+        // this.complexFish = new ComplexFish(0.5);
+        // this.complexFish.position.set(0, 2, 0);
+        // this.app.scene.add(this.complexFish);
+        // all_the_fishes.push(this.complexFish);
 
 
     }
