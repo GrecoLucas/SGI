@@ -66,6 +66,9 @@ class Contents {
         this.finLength = 1.0;
         this.dorsalFinHeight = 0.7;
 
+        this.fishHelpersVisible = true;
+        this.skeletonHelpers = [];
+
 
     }
 
@@ -106,9 +109,18 @@ class Contents {
             material.depthTest = false; // Make it render on top (xray)
             material.depthWrite = false; // Good practice for overlays
         }
+        helper.visible = this.fishHelpersVisible;
         this.app.scene.add(helper);
+        this.skeletonHelpers.push(helper);
 
 
+    }
+
+    setFishHelpersVisible(visible) {
+        this.fishHelpersVisible = !!visible;
+        this.skeletonHelpers.forEach((helper) => {
+            if (helper) helper.visible = this.fishHelpersVisible;
+        });
     }
 
     updateFishGeometry() {

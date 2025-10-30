@@ -189,6 +189,11 @@ class GuiInterface {
         const fishFolder = this.datgui.addFolder('Fish');
 
         // 4. Add sliders, binding directly to 'this.contents'
+        fishFolder.add(this.contents, 'fishHelpersVisible').name('show skeleton helper').onChange((v) => {
+            if (typeof this.contents.setFishHelpersVisible === 'function') {
+                this.contents.setFishHelpersVisible(v);
+            }
+        });
         fishFolder.add(this.contents, 'headLength', 0.1, 3.0, 0.05).name('head length').onChange(regenerateFish);
         fishFolder.add(this.contents, 'headHeight', 0.1, 3.0, 0.05).name('head height').onChange(regenerateFish);
         fishFolder.add(this.contents, 'headWidth', 0.1, 4.0, 0.05).name('head width').onChange(regenerateFish);
