@@ -67,7 +67,7 @@ class Contents {
         this.dorsalFinHeight = 0.7;
 
         this.fishHelpersVisible = true;
-        this.skeletonHelpers = [];
+        this.fishHelperMap = new Map();
 
 
     }
@@ -89,37 +89,48 @@ class Contents {
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 
+        this._registerFishHelpers(this.aquarium?.lifeGroup);
+
         // Add a fish inside the aquarium
         // const fish = new Fish(0.5);
         // fish.position.set(0, 0, 0);
         // this.app.scene.add(fish);
 
-        let all_the_fishes = []; // global array to hold all fishes
-
         // Add a complex fish at 0,0
         this.complexFish = new ComplexFish(0.5);
         this.complexFish.position.set(0, 4, 0);
         this.app.scene.add(this.complexFish);
-        all_the_fishes.push(this.complexFish);
-
-        // --- Skeleton Helper (for debugging) ---
-        const helper = new THREE.SkeletonHelper(this.complexFish);
-        if (!Array.isArray(helper.material)) {
-            const material = helper.material;
-            material.depthTest = false; // Make it render on top (xray)
-            material.depthWrite = false; // Good practice for overlays
-        }
-        helper.visible = this.fishHelpersVisible;
-        this.app.scene.add(helper);
-        this.skeletonHelpers.push(helper);
+        this._addSkeletonHelper(this.complexFish);
 
 
     }
 
     setFishHelpersVisible(visible) {
         this.fishHelpersVisible = !!visible;
-        this.skeletonHelpers.forEach((helper) => {
+        this.fishHelperMap.forEach((helper) => {
             if (helper) helper.visible = this.fishHelpersVisible;
+        });
+    }
+
+    _addSkeletonHelper(fish) {
+        if (!(fish instanceof ComplexFish)) return;
+        if (!fish.uuid || this.fishHelperMap.has(fish.uuid)) return;
+
+        const helper = new THREE.SkeletonHelper(fish);
+        if (!Array.isArray(helper.material)) {
+            const material = helper.material;
+            material.depthTest = false; // X-ray style overlay
+            material.depthWrite = false;
+        }
+        helper.visible = this.fishHelpersVisible;
+        this.app.scene.add(helper);
+        this.fishHelperMap.set(fish.uuid, helper);
+    }
+
+    _registerFishHelpers(root) {
+        if (!root) return;
+        root.traverse((obj) => {
+            if (obj instanceof ComplexFish) this._addSkeletonHelper(obj);
         });
     }
 
@@ -176,8 +187,9 @@ class Contents {
         if (this.bubbleMachineEnabled) {
             this.aquarium?.bubbleMachine?.update?.();
         }
-        // Only update Jellyfish instances 
+        // Update life group inhabitants and ensure helpers exist
         this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof ComplexFish) this._addSkeletonHelper(obj);
             if (obj instanceof Jellyfish) {
                 obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
             }
