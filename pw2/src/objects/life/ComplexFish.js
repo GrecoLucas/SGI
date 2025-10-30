@@ -30,10 +30,10 @@ export default class ComplexFish extends THREE.Object3D {
 
         // Position bones along the "spine" (x-axis)
         bone0.position.x = 0; // Head-point
-        bone1.position.x = - (this.headLength); // Head
-        bone2.position.x = - (this.bodyLength / 2) * 1.5; // First half of body
-        bone3.position.x = - (this.bodyLength / 2) * 1.5; // Second half of body
-        bone4.position.x = - (this.finLength); // Fin
+        bone1.position.x = -this.headLength; // At head/body junction
+        bone2.position.x = -this.bodyLength / 2; // Mid-body
+        bone3.position.x = -this.bodyLength / 2; // At tail start
+        bone4.position.x = -this.finLength; // Tail fin
 
         this.bones.push(bone0, bone1, bone2, bone3, bone4);
 
@@ -98,36 +98,35 @@ export default class ComplexFish extends THREE.Object3D {
 
         // Vertex weights based on position along the fish
         // v0 - head tip: 100% bone0
-        setWeights(0, 0, 1.0, 0, 0.0);
+        setWeights(0, 0, 1.0, 1, 0.0);
 
-        // v1-v4 - head vertices: mostly bone0, some bone1
-        setWeights(1, 0, 0.8, 1, 0.2);
-        setWeights(2, 0, 0.8, 1, 0.2);
-        setWeights(3, 0, 0.8, 1, 0.2);
-        setWeights(4, 0, 0.8, 1, 0.2);
+        // v1-v4 - head vertices at junction: blend bone0 and bone1
+        setWeights(1, 0, 0.5, 1, 0.5);
+        setWeights(2, 0, 0.5, 1, 0.5);
+        setWeights(3, 0, 0.5, 1, 0.5);
+        setWeights(4, 0, 0.5, 1, 0.5);
 
-        // v5 - body junction: blend bone1 and bone2
-        setWeights(5, 1, 0.4, 2, 0.6);
+        // v5 - body end: blend bone1 and bone2
+        setWeights(5, 1, 0.3, 2, 0.7);
 
-        // v6-v8 - tail vertices: mostly bone3, some bone2
-        setWeights(6, 2, 0.3, 3, 0.7);
-        setWeights(7, 2, 0.3, 3, 0.7);
-        setWeights(8, 2, 0.3, 3, 0.7);
+        // v6-v8 - tail/fin vertices: mostly bone2 and bone3
+        setWeights(6, 2, 0.2, 3, 0.8);
+        setWeights(7, 2, 0.2, 3, 0.8);
+        setWeights(8, 2, 0.2, 3, 0.8);
 
-        // v9-v13 - dorsal fin: blend based on position
-        setWeights(9, 0, 0.6, 1, 0.4);  // front of fin
-        setWeights(10, 0, 0.6, 1, 0.4); // front of fin
-        setWeights(11, 1, 0.5, 2, 0.5); // back of fin
-        setWeights(12, 1, 0.5, 2, 0.5); // back of fin
-        setWeights(13, 0, 0.4, 1, 0.6); // fin tip
+        // v9-v13 - dorsal fin: blend based on position along body
+        setWeights(9, 0, 0.4, 1, 0.6);  // front of fin
+        setWeights(10, 0, 0.4, 1, 0.6); // front of fin
+        setWeights(11, 1, 0.3, 2, 0.7); // back of fin
+        setWeights(12, 1, 0.3, 2, 0.7); // back of fin
+        setWeights(13, 0, 0.3, 1, 0.5, 2, 0.2); // fin tip - blend of front bones
 
         this.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
         this.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
 
         // --- 4. Setup Material and SkinnedMesh ---
         this.material = new THREE.MeshStandardMaterial({
-            // purple
-            color: 0x800080,
+            color: 0x0099ff,
             side: THREE.DoubleSide,
             metalness: 0.1,
             roughness: 0.5,
@@ -230,21 +229,21 @@ export default class ComplexFish extends THREE.Object3D {
     }
 
     /**
-     * Animation loop - now animates bones instead of vertices
+     * Animation loop - now animates bones for horizontal swimming motion
      */
     update(time) {
         // Animation parameters
-        const amplitude = 0.3;  // How much the fish bends
-        const speed = 2;        // Animation speed
+        const amplitude = 0.25;  // How much the fish bends
+        const speed = 2.5;       // Animation speed
 
-        // Animate bone1 (front joint) - left-right rotation
-        this.bones[1].rotation.z = Math.sin(time * speed) * amplitude;
+        // Animate bone1 (front joint) - horizontal bending (Y-axis rotation)
+        this.bones[1].rotation.y = Math.sin(time * speed) * amplitude;
 
         // Animate bone2 (mid-body) - opposite phase for wave motion
-        this.bones[2].rotation.z = Math.sin(time * speed + Math.PI / 2) * amplitude * 0.8;
+        this.bones[2].rotation.y = Math.sin(time * speed + Math.PI / 2) * amplitude * 1.2;
 
         // Animate bone3 (tail) - more extreme movement
-        this.bones[3].rotation.z = Math.sin(time * speed + Math.PI) * amplitude * 1.2;
+        this.bones[3].rotation.y = Math.sin(time * speed + Math.PI) * amplitude * 1.5;
     }
 }
 
