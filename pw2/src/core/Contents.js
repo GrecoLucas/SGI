@@ -5,6 +5,7 @@ import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
+
 /**
  * This class contains the contents of the scene
  */
@@ -189,7 +190,10 @@ class Contents {
         }
         // Update life group inhabitants and ensure helpers exist
         this.aquarium?.lifeGroup?.traverse((obj) => {
-            if (obj instanceof ComplexFish) this._addSkeletonHelper(obj);
+            if (obj instanceof ComplexFish) {
+                this._addSkeletonHelper(obj);
+                obj.update(elapsedTime);
+            }
             if (obj instanceof Jellyfish) {
                 obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
             }
