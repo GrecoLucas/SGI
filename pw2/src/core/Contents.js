@@ -99,6 +99,15 @@ class Contents {
         this.app.scene.add(this.complexFish);
         all_the_fishes.push(this.complexFish);
 
+        // --- Skeleton Helper (for debugging) ---
+        const helper = new THREE.SkeletonHelper(this.complexFish);
+        if (!Array.isArray(helper.material)) {
+            const material = helper.material;
+            material.depthTest = false; // Make it render on top (xray)
+            material.depthWrite = false; // Good practice for overlays
+        }
+        this.app.scene.add(helper);
+
 
     }
 
