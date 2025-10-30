@@ -1,21 +1,5 @@
 import * as THREE from 'three';
 
-// Note on your import errors: 
-// The "MIME type" and "bare specifier" errors are related to your
-// local server setup, not this class's logic. You need to either:
-// 1. Use a bundler (like Vite or Webpack) which handles "bare specifiers" (e.g., 'three').
-// 2. Or, if not using a bundler, use an "import map" in your HTML to tell
-//    the browser what 'three' means.
-//    Example in your HTML <head>:
-//    <script type="importmap">
-//    {
-//      "imports": {
-//        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-//      }
-//    }
-//    </script>
-//    Then your `import * as THREE from 'three';` will work.
-
 export default class ComplexFish extends THREE.Object3D {
 
     constructor(scale_factor = 1) {
@@ -133,7 +117,6 @@ export default class ComplexFish extends THREE.Object3D {
         const x2 = -this.bodyLength;
         const y2 = 0;
 
-        // ** FIX for NaN Bug **
         // Prevent division by zero if headLength and bodyLength are equal.
         let slope = 0; // Default to a flat slope if they are equal
         if (Math.abs(x2 - x1) > 0.0001) { // Use an epsilon check for float comparison
@@ -163,7 +146,6 @@ export default class ComplexFish extends THREE.Object3D {
         // --- 3. Update the geometry attribute ---
         const positionAttribute = this.geometry.getAttribute('position');
 
-        // ** FIX for TypeScript Error **
         // Check if it's the expected attribute type before calling .set()
         if (positionAttribute instanceof THREE.InterleavedBufferAttribute) {
             console.error("Fish geometry has an unexpected InterleavedBufferAttribute. Cannot update.");
