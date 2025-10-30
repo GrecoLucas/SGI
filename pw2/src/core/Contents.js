@@ -3,7 +3,7 @@ import { Aquarium } from '../objects/Aquarium.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
 import { App } from './App.js';
-import { Lights } from './Lights.js'; 
+import { Lights } from './Lights.js';
 /**
  * This class contains the contents of the scene
  */
@@ -23,10 +23,10 @@ class Contents {
         // Axis
         this.axisEnabled = false;
         this.axis = null;
-        
+
         // Jellyfish animations
         this.jellyTentacleSpinEnabled = true;
-        this.jellyTentacleSpinSpeed = 0.12; 
+        this.jellyTentacleSpinSpeed = 0.12;
 
         // Plant animations
         this.plantSwayEnabled = true;
@@ -34,7 +34,7 @@ class Contents {
 
         // Random effect
         this.randomEffectValue = 0;
-        
+
         // Wireframe mode
         this.wireframeMode = false;
 
@@ -55,6 +55,16 @@ class Contents {
 
         // Bubble machine enabled
         this.bubbleMachineEnabled = false;
+
+        // Complex fish parameters
+        this.headLength = 1.0;
+        this.headHeight = 1.3;
+        this.headWidth = 1.6;
+        this.bodyLength = 5.0;
+        this.finHeight = 1.0;
+        this.finLength = 1.0;
+        this.dorsalFinHeight = 0.7;
+
 
     }
 
@@ -80,11 +90,49 @@ class Contents {
         // fish.position.set(0, 0, 0);
         // this.app.scene.add(fish);
 
-        // Add a complex fish inside the aquarium
-        //this.complexFish = new ComplexFish(0.5);
-        //this.complexFish.position.set(0, 2, 0);
-        //this.app.scene.add(this.complexFish);
+        let all_the_fishes = []; // global array to hold all fishes
 
+        // Add a complex fish at 0,0
+        // this.complexFish = new ComplexFish(0.5);
+        // this.complexFish.position.set(0, 2, 0);
+        // this.app.scene.add(this.complexFish);
+        // all_the_fishes.push(this.complexFish);
+
+
+    }
+
+    updateFishGeometry() {
+        // if (this.complexFish) {
+        //     // Call a new method on the fish itself, passing all the GUI parameters
+        //     console.log("Updating fish geometry from Contents");
+        //     console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
+        //     this.complexFish.updateGeometry(
+        //         this.headLength,
+        //         this.headHeight,
+        //         this.headWidth,
+        //         this.bodyLength,
+        //         this.finHeight,
+        //         this.finLength,
+        //         this.dorsalFinHeight
+        //     );
+        // }
+
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Jellyfish) {
+
+            }
+            if (obj instanceof ComplexFish) {
+                obj.updateGeometry(
+                    this.headLength,
+                    this.headHeight,
+                    this.headWidth,
+                    this.bodyLength,
+                    this.finHeight,
+                    this.finLength,
+                    this.dorsalFinHeight
+                );
+            }
+        });
 
     }
 
@@ -101,7 +149,7 @@ class Contents {
         }
         // Sync lights with options (allow GUI to update values live)
         this.lights?.update(this.lightOptions);
-        
+
         // Update bubble machine (only when enabled and present)
         if (this.bubbleMachineEnabled) {
             this.aquarium?.bubbleMachine?.update?.();
@@ -125,15 +173,15 @@ class Contents {
         const terrain = this.aquarium?.terrain;
         if (terrain) {
             if (this.plantSwayEnabled && terrain.plantsGroup) {
-                terrain.plantsGroup.children.forEach((child) => { 
+                terrain.plantsGroup.children.forEach((child) => {
                     if (typeof child['update'] === 'function') {
-                        child['update'](delta, this.plantSwaySpeed); 
+                        child['update'](delta, this.plantSwaySpeed);
                     }
                 });
             }
         }
     }
-    
+
     /**
      * Sets wireframe mode for all materials in the scene
      * @param {boolean} enabled - Whether to enable wireframe mode
@@ -156,5 +204,5 @@ class Contents {
     }
 
 }
- 
+
 export { Contents };

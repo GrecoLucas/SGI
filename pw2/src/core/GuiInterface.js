@@ -1,6 +1,5 @@
-import { App } from "./App.js";
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
-import { Jellyfish } from "../objects/life/Jellyfish.js";
+import { App } from "./App.js";
 
 /**
     This class customizes the gui interface for the app
@@ -110,17 +109,17 @@ class GuiInterface {
 
     renderingFolder() {
         const renderingFolder = this.datgui.addFolder('Rendering');
-        
+
         // Wireframe/Fill mode toggle
         renderingFolder.add(this.contents, 'wireframeMode').name('wireframe mode').onChange((v) => {
             if (this.contents) {
                 this.contents.setWireframeMode(v);
             }
         });
-        
+
         renderingFolder.close();
     }
-    
+
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
@@ -150,7 +149,57 @@ class GuiInterface {
         cameraFolder.close()
     }
 
+    fishFolder() {
+        // 1. Set default values on the 'contents' object, not 'this' (the GUI object).
+        //    (It's even better if these are set in the Contents constructor)
+        if (typeof this.contents.headLength === 'undefined') this.contents.headLength = 1.0;
+        if (typeof this.contents.headHeight === 'undefined') this.contents.headHeight = 1.3;
+        if (typeof this.contents.headWidth === 'undefined') this.contents.headWidth = 1.6;
+        if (typeof this.contents.bodyLength === 'undefined') this.contents.bodyLength = 4.0;
+        if (typeof this.contents.finHeight === 'undefined') this.contents.finHeight = 1.0;
+        if (typeof this.contents.finLength === 'undefined') this.contents.finLength = 1.0;
+        if (typeof this.contents.dorsalFinHeight === 'undefined') this.contents.dorsalFinHeight = 0.7;
 
+        // 2. Define an update function to be called on any change
+        const regenerateFish = () => {
+            // This function is called *after* the slider has already updated
+            // the value on 'this.contents'.
+
+            // We just need to tell the app to re-process that data.
+            if (this.app && typeof this.app.updateFishGeometry === 'function') {
+                this.app.updateFishGeometry();
+            } else {
+                // Log a warning if the update function doesn't exist
+                console.warn('Fish parameter changed. Implement this.app.updateFishGeometry() to see live updates.');
+
+                // This console.log is now correct, as it reads from 'this.contents'
+                console.log('New params:', {
+                    headLength: this.contents.headLength,
+                    headHeight: this.contents.headHeight,
+                    headWidth: this.contents.headWidth,
+                    bodyLength: this.contents.bodyLength,
+                    finHeight: this.contents.finHeight,
+                    finLength: this.contents.finLength,
+                    dorsalFinHeight: this.contents.dorsalFinHeight
+                });
+            }
+        };
+
+        // 3. Create the GUI folder
+        const fishFolder = this.datgui.addFolder('Fish');
+
+        // 4. Add sliders, binding directly to 'this.contents'
+        fishFolder.add(this.contents, 'headLength', 0.1, 3.0, 0.05).name('head length').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'headHeight', 0.1, 3.0, 0.05).name('head height').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'headWidth', 0.1, 4.0, 0.05).name('head width').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'bodyLength', 4, 10.0, 0.1).name('body length').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'finHeight', 0.1, 3.0, 0.05).name('fin height').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'finLength', 0.1, 3.0, 0.05).name('fin length').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'dorsalFinHeight', 0.1, 3.0, 0.05).name('dorsal fin height').onChange(regenerateFish);
+
+        // 5. Close the folder by default, just like cameraFolder
+        fishFolder.close();
+    }
     /**
      * Initialize the gui interface
      */
@@ -160,6 +209,7 @@ class GuiInterface {
         this.aquariumFolder()
         this.lightFolder()
         this.renderingFolder()
+        this.fishFolder()
     }
 }
 export { GuiInterface };
