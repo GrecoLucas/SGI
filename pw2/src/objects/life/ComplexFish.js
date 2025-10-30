@@ -26,13 +26,13 @@ export default class ComplexFish extends THREE.Object3D {
         bone0.add(bone1);
         bone1.add(bone2);
         bone2.add(bone3);
-        bone2.add(bone4);
+        bone3.add(bone4);
 
         // Position bones along the "spine" (x-axis)
         bone0.position.x = 0; // Head-point
         bone1.position.x = - (this.headLength); // Head
-        bone2.position.x = - (this.bodyLength / 2); // First half of body
-        bone3.position.x = - (this.bodyLength / 2); // Second half of body
+        bone2.position.x = - (this.bodyLength / 2) * 1.5; // First half of body
+        bone3.position.x = - (this.bodyLength / 2) * 1.5; // Second half of body
         bone4.position.x = - (this.finLength); // Fin
 
         this.bones.push(bone0, bone1, bone2, bone3, bone4);
@@ -126,12 +126,13 @@ export default class ComplexFish extends THREE.Object3D {
 
         // --- 4. Setup Material and SkinnedMesh ---
         this.material = new THREE.MeshStandardMaterial({
-            color: 0x0099ff,
+            // purple
+            color: 0x800080,
             side: THREE.DoubleSide,
             metalness: 0.1,
             roughness: 0.5,
             flatShading: true,
-            skinning: true
+            skinning: true // CRITICAL for skeletal animation
         });
 
         // Use SkinnedMesh instead of regular Mesh
@@ -159,6 +160,13 @@ export default class ComplexFish extends THREE.Object3D {
         this.finHeight = finHeight;
         this.finLength = finLength;
         this.dorsalFinHeight = dorsalFinHeight;
+
+        // Update bone positions to match new dimensions
+        this.bones[0].position.x = 0; // Head-point
+        this.bones[1].position.x = -this.headLength; // Head
+        this.bones[2].position.x = -(this.bodyLength / 2); // First half of body
+        this.bones[3].position.x = -(this.bodyLength / 2); // Second half of body
+        this.bones[4].position.x = -this.finLength; // Fin
 
         this._buildGeometry();
     }
