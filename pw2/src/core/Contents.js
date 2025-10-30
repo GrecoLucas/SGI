@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
+import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
 import { App } from './App.js';
