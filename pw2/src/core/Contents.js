@@ -112,20 +112,20 @@ class Contents {
     }
 
     updateFishGeometry() {
-        // if (this.complexFish) {
-        //     // Call a new method on the fish itself, passing all the GUI parameters
-        //     console.log("Updating fish geometry from Contents");
-        //     console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
-        //     this.complexFish.updateGeometry(
-        //         this.headLength,
-        //         this.headHeight,
-        //         this.headWidth,
-        //         this.bodyLength,
-        //         this.finHeight,
-        //         this.finLength,
-        //         this.dorsalFinHeight
-        //     );
-        // }
+        if (this.complexFish) {
+            // Call a new method on the fish itself, passing all the GUI parameters
+            console.log("Updating fish geometry from Contents");
+            console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
+            this.complexFish.updateGeometry(
+                this.headLength,
+                this.headHeight,
+                this.headWidth,
+                this.bodyLength,
+                this.finHeight,
+                this.finLength,
+                this.dorsalFinHeight
+            );
+        }
 
         this.aquarium?.lifeGroup?.traverse((obj) => {
             if (obj instanceof Jellyfish) {
@@ -190,6 +190,8 @@ class Contents {
                 });
             }
         }
+
+        this.complexFish?.update(elapsedTime);
     }
 
     /**
