@@ -1,25 +1,31 @@
 import * as THREE from 'three';
-
-// Note on your import errors: 
-// The "MIME type" and "bare specifier" errors are related to your
-// local server setup, not this class's logic. You need to either:
-// 1. Use a bundler (like Vite or Webpack) which handles "bare specifiers" (e.g., 'three').
-// 2. Or, if not using a bundler, use an "import map" in your HTML to tell
-//    the browser what 'three' means.
-//    Example in your HTML <head>:
-//    <script type="importmap">
-//    {
-//      "imports": {
-//        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-//      }
-//    }
-//    </script>
-//    Then your `import * as THREE from 'three';` will work.
-
 export default class ComplexFish extends THREE.Object3D {
 
     constructor(scale_factor = 1) {
         super();
+
+        // Movement / steering state
+        this.targetPosition = null;            // THREE.Vector3 or null
+        this.moveSpeed = 6.0;                  // units per second
+        this.turnSpeed = 6.0;                  // slerp factor 
+        this.arrivalThreshold = 0.5;           // distance to consider "arrived"
+
+        // internal temp vectors to avoid allocations
+        this._dir = new THREE.Vector3();
+        this._forward = new THREE.Vector3();
+        this._tmpQuat = new THREE.Quaternion();
+
+        // steering temporaries
+        this._tmp = { steer: new THREE.Vector3(), sum: new THREE.Vector3() };
+
+        // physics-like state for steering integration
+        this.velocity = new THREE.Vector3();
+
+        // increased speed/force so individual fishes move noticeably faster
+        this.maxSpeed = 6.0;   // units / second (was 5.0)
+        this.maxForce = 3.0;    // steering force (was 3.0)
+        this.turnSpeed = 2.0;   // allow faster turning when moving quicker
+        this.arrivalThreshold = 0.8; // larger arrival to avoid jitter
 
         // --- 1. Set default geometry properties ---
         this.headLength = 1.0;
@@ -66,12 +72,25 @@ export default class ComplexFish extends THREE.Object3D {
             (0 + 9), (1 + 9), (3 + 9)  // 9, 10, 12
         ];
 
+        const palettes = [
+            { name: 'blue', h: 210 / 360, s: 0.65, l: 0.45 },
+            { name: 'purple', h: 270 / 360, s: 0.65, l: 0.30 },
+            { name: 'pink', h: 330 / 360, s: 0.70, l: 0.48 },
+            { name: 'orange', h: 25 / 360, s: 0.75, l: 0.45 },
+            { name: 'red', h: 10 / 360, s: 0.70, l: 0.40 },
+            { name: "pink", h: 330 / 360, s: 0.70, l: 0.48 }
+        ];
+
         this.geometry.setIndex([...bodyIndices, ...finIndices]);
         this.geometry.setAttribute('position', new THREE.BufferAttribute(this.vertices, 3));
 
+        // pick a random palette entry and create a THREE.Color from HSL
+        const pick = palettes[Math.floor(Math.random() * palettes.length)];
+        const color = new THREE.Color().setHSL(pick.h, pick.s, pick.l);
+
         // --- 3. Setup Material and Mesh ---
         this.material = new THREE.MeshStandardMaterial({
-            color: 0x0099ff,
+            color: color,
             side: THREE.DoubleSide,
             metalness: 0.1,
             roughness: 0.5,
@@ -90,6 +109,94 @@ export default class ComplexFish extends THREE.Object3D {
         // This replaces the repeated code from the constructor
         this._buildGeometry();
     }
+
+
+    setTarget(pos) {
+        if (!pos) { this.targetPosition = null; return; }
+        this.targetPosition = pos.clone();
+    }    
+
+    clearTarget() {
+        this.targetPosition = null;
+    }
+
+    // Clamp vector length to maxLen 
+    limitVector(v, maxLen) {
+        const l2 = v.lengthSq();
+        if (l2 > maxLen * maxLen) v.multiplyScalar(maxLen / Math.sqrt(l2));
+        return v;
+    }
+
+    // Seek helper 
+    seek(target, arrivalRadius = 0) {
+        const desired = this._tmp.sum.subVectors(target, this.position);
+        const dist = desired.length();
+        if (dist < 1e-5) {
+            this._tmp.steer.set(0, 0, 0);
+            return this._tmp.steer;
+        }
+        let desiredSpeed = this.maxSpeed;
+        if (arrivalRadius > 0 && dist < arrivalRadius) {
+            desiredSpeed = this.maxSpeed * (dist / arrivalRadius);
+        }
+        desired.multiplyScalar(1 / dist).multiplyScalar(desiredSpeed);
+        // steer = desired - currentVel
+        const steer = this._tmp.steer.subVectors(desired, this.velocity);
+        return this.limitVector(steer, this.maxForce);
+    }
+
+    /**
+     * Integrate steering & move the fish. Call from Contents with delta seconds.
+     * Automatically cycles through userData.targets if available.
+     */
+    stepMovement(delta) {
+    if (delta <= 0) return;
+    const dt = Math.min(Math.max(delta, 0.005), 0.06);
+
+        // if no current target, try to get next from userData.targets (auto-cycle)
+        if (!this.targetPosition) {
+            const targets = this.userData.targets;
+            if (Array.isArray(targets) && targets.length > 0) {
+                const idx = (this.userData._targetIndex || 0) % targets.length;
+                this.setTarget(targets[idx].clone());
+            } else {
+                return; // no target and no targets list
+            }
+        }
+
+        // compute steering in world space (returns limited steer)
+        const steer = this.seek(this.targetPosition, this.arrivalThreshold);
+
+        // faster acceleration toward maxSpeed.
+        this.velocity.addScaledVector(steer, dt);
+        // apply milder damping so the fish retain speed more easily
+        this.velocity.multiplyScalar(0.985);
+        this.limitVector(this.velocity, this.maxSpeed);
+
+        // integrate position
+        this.position.addScaledVector(this.velocity, dt);
+
+        // face direction: align local +X to velocity (ComplexFish forward is +X)
+        if (this.velocity.lengthSq() > 1e-6) {
+            this._forward.copy(this.velocity).normalize();
+            const desiredQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), this._forward);
+            // smaller slerp step for smoother turning
+            this.quaternion.slerp(desiredQuat, Math.min(1, this.turnSpeed * dt));
+        }
+
+        // arrival check: advance to next target in cycle
+        const dist = this.position.distanceTo(this.targetPosition);
+        if (dist < this.arrivalThreshold) {
+            this.clearTarget();
+            // advance index for next call
+            const targets = this.userData.targets;
+            if (Array.isArray(targets) && targets.length > 0) {
+                const current = this.userData._targetIndex || 0;
+                this.userData._targetIndex = (current + 1) % targets.length;
+            }
+        }
+    }
+
 
     /**
      * Public method called by the GUI.

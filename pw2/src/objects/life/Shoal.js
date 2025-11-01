@@ -78,7 +78,7 @@ export default class Shoal extends THREE.Object3D {
 
     // Compute steering vector to steer from 'from' towards 'to' with optional arrival
     // Reuses temporary vectors to reduce allocations; returns a mutated temp vector.
-    _seek(from, to, currentVel, arrivalRadius = 0) {
+    seek(from, to, currentVel, arrivalRadius = 0) {
         const desired = this._tmp.sum.subVectors(to, from);
         const dist = desired.length();
         if (dist < 1e-5) {
@@ -162,7 +162,7 @@ export default class Shoal extends THREE.Object3D {
 
                 // cohesion
                 coh.multiplyScalar(1 / count);
-                const cohesionSteer = this._seek(pos, coh, vel);
+                const cohesionSteer = this.seek(pos, coh, vel);
 
                 // separation already points away; scale to maxForce
                 this.limitVector(sep, this.maxForce);
@@ -175,7 +175,7 @@ export default class Shoal extends THREE.Object3D {
             // goal seeking towards current target in local space
             if (goalLocal) {
                 // use arrival so fishes slow down near the goal and don't pass far beyond it
-                const goalSteer = this._seek(pos, this._tmp.goalLocal, vel, this.arrivalRadius);
+                const goalSteer = this.seek(pos, this._tmp.goalLocal, vel, this.arrivalRadius);
                 steer.addScaledVector(goalSteer, this.weightGoal);
             }
 

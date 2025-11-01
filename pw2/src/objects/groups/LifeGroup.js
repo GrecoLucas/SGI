@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {Jellyfish} from '../life/Jellyfish.js';
 import Shoal from '../life/Shoal.js';
+import {ComplexFish} from '../life/ComplexFish.js';
 class LifeGroup extends THREE.Object3D {
 
     /**
@@ -13,7 +14,7 @@ class LifeGroup extends THREE.Object3D {
     constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
         super();
 
-        this.types = [Jellyfish];
+        this.types = [Jellyfish, ComplexFish];
 
         // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
@@ -29,6 +30,7 @@ class LifeGroup extends THREE.Object3D {
 
         this.populate(this.count);
         this.addShoal();
+        this.assignRandomTargetsToFishes(3);
     }
 
     addShoal() {
@@ -118,6 +120,61 @@ class LifeGroup extends THREE.Object3D {
             inst.position.copy(pos);
             this.placed.push({ position: pos.clone(), radius: extents.horizontalRadius });
             this.add(inst);
+        }
+    }
+
+    /**
+     * Sample a random position inside the aquarium bounds (local coordinates of LifeGroup).
+     * This uses the same vertical bands as generateNonOverlappingPosition so fish stay within
+     * the comfortable swim area.
+     * @returns {THREE.Vector3}
+     */
+    _randomPositionInsideBounds() {
+        const halfW = Math.max(0, this.areaWidth / 2 - this.margin);
+        const halfD = Math.max(0, this.areaDepth / 2 - this.margin);
+
+        const minBand = this.areaHeight * 0.25;
+        const maxBand = this.areaHeight * 0.85;
+        const minY = Math.max(this.margin, minBand);
+        const maxY = Math.min(this.areaHeight - this.margin, maxBand);
+
+        const x = (Math.random() - 0.5) * 2 * halfW;
+        const z = (Math.random() - 0.5) * 2 * halfD;
+        const y = minY + Math.random() * (Math.max(0.0001, maxY - minY));
+
+        return new THREE.Vector3(x, y, z);
+    }
+
+    /**
+     * For each ComplexFish that is directly a child of this LifeGroup (i.e. NOT fishes
+     * managed by an internal Shoal), generate `targetCount` random positions inside
+     * the aquarium and store them on the fish as `userData.targets`. The fish's
+     * first target will be immediately assigned via `setTarget()`.
+     * @param {number} targetCount
+     */
+    assignRandomTargetsToFishes(targetCount = 3) {
+        if (targetCount <= 0) return;
+
+        for (const child of this.children) {
+            // Skip groups like Shoal (they are not ComplexFish instances directly)
+            if (child instanceof ComplexFish) {
+                // Only operate on fishes that are direct children of LifeGroup
+                if (child.parent !== this) continue;
+
+                const targets = [];
+                for (let i = 0; i < targetCount; i++) {
+                    targets.push(this._randomPositionInsideBounds());
+                }
+
+                // store on userData so we don't pollute the object's public API
+                child.userData.targets = targets;
+                child.userData._targetIndex = 0;
+
+                // assign first target immediately
+                if (typeof child.setTarget === 'function') {
+                    child.setTarget(targets[0].clone());
+                }
+            }
         }
     }
 

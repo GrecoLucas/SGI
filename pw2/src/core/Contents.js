@@ -163,6 +163,11 @@ class Contents {
             if (obj instanceof Shoal) {
                 obj.update(delta, elapsedTime);
             }
+            if (obj instanceof ComplexFish) {
+                // per-fish animation update
+                obj.update(elapsedTime);
+                if (typeof obj.stepMovement === 'function') obj.stepMovement(delta);
+            }
         });
 
 
