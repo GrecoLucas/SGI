@@ -32,9 +32,9 @@ export default class Shoal extends THREE.Object3D {
 
         this._startCentroidWorld = null; // captured on first update, world-space
         this._goals = [
-            new THREE.Vector3(-10, 16, -45),  // first goal
-            new THREE.Vector3(-5, 8, -12),    // second goal
-            new THREE.Vector3( 8, 12, -40),   // third goal
+            new THREE.Vector3(-10, 26, -45),  // first goal
+            new THREE.Vector3(-5, 18, -12),    // second goal
+            new THREE.Vector3( 8, 22, -40),   // third goal
         ];
 
         this._goalIndex = 0;

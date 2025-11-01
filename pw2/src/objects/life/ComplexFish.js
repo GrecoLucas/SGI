@@ -6,7 +6,7 @@ export default class ComplexFish extends THREE.Object3D {
 
         // Movement / steering state
         this.targetPosition = null;            // THREE.Vector3 or null
-        this.moveSpeed = 6.0;                  // units per second
+        this.moveSpeed = 2.0;                  // units per second
         this.turnSpeed = 6.0;                  // slerp factor 
         this.arrivalThreshold = 0.5;           // distance to consider "arrived"
 
@@ -22,10 +22,10 @@ export default class ComplexFish extends THREE.Object3D {
         this.velocity = new THREE.Vector3();
 
         // increased speed/force so individual fishes move noticeably faster
-        this.maxSpeed = 6.0;   // units / second (was 5.0)
-        this.maxForce = 3.0;    // steering force (was 3.0)
-        this.turnSpeed = 2.0;   // allow faster turning when moving quicker
-        this.arrivalThreshold = 0.8; // larger arrival to avoid jitter
+        this.maxSpeed = 4.0;   // units / second 
+        this.maxForce = 3.0;    // steering force
+        this.turnSpeed = 2.0;  
+        this.arrivalThreshold = 0.8; 
 
         // --- 1. Set default geometry properties ---
         this.headLength = 1.0;

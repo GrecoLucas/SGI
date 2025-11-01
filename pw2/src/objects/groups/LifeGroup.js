@@ -35,7 +35,7 @@ class LifeGroup extends THREE.Object3D {
 
     addShoal() {
         // Add a predefined shoal placed at a fixed offset
-        const shoalPosition = new THREE.Vector3(3, 8, 3);
+        const shoalPosition = new THREE.Vector3(3, 18, 5);
         const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6));
         shoal.position.copy(shoalPosition);
         this.add(shoal);
@@ -166,7 +166,6 @@ class LifeGroup extends THREE.Object3D {
                     targets.push(this._randomPositionInsideBounds());
                 }
 
-                // store on userData so we don't pollute the object's public API
                 child.userData.targets = targets;
                 child.userData._targetIndex = 0;
 

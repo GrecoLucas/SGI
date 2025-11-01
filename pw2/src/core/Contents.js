@@ -66,7 +66,38 @@ class Contents {
         this.finLength = 1.0;
         this.dorsalFinHeight = 0.7;
 
+        // Shoal parameters
+        this.shoalSeparationRadius = 2.6;
+        this.shoalMaxSpeed = 4.95;
+        this.shoalMaxForce = 5.22;
+        this.shoalWeightSeparation = 1.8;
+        this.shoalWeightAlignment = 0.8;
+        this.shoalWeightCohesion = 0.8;
+        this.shoalWeightGoal = 0.9;
+        this.shoalArrivalRadius = 1.2;
 
+
+    }
+
+    /**
+     * Apply the current Contents shoal parameters to any Shoal instances
+     * present in the aquarium.lifeGroup.
+     */
+    applyShoalSettings() {
+        if (!this.aquarium || !this.aquarium.lifeGroup) return;
+        this.aquarium.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                if (typeof this.shoalSeparationRadius === 'number') obj['separationRadius'] = this.shoalSeparationRadius;
+                if (typeof this.shoalMaxSpeed === 'number') obj['maxSpeed'] = this.shoalMaxSpeed;
+                if (typeof this.shoalMaxForce === 'number') obj['maxForce'] = this.shoalMaxForce;
+                if (typeof this.shoalWeightSeparation === 'number') obj['weightSeparation'] = this.shoalWeightSeparation;
+                if (typeof this.shoalWeightAlignment === 'number') obj['weightAlignment'] = this.shoalWeightAlignment;
+                if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
+                if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
+                if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
+            }
+
+        });
     }
 
     /**
