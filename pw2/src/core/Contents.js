@@ -211,7 +211,20 @@ class Contents {
         if (terrain) {
             if (this.plantSwayEnabled && terrain.plantsGroup) {
                 terrain.plantsGroup.children.forEach((child) => {
-                    if (typeof child['update'] === 'function') {
+                    if (child instanceof THREE.LOD) {
+                        // ensure camera is available from the app
+                        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+                        if (cam) child.update(cam);
+
+                        // call update on the highest-detail level object if it defines update
+                        if (child.levels && child.levels.length > 0) {
+                            const highObj = child.levels[0].object;
+                            if (highObj && typeof highObj['update'] === 'function') {
+                                highObj['update'](delta, this.plantSwaySpeed);
+                            }
+                        }
+                    } else if (typeof child['update'] === 'function') {
+                        // non-LOD child (older code paths)
                         child['update'](delta, this.plantSwaySpeed);
                     }
                 });
