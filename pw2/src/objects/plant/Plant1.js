@@ -263,7 +263,7 @@ class Plant1 extends THREE.Object3D {
 
         // wave parameters
         const baseAmplitude = 0.12 * (this.height / 2.0); // max sideways displacement
-        const frequency = 6.2; // how many waves along the height
+        const frequency = 2.2; // how many waves along the height
         const speed = 1.2; // internal speed multiplier
 
         for (let i = 0; i < arr.length; i += 3) {
