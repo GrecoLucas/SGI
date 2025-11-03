@@ -123,12 +123,6 @@ class LifeGroup extends THREE.Object3D {
         }
     }
 
-    /**
-     * Sample a random position inside the aquarium bounds (local coordinates of LifeGroup).
-     * This uses the same vertical bands as generateNonOverlappingPosition so fish stay within
-     * the comfortable swim area.
-     * @returns {THREE.Vector3}
-     */
     _randomPositionInsideBounds() {
         const halfW = Math.max(0, this.areaWidth / 2 - this.margin);
         const halfD = Math.max(0, this.areaDepth / 2 - this.margin);
@@ -145,13 +139,6 @@ class LifeGroup extends THREE.Object3D {
         return new THREE.Vector3(x, y, z);
     }
 
-    /**
-     * For each ComplexFish that is directly a child of this LifeGroup (i.e. NOT fishes
-     * managed by an internal Shoal), generate `targetCount` random positions inside
-     * the aquarium and store them on the fish as `userData.targets`. The fish's
-     * first target will be immediately assigned via `setTarget()`.
-     * @param {number} targetCount
-     */
     assignRandomTargetsToFishes(targetCount = 3) {
         if (targetCount <= 0) return;
 

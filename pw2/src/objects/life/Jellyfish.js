@@ -230,6 +230,37 @@ class Jellyfish extends THREE.Object3D {
             rotZphase: 0.7,
             offsetScale: 0.5
         });
+
+        this.movimentUpdate(delta);
+    }
+
+    movimentUpdate(delta = 0.016) {
+        const enabled = true;
+        if (!enabled) return;
+
+        // parameters
+        const driftRange = 0.4;    // range of vertical drift 
+        const period = 80.0;         // seconds per full up/down cycle
+
+        this._moveTime = (this._moveTime || 0) + delta;
+
+        if (!this._moveDir) this._moveDir = new THREE.Vector3();
+        // respects current orientation
+        this._moveDir.set(0, 1, 0).applyQuaternion(this.quaternion).normalize();
+
+        if (!this._baseMovePos) this._baseMovePos = this.position.clone();
+
+        // desacelearation 
+        const phase = (this._moveTime / Math.max(0.0001, period)) * Math.PI * 2;
+        const desiredDrift = Math.sin(phase) * driftRange;
+
+        if (this._moveOffset === undefined) this._moveOffset = 0;
+        const lerpFactor = 1 - delta;
+        this._moveOffset = THREE.MathUtils.lerp(this._moveOffset, desiredDrift, lerpFactor);
+
+        const totalOffset = this._moveOffset;
+
+        this.position.copy(this._baseMovePos).addScaledVector(this._moveDir, totalOffset);
     }
 }
 
