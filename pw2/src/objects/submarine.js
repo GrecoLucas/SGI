@@ -1,0 +1,256 @@
+import * as THREE from 'three';
+
+/**
+ * Simple submarine class
+ * - Horizontal capsule body
+ * - Vertical cylinder hatch on top
+ * - Optional L-shaped periscope
+ */
+export class Submarine extends THREE.Group {
+    constructor(includePeriscope = true) {
+        super();
+
+        this.includePeriscope = includePeriscope;
+
+        // Movement properties
+        this.acceleration = 0.1;
+        this.maxSpeed = 0.1;
+        this.currentSpeed = 0;
+        this.verticalSpeed = 0.05;
+        this.rotationSpeed = 0.05;
+        this.friction = 0.96; // Speed dampening when not accelerating
+
+        // Keyboard state
+        this.keys = {
+            w: false,
+            a: false,
+            s: false,
+            d: false,
+            p: false,
+            l: false
+        };
+
+        this.buildSubmarine();
+        this.setupKeyboardControls();
+    }
+
+    buildSubmarine() {
+        // Material for the submarine
+        const bodyMaterial = new THREE.MeshPhongMaterial({
+            color: 0x4a5568,
+            shininess: 30
+        });
+
+        // Create horizontal capsule body
+        this.createBody(bodyMaterial);
+
+        // Create vertical hatch
+        this.createHatch(bodyMaterial);
+
+        // Create periscope (optional)
+        if (this.includePeriscope) {
+            this.createPeriscope(bodyMaterial);
+        }
+    }
+
+    createBody(material) {
+        // Main body: horizontal capsule (cylinder with hemisphere caps)
+        const bodyLength = 3;
+        const bodyRadius = 0.5;
+
+        // Central cylinder
+        const cylinderGeometry = new THREE.CylinderGeometry(
+            bodyRadius,
+            bodyRadius,
+            bodyLength,
+            32
+        );
+        const cylinder = new THREE.Mesh(cylinderGeometry, material);
+        // Rotate to make it horizontal (along X-axis, pointing forward in Z direction)
+        cylinder.rotation.x = Math.PI / 2;
+        this.add(cylinder);
+
+        // Front hemisphere (nose) - points in +Z direction
+        const frontHemisphereGeometry = new THREE.SphereGeometry(
+            bodyRadius,
+            32,
+            16,
+            0,
+            Math.PI * 2,
+            0,
+            Math.PI / 2
+        );
+        const frontHemisphere = new THREE.Mesh(frontHemisphereGeometry, material);
+        frontHemisphere.position.z = bodyLength / 2;
+        frontHemisphere.rotation.x = Math.PI / 2;
+        this.add(frontHemisphere);
+
+        // Back hemisphere (tail) - points in -Z direction
+        const backHemisphereGeometry = new THREE.SphereGeometry(
+            bodyRadius,
+            32,
+            16,
+            0,
+            Math.PI * 2,
+            0,
+            Math.PI / 2
+        );
+        const backHemisphere = new THREE.Mesh(backHemisphereGeometry, material);
+        backHemisphere.position.z = -bodyLength / 2;
+        backHemisphere.rotation.x = -Math.PI / 2;
+        this.add(backHemisphere);
+    }
+
+    createHatch(material) {
+        // Vertical cylinder for the hatch
+        const hatchHeight = 0.4;
+        const hatchRadius = 0.2;
+
+        const hatchGeometry = new THREE.CylinderGeometry(
+            hatchRadius,
+            hatchRadius,
+            hatchHeight,
+            32
+        );
+        const hatch = new THREE.Mesh(hatchGeometry, material);
+        // Position on top of the submarine body
+        hatch.position.y = 0.5 + hatchHeight / 2;
+        hatch.position.z = -0.5; // Slightly towards the back
+        this.add(hatch);
+
+        // Add a small cap on top of the hatch
+        const capGeometry = new THREE.CylinderGeometry(
+            hatchRadius * 1.2,
+            hatchRadius * 1.2,
+            0.05,
+            32
+        );
+        const cap = new THREE.Mesh(capGeometry, material);
+        cap.position.y = 0.5 + hatchHeight + 0.025;
+        cap.position.z = -0.5;
+        this.add(cap);
+    }
+
+    createPeriscope(material) {
+        // L-shaped periscope tube
+        const tubeRadius = 0.05;
+
+        // Vertical part of the periscope
+        const verticalHeight = 0.8;
+        const verticalGeometry = new THREE.CylinderGeometry(
+            tubeRadius,
+            tubeRadius,
+            verticalHeight,
+            16
+        );
+        const verticalTube = new THREE.Mesh(verticalGeometry, material);
+        verticalTube.position.y = 0.5 + verticalHeight / 2;
+        verticalTube.position.z = 0.8; // Towards the front
+        this.add(verticalTube);
+
+        // Horizontal part of the periscope (at the top)
+        const horizontalLength = 0.3;
+        const horizontalGeometry = new THREE.CylinderGeometry(
+            tubeRadius,
+            tubeRadius,
+            horizontalLength,
+            16
+        );
+        const horizontalTube = new THREE.Mesh(horizontalGeometry, material);
+        horizontalTube.rotation.x = Math.PI / 2;
+        horizontalTube.position.y = 0.5 + verticalHeight;
+        horizontalTube.position.z = 0.8 + horizontalLength / 2;
+        this.add(horizontalTube);
+
+        // Small periscope lens/cap at the end
+        const lensGeometry = new THREE.SphereGeometry(tubeRadius * 1.5, 16, 16);
+        const lensMaterial = new THREE.MeshPhongMaterial({
+            color: 0x333333,
+            shininess: 80
+        });
+        const lens = new THREE.Mesh(lensGeometry, lensMaterial);
+        lens.position.y = 0.5 + verticalHeight;
+        lens.position.z = 0.8 + horizontalLength;
+        this.add(lens);
+    }
+
+    /**
+     * Setup keyboard event listeners
+     */
+    setupKeyboardControls() {
+        this.onKeyDown = (event) => {
+            const key = event.key.toLowerCase();
+            if (key in this.keys) {
+                this.keys[key] = true;
+            }
+        };
+
+        this.onKeyUp = (event) => {
+            const key = event.key.toLowerCase();
+            if (key in this.keys) {
+                this.keys[key] = false;
+            }
+        };
+
+        window.addEventListener('keydown', this.onKeyDown);
+        window.addEventListener('keyup', this.onKeyUp);
+    }
+
+    /**
+     * Remove keyboard event listeners (call when removing submarine)
+     */
+    dispose() {
+        window.removeEventListener('keydown', this.onKeyDown);
+        window.removeEventListener('keyup', this.onKeyUp);
+    }
+
+    /**
+     * Update method for animation and movement
+     */
+    update(deltaTime) {
+        if (!deltaTime) return;
+
+        // Acceleration/deceleration (W/S)
+        if (this.keys.w) {
+            this.currentSpeed += this.acceleration * deltaTime;
+            if (this.currentSpeed > this.maxSpeed) {
+                this.currentSpeed = this.maxSpeed;
+            }
+        }
+        if (this.keys.s) {
+            this.currentSpeed -= this.acceleration * deltaTime;
+            if (this.currentSpeed < -this.maxSpeed) {
+                this.currentSpeed = -this.maxSpeed;
+            }
+        }
+
+        // Apply friction when not accelerating
+        if (!this.keys.w && !this.keys.s) {
+            this.currentSpeed *= this.friction;
+            // Stop completely when speed is very low
+            if (Math.abs(this.currentSpeed) < 0.001) {
+                this.currentSpeed = 0;
+            }
+        }
+
+        // Move in the direction the submarine is pointing
+        this.position.x += Math.sin(this.rotation.y) * this.currentSpeed * deltaTime;
+        this.position.z += Math.cos(this.rotation.y) * this.currentSpeed * deltaTime;
+
+        // Left/right rotation (A/D)
+        if (this.keys.a) {
+            this.rotation.y += this.rotationSpeed * deltaTime;
+        }
+        if (this.keys.d) {
+            this.rotation.y -= this.rotationSpeed * deltaTime;
+        }
+
+        // Vertical movement (P = up, L = down)
+        if (this.keys.p) {
+            this.position.y += this.verticalSpeed * deltaTime;
+        }
+        if (this.keys.l) {
+            this.position.y -= this.verticalSpeed * deltaTime;
+        }
+    }
+}

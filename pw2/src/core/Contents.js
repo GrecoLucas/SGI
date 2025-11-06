@@ -3,6 +3,7 @@ import { Aquarium } from '../objects/Aquarium.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
+import { Submarine } from '../objects/submarine.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
 
@@ -135,6 +136,12 @@ class Contents {
         this.complexFish.position.set(0, 4, 0);
         this.app.scene.add(this.complexFish);
         this._addSkeletonHelper(this.complexFish);
+
+        // Add a submarine at 0 5 0
+        this.submarine = new Submarine();
+        this.submarine.position.set(0, 5, 0);
+        this.app.scene.add(this.submarine);
+
 
     }
 
@@ -274,6 +281,11 @@ class Contents {
         }
 
         this.complexFish?.update(elapsedTime);
+
+        // Update submarine movement
+        if (this.submarine && typeof this.submarine.update === 'function') {
+            this.submarine.update(delta);
+        }
     }
 
     /**
