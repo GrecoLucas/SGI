@@ -156,7 +156,7 @@ export default class ComplexFish extends THREE.Object3D {
         this._buildGeometry();
     }
 
-    updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight) {
+    updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight, swimSpeed, swimAmplitude) {
         this.headLength = headLength;
         this.headHeight = headHeight;
         this.headWidth = headWidth;
@@ -164,6 +164,8 @@ export default class ComplexFish extends THREE.Object3D {
         this.finHeight = finHeight;
         this.finLength = finLength;
         this.dorsalFinHeight = dorsalFinHeight;
+        this.swimSpeed = swimSpeed;
+        this.swimAmplitude = swimAmplitude;
 
         // Update bone positions to match new dimensions
         this.bones[0].position.x = 0; // Head-point

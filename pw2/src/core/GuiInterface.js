@@ -159,6 +159,9 @@ class GuiInterface {
         if (typeof this.contents.finHeight === 'undefined') this.contents.finHeight = 1.0;
         if (typeof this.contents.finLength === 'undefined') this.contents.finLength = 1.0;
         if (typeof this.contents.dorsalFinHeight === 'undefined') this.contents.dorsalFinHeight = 0.7;
+        if (typeof this.contents.swimSpeed === 'undefined') this.contents.swimSpeed = 2.5;
+        if (typeof this.contents.swimAmplitude === 'undefined') this.contents.swimAmplitude = 0.25;
+        if (typeof this.contents.fishHelpersVisible === 'undefined') this.contents.fishHelpersVisible = false;
 
         // 2. Define an update function to be called on any change
         const regenerateFish = () => {
@@ -180,7 +183,9 @@ class GuiInterface {
                     bodyLength: this.contents.bodyLength,
                     finHeight: this.contents.finHeight,
                     finLength: this.contents.finLength,
-                    dorsalFinHeight: this.contents.dorsalFinHeight
+                    dorsalFinHeight: this.contents.dorsalFinHeight,
+                    swimSpeed: this.contents.swimSpeed,
+                    swimAmplitude: this.contents.swimAmplitude
                 });
             }
         };
@@ -201,6 +206,9 @@ class GuiInterface {
         fishFolder.add(this.contents, 'finHeight', 0.1, 3.0, 0.05).name('fin height').onChange(regenerateFish);
         fishFolder.add(this.contents, 'finLength', 0.1, 3.0, 0.05).name('fin length').onChange(regenerateFish);
         fishFolder.add(this.contents, 'dorsalFinHeight', 0.1, 3.0, 0.05).name('dorsal fin height').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'swimSpeed', 0.1, 10.0, 0.1).name('swim speed').onChange(regenerateFish);
+        fishFolder.add(this.contents, 'swimAmplitude', 0.05, 1.0, 0.01).name('swim amplitude').onChange(regenerateFish);
+
 
         // 5. Close the folder by default, just like cameraFolder
         fishFolder.close();

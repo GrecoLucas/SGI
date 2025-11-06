@@ -66,6 +66,8 @@ class Contents {
         this.finHeight = 1.0;
         this.finLength = 1.0;
         this.dorsalFinHeight = 0.7;
+        this.swimSpeed = 2.5;
+        this.swimAmplitude = 0.25;
 
         this.fishHelpersVisible = true;
         this.fishHelperMap = new Map();
@@ -147,7 +149,9 @@ class Contents {
                 this.bodyLength,
                 this.finHeight,
                 this.finLength,
-                this.dorsalFinHeight
+                this.dorsalFinHeight,
+                this.swimSpeed,
+                this.swimAmplitude
             );
         }
 
