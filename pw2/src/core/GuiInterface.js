@@ -213,6 +213,49 @@ class GuiInterface {
         // 5. Close the folder by default, just like cameraFolder
         fishFolder.close();
     }
+
+    shoalFolder() {
+        if (typeof this.contents.shoalSeparationRadius === 'undefined') this.contents.shoalSeparationRadius = 2.6;
+        if (typeof this.contents.shoalMaxSpeed === 'undefined') this.contents.shoalMaxSpeed = 4.95;
+        if (typeof this.contents.shoalMaxForce === 'undefined') this.contents.shoalMaxForce = 5.22;
+        if (typeof this.contents.shoalWeightSeparation === 'undefined') this.contents.shoalWeightSeparation = 1.8;
+        if (typeof this.contents.shoalWeightAlignment === 'undefined') this.contents.shoalWeightAlignment = 0.8;
+        if (typeof this.contents.shoalWeightCohesion === 'undefined') this.contents.shoalWeightCohesion = 0.8;
+        if (typeof this.contents.shoalWeightGoal === 'undefined') this.contents.shoalWeightGoal = 0.9;
+        if (typeof this.contents.shoalArrivalRadius === 'undefined') this.contents.shoalArrivalRadius = 1.2;
+
+        const applySettings = () => {
+            if (this.contents && typeof this.contents.applyShoalSettings === 'function') {
+                this.contents.applyShoalSettings();
+            } else if (this.app && this.app.contents && typeof this.app.contents.applyShoalSettings === 'function') {
+                this.app.contents.applyShoalSettings();
+            }
+        };
+
+        const shoalFolder = this.datgui.addFolder('Shoal');
+
+        // Dynamics subfolder: separation radius, max speed, max force
+        const dynamicsFolder = shoalFolder.addFolder('Dynamics');
+        dynamicsFolder.add(this.contents, 'shoalSeparationRadius', 0.1, 10, 0.05).name('separation radius').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalMaxSpeed', 0.1, 10, 0.05).name('max speed').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalMaxForce', 0.1, 20, 0.05).name('max force').onChange(applySettings);
+        dynamicsFolder.close();
+
+        // Weights subfolder: separation, alignment, cohesion, goal
+        const weightsFolder = shoalFolder.addFolder('Weights');
+        weightsFolder.add(this.contents, 'shoalWeightSeparation', 0, 5, 0.05).name('separation').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightAlignment', 0, 5, 0.05).name('alignment').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightCohesion', 0, 5, 0.05).name('cohesion').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightGoal', 0, 5, 0.05).name('goal').onChange(applySettings);
+        weightsFolder.close();
+
+        // Arrival / other parameters
+        const otherFolder = shoalFolder.addFolder('Other');
+        otherFolder.add(this.contents, 'shoalArrivalRadius', 0, 5, 0.05).name('arrival radius').onChange(applySettings);
+        otherFolder.close();
+
+        shoalFolder.close();
+    }
     /**
      * Initialize the gui interface
      */
@@ -223,6 +266,7 @@ class GuiInterface {
         this.lightFolder()
         this.renderingFolder()
         this.fishFolder()
+        this.shoalFolder()
     }
 }
 export { GuiInterface };

@@ -72,7 +72,38 @@ class Contents {
         this.fishHelpersVisible = true;
         this.fishHelperMap = new Map();
 
+        // Shoal parameters
+        this.shoalSeparationRadius = 2.6;
+        this.shoalMaxSpeed = 4.95;
+        this.shoalMaxForce = 5.22;
+        this.shoalWeightSeparation = 1.8;
+        this.shoalWeightAlignment = 0.8;
+        this.shoalWeightCohesion = 0.8;
+        this.shoalWeightGoal = 0.9;
+        this.shoalArrivalRadius = 1.2;
 
+
+    }
+
+    /**
+     * Apply the current Contents shoal parameters to any Shoal instances
+     * present in the aquarium.lifeGroup.
+     */
+    applyShoalSettings() {
+        if (!this.aquarium || !this.aquarium.lifeGroup) return;
+        this.aquarium.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                if (typeof this.shoalSeparationRadius === 'number') obj['separationRadius'] = this.shoalSeparationRadius;
+                if (typeof this.shoalMaxSpeed === 'number') obj['maxSpeed'] = this.shoalMaxSpeed;
+                if (typeof this.shoalMaxForce === 'number') obj['maxForce'] = this.shoalMaxForce;
+                if (typeof this.shoalWeightSeparation === 'number') obj['weightSeparation'] = this.shoalWeightSeparation;
+                if (typeof this.shoalWeightAlignment === 'number') obj['weightAlignment'] = this.shoalWeightAlignment;
+                if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
+                if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
+                if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
+            }
+
+        });
     }
 
     /**
@@ -204,6 +235,11 @@ class Contents {
             if (obj instanceof Shoal) {
                 obj.update(delta, elapsedTime);
             }
+            if (obj instanceof ComplexFish) {
+                // per-fish animation update
+                obj.update(elapsedTime);
+                if (typeof obj.stepMovement === 'function') obj.stepMovement(delta);
+            }
         });
 
 
@@ -216,7 +252,20 @@ class Contents {
         if (terrain) {
             if (this.plantSwayEnabled && terrain.plantsGroup) {
                 terrain.plantsGroup.children.forEach((child) => {
-                    if (typeof child['update'] === 'function') {
+                    if (child instanceof THREE.LOD) {
+                        // ensure camera is available from the app
+                        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+                        if (cam) child.update(cam);
+
+                        // call update on the highest-detail level object if it defines update
+                        if (child.levels && child.levels.length > 0) {
+                            const highObj = child.levels[0].object;
+                            if (highObj && typeof highObj['update'] === 'function') {
+                                highObj['update'](delta, this.plantSwaySpeed);
+                            }
+                        }
+                    } else if (typeof child['update'] === 'function') {
+                        // non-LOD child (older code paths)
                         child['update'](delta, this.plantSwaySpeed);
                     }
                 });

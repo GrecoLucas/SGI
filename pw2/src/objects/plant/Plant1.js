@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 
 class Plant1 extends THREE.Object3D {
-    constructor(randomColor) {
+    constructor(randomColor, geometry = 4) {
         super();
 
         // L-system parameters
-        this.segments = 10; // L-system iteration depth
+        this.segments = 6; // L-system iteration depth 
         this.baseRadius = 0.02; // base radius for branches
         this.degreeSpan = 25; 
-        this.height = 0.06; // base length for F
-
+        this.height = 0.1; // base length for F
+        this.geometry = geometry; 
         // colors 
         const greenBase = THREE.MathUtils.lerp(0.20, 0.45, randomColor);
         this.branchColor = new THREE.Color().setHSL(greenBase - 0.05, 0.45, 0.35);
@@ -28,8 +28,9 @@ class Plant1 extends THREE.Object3D {
         };
 
         // reusable geometries/materials to avoid recreating them
-        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, 8, 1);
-        this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor });
+        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
+        this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
+        this._branchMat.needsUpdate = true;
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);
@@ -38,6 +39,8 @@ class Plant1 extends THREE.Object3D {
         // sway animation state 
         this._swayPhase = Math.random() * Math.PI * 2;
         this._swayAmplitude = 0.04 + Math.random() * 0.06; 
+        // time accumulator for vertex-wave animation 
+        this.time = 0;
     }
 
 
@@ -77,15 +80,76 @@ class Plant1 extends THREE.Object3D {
         return current;
     }
 
-    // renderPlant: creates instanced meshes for the plant based on the L-system sentence
     renderPlant(sentence) {
+        // Merge all branch geometries into a single BufferGeometry so we can
+        // deform vertices on the CPU per-frame. This is less efficient than
+        // GPU vertex-shader animation but matches the behavior you requested.
         const branchMatrices = this.stateMachine(sentence);
-
         const instanceCount = branchMatrices.length;
+        if (instanceCount === 0) return;
 
-        const inst = new THREE.InstancedMesh(this._branchGeom, this._branchMat, instanceCount);
-        for (let i = 0; i < instanceCount; i++) inst.setMatrixAt(i, branchMatrices[i]);
-        this.add(inst);
+        // merge all branch geometries into one BufferGeometry
+        const mergedGeometry = new THREE.BufferGeometry();
+        const positions = [];
+        const normals = [];
+        const indices = [];
+
+        let vertexOffset = 0;
+        const tempGeom = this._branchGeom.clone();
+
+        for (let i = 0; i < instanceCount; i++) {
+            const matrix = branchMatrices[i];
+            const clonedGeom = tempGeom.clone();
+            clonedGeom.applyMatrix4(matrix);
+
+            const pos = clonedGeom.attributes.position.array;
+            const norm = clonedGeom.attributes.normal.array;
+            const idx = clonedGeom.index ? clonedGeom.index.array : null;
+
+            // push position and normal arrays
+            for (let k = 0; k < pos.length; k++) positions.push(pos[k]);
+            for (let k = 0; k < norm.length; k++) normals.push(norm[k]);
+
+            if (idx) {
+                for (let j = 0; j < idx.length; j++) {
+                    indices.push(idx[j] + vertexOffset);
+                }
+            }
+
+            vertexOffset += pos.length / 3;
+        }
+
+        mergedGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        mergedGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+        if (indices.length > 0) mergedGeometry.setIndex(indices);
+
+        const mesh = new THREE.Mesh(mergedGeometry, this._branchMat);
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+
+        // store mesh and original positions for CPU deformation
+        this.mesh = mesh;
+        this.add(mesh);
+
+        const posAttr = this.mesh.geometry.attributes.position;
+        this.originalPositions = new Float32Array(posAttr.array.length);
+        this.originalPositions.set(posAttr.array);
+
+        // compute height bounds for normalization
+        let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
+        for (let i = 1; i < this.originalPositions.length; i += 3) {
+            const y = this.originalPositions[i];
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+        }
+        if (minY === Number.POSITIVE_INFINITY) { minY = 0; maxY = 1; }
+        this.height = Math.max(0.001, maxY - minY);
+
+        // Pre-calculate animation constants for performance
+        this.invHeight = 1.0 / this.height;
+        this.waveFrequency = 2.2;
+        this.waveSpeed = 2.0;
+        this.baseAmplitude = 0.12 * (this.height / 2.0);
     }
 
     // stateMachine: interprets the L-system sentence and returns branch transformation matrices
@@ -187,15 +251,45 @@ class Plant1 extends THREE.Object3D {
         return matrices;
     }
 
+    // Animation with sin wave vertex displacement
+    update(delta = 0.016, swaySpeed = 0.3) {
+        if (!this.mesh || !this.originalPositions) return;
 
-    // Animation update 
-    update(delta = 0.016, swaySpeed) {
-        this._swayPhase += swaySpeed * delta;
+        // accumulate time scaled by swaySpeed 
+        this.time += delta * swaySpeed;
 
-        const sway = Math.sin(this._swayPhase) * this._swayAmplitude;
+        const pos = this.mesh.geometry.attributes.position;
+        const arr = pos.array;
 
-        this.rotation.x = sway * 0.35;
-        this.rotation.z = sway * 0.65;
+        // wave parameters
+        const baseAmplitude = 0.12 * (this.height / 2.0); // max sideways displacement
+        const frequency = 2.2; // how many waves along the height
+        const speed = 1.2; // internal speed multiplier
+
+        for (let i = 0; i < arr.length; i += 3) {
+            // original position
+            const x0 = this.originalPositions[i];
+            const y = this.originalPositions[i + 1];
+            const z0 = this.originalPositions[i + 2];
+
+            // normalized height from base (0) to top (1)
+            const t = THREE.MathUtils.clamp(y / this.height, 0, 1);
+
+            // amplitude attenuates near the base and increases toward the tip
+            const amplitude = baseAmplitude * (0.2 + 0.8 * t);
+
+            // phase depends on y so different points along Y are offset
+            const phase = y * frequency + this.time * speed;
+
+            // compute lateral offset (along X). You can switch to Z if desired.
+            const wave = Math.sin(phase) * amplitude;
+
+            arr[i] = x0 + wave; // update X           
+            arr[i + 1] = y;
+            arr[i + 2] = z0;
+        }
+
+        pos.needsUpdate = true;
     }
 
 }
