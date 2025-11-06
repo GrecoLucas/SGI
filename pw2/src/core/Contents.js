@@ -198,7 +198,9 @@ class Contents {
                     this.bodyLength,
                     this.finHeight,
                     this.finLength,
-                    this.dorsalFinHeight
+                    this.dorsalFinHeight,
+                    this.swimSpeed,
+                    this.swimAmplitude
                 );
             }
         });
