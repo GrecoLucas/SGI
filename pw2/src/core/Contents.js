@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
+import { BlenderFish } from '../objects/blender_fish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
@@ -142,6 +143,10 @@ class Contents {
         this.submarine.position.set(0, 5, 0);
         this.app.scene.add(this.submarine);
 
+        // Add a Blender fish at 2,4,2
+        const blenderFish = new BlenderFish(0.5);
+        blenderFish.position.set(2, 6, 2);
+        this.app.scene.add(blenderFish);
 
     }
 
