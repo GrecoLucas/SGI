@@ -138,18 +138,18 @@ class Corals extends THREE.Object3D {
         // low: very cheap sphere or flattened sphere using instance base radius (kept simple)
         let low;
         if (CoralType === Coral1) {
-            const lowGeom = new THREE.SphereGeometry(Math.max(0.25 * scale, 0.6 * baseRadius * scale), 6, 4);
-            const lowMat = new THREE.MeshBasicMaterial({ color: proxyColor });
+            const lowGeom = new THREE.SphereGeometry(Math.max(0.3 * scale, 0.8 * baseRadius * scale), 8, 6);
+            const lowMat = new THREE.MeshStandardMaterial({ color: proxyColor, roughness: 1, metalness: 0 });
             low = new THREE.Mesh(lowGeom, lowMat);
-            low.position.y = Math.max(0.08 * scale, 0.3 * baseRadius * scale);
+            low.position.y = Math.max(0.1 * scale, 0.3 * baseRadius * scale);
         } else if (CoralType === Coral2) {
             const lowGeom = new THREE.SphereGeometry(Math.max(0.3 * scale, 0.8 * baseRadius * scale), 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-            const lowMat = new THREE.MeshBasicMaterial({ color: proxyColor });
+            const lowMat = new THREE.MeshStandardMaterial({ color: proxyColor, roughness: 1, metalness: 0 });
             low = new THREE.Mesh(lowGeom, lowMat);
             low.position.y = Math.max(0.08 * scale, 0.28 * baseRadius * scale);
         } else {
             const lowGeom = new THREE.SphereGeometry(0.3 * scale, 6, 4);
-            const lowMat = new THREE.MeshBasicMaterial({ color: proxyColor });
+            const lowMat = new THREE.MeshStandardMaterial({ color: proxyColor, roughness: 1, metalness: 0 });
             low = new THREE.Mesh(lowGeom, lowMat);
             low.position.y = 0.18 * scale;
         }

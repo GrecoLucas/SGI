@@ -136,7 +136,6 @@ class Contents {
         this.app.scene.add(this.complexFish);
         this._addSkeletonHelper(this.complexFish);
 
-
     }
 
     setFishHelpersVisible(visible) {

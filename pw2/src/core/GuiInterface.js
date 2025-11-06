@@ -66,6 +66,7 @@ class GuiInterface {
         DirectionalLight.close();
         lightFolder.close();
     }
+
     aquariumFolder() {
         const aquariumFolder = this.datgui.addFolder('Aquarium');
 
@@ -236,22 +237,22 @@ class GuiInterface {
 
         // Dynamics subfolder: separation radius, max speed, max force
         const dynamicsFolder = shoalFolder.addFolder('Dynamics');
-        dynamicsFolder.add(this.contents, 'shoalSeparationRadius', 0.1, 10, 0.05).name('separation radius').onChange(applySettings);
-        dynamicsFolder.add(this.contents, 'shoalMaxSpeed', 0.1, 10, 0.05).name('max speed').onChange(applySettings);
-        dynamicsFolder.add(this.contents, 'shoalMaxForce', 0.1, 20, 0.05).name('max force').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalSeparationRadius', 0, 20, 0.05).name('separation radius').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalMaxSpeed', 0, 20, 0.05).name('max speed').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalMaxForce', 0, 20, 0.05).name('max force').onChange(applySettings);
         dynamicsFolder.close();
 
         // Weights subfolder: separation, alignment, cohesion, goal
         const weightsFolder = shoalFolder.addFolder('Weights');
-        weightsFolder.add(this.contents, 'shoalWeightSeparation', 0, 5, 0.05).name('separation').onChange(applySettings);
-        weightsFolder.add(this.contents, 'shoalWeightAlignment', 0, 5, 0.05).name('alignment').onChange(applySettings);
-        weightsFolder.add(this.contents, 'shoalWeightCohesion', 0, 5, 0.05).name('cohesion').onChange(applySettings);
-        weightsFolder.add(this.contents, 'shoalWeightGoal', 0, 5, 0.05).name('goal').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightSeparation', 0, 20, 0.05).name('separation').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightAlignment', 0, 20, 0.05).name('alignment').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightCohesion', 0, 20, 0.05).name('cohesion').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightGoal', 0, 20, 0.05).name('goal').onChange(applySettings);
         weightsFolder.close();
 
         // Arrival / other parameters
         const otherFolder = shoalFolder.addFolder('Other');
-        otherFolder.add(this.contents, 'shoalArrivalRadius', 0, 5, 0.05).name('arrival radius').onChange(applySettings);
+        otherFolder.add(this.contents, 'shoalArrivalRadius', 0, 20, 0.05).name('arrival radius').onChange(applySettings);
         otherFolder.close();
 
         shoalFolder.close();
