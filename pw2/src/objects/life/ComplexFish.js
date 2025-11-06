@@ -14,6 +14,11 @@ export default class ComplexFish extends THREE.Object3D {
         this.finLength = 1.0;
         this.dorsalFinHeight = 0.7;
 
+        // Swim cycle parameters for skeletal animation
+        this.swimSpeed = 2.5;
+        this.swimAmplitude = 0.25;
+        this.animationPhase = Math.random() * Math.PI * 2;
+
         // --- Setup Bones and Skeleton ---
         this.bones = [];
         const bone0 = new THREE.Bone(); // Head/Root
@@ -130,9 +135,9 @@ export default class ComplexFish extends THREE.Object3D {
             side: THREE.DoubleSide,
             metalness: 0.1,
             roughness: 0.5,
-            flatShading: true,
-            skinning: true // CRITICAL for skeletal animation
+            flatShading: true
         });
+    /** @type {any} */ (this.material).skinning = true; // ensure bones influence the mesh
 
         // Use SkinnedMesh instead of regular Mesh
         this.mesh = new THREE.SkinnedMesh(this.geometry, this.material);
@@ -233,17 +238,22 @@ export default class ComplexFish extends THREE.Object3D {
      */
     update(time) {
         // Animation parameters
-        const amplitude = 0.25;  // How much the fish bends
-        const speed = 2.5;       // Animation speed
+        const resolvedTime = typeof time === 'number'
+            ? time
+            : ((typeof performance !== 'undefined' && typeof performance.now === 'function')
+                ? performance.now() * 0.001
+                : Date.now() * 0.001);
+
+        const swimArg = resolvedTime * this.swimSpeed + this.animationPhase;
 
         // Animate bone1 (front joint) - horizontal bending (Y-axis rotation)
-        this.bones[1].rotation.y = Math.sin(time * speed) * amplitude;
+        this.bones[1].rotation.y = Math.sin(swimArg) * this.swimAmplitude;
 
         // Animate bone2 (mid-body) - opposite phase for wave motion
-        this.bones[2].rotation.y = Math.sin(time * speed + Math.PI / 2) * amplitude * 1.2;
+        this.bones[2].rotation.y = Math.sin(swimArg + Math.PI / 2) * this.swimAmplitude * 1.2;
 
         // Animate bone3 (tail) - more extreme movement
-        this.bones[3].rotation.y = Math.sin(time * speed + Math.PI) * amplitude * 1.5;
+        this.bones[3].rotation.y = Math.sin(swimArg + Math.PI) * this.swimAmplitude * 1.5;
     }
 }
 

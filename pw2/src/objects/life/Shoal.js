@@ -20,7 +20,7 @@ export default class Shoal extends THREE.Object3D {
         this.weightGoal = 0.9;
         this.arrivalRadius = 1.2;
 
-        
+
         // small pool of temporary vectors reused to reduce allocations
         this._tmp = {
             steer: new THREE.Vector3(),
@@ -34,7 +34,7 @@ export default class Shoal extends THREE.Object3D {
         this._goals = [
             new THREE.Vector3(-10, 16, -45),  // first goal
             new THREE.Vector3(-5, 8, -12),    // second goal
-            new THREE.Vector3( 8, 12, -40),   // third goal
+            new THREE.Vector3(8, 12, -40),   // third goal
         ];
 
         this._goalIndex = 0;
@@ -45,7 +45,7 @@ export default class Shoal extends THREE.Object3D {
             const f = new ComplexFish(0.2 + Math.random() * 0.3);
             // color if mesh material supports it
             if (f.mesh && f.mesh.material && color) {
-                try { f.mesh.material.color = color.clone(); } catch (e) {}
+                try { f.mesh.material.color = color.clone(); } catch (e) { }
             }
             // random local offset inside spread sphere
             const offset = new THREE.Vector3(
@@ -55,7 +55,7 @@ export default class Shoal extends THREE.Object3D {
             );
             f.position.copy(offset);
             // random small initial velocity
-            f.userData.velocity = new THREE.Vector3((Math.random()-0.5)*0.3, (Math.random()-0.5)*0.08, (Math.random()-0.5)*0.3);
+            f.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.3);
             this.add(f);
         }
     }
@@ -168,8 +168,8 @@ export default class Shoal extends THREE.Object3D {
                 this.limitVector(sep, this.maxForce);
 
                 steer.addScaledVector(sep, this.weightSeparation)
-                     .addScaledVector(align, this.weightAlignment)
-                     .addScaledVector(cohesionSteer, this.weightCohesion);
+                    .addScaledVector(align, this.weightAlignment)
+                    .addScaledVector(cohesionSteer, this.weightCohesion);
             }
 
             // goal seeking towards current target in local space
@@ -191,10 +191,6 @@ export default class Shoal extends THREE.Object3D {
                 const desiredQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), this._tmp.fwd);
                 const smoothT = Math.min(1, 6 * dt); // smoothing factor
                 f.quaternion.slerp(desiredQuat, smoothT);
-            }
-
-            if (f instanceof ComplexFish && typeof f.update === 'function') {
-                f.update(elapsedTime);
             }
 
             // persist velocity
