@@ -245,7 +245,7 @@ class Contents {
                 obj.update(delta, obstacles);
             }
             if (obj instanceof ComplexFish) {
-                obj.update(delta); 
+                obj.update(delta, obstacles); 
             }
             const worldPos = new THREE.Vector3();
             if (obj instanceof Jellyfish) {
@@ -280,7 +280,7 @@ class Contents {
             if (obj instanceof ComplexFish) {
                 // per-fish animation update
                 obj.update(elapsedTime);
-                if (typeof obj.stepMovement === 'function') obj.stepMovement(delta);
+                if (typeof obj.stepMovement === 'function') obj.stepMovement(delta, obstacles);
             }
         });
 

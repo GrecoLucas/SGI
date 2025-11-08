@@ -11,6 +11,10 @@ export default class ComplexFish extends THREE.Object3D {
         this.turnSpeed = 6.0;                  // slerp factor 
         this.arrivalThreshold = 0.5;           // distance to consider "arrived"
 
+         // obstacle avoidance tuning
+        this.avoidanceRadius = 2.0; // local extra radius for avoidance
+        this.weightAvoidance = 3.0; // how strongly avoidance competes with seek
+
         // internal temp vectors to avoid allocations
         this._dir = new THREE.Vector3();
         this._forward = new THREE.Vector3();
@@ -232,7 +236,7 @@ export default class ComplexFish extends THREE.Object3D {
      * Integrate steering & move the fish. Call from Contents with delta seconds.
      * Automatically cycles through userData.targets if available.
      */
-    stepMovement(delta) {
+    stepMovement(delta, obstacles = []) {
         if (delta <= 0) return;
         const dt = Math.min(Math.max(delta, 0.005), 0.06);
 
@@ -249,6 +253,11 @@ export default class ComplexFish extends THREE.Object3D {
 
         // compute steering in world space (returns limited steer)
         const steer = this.seek(this.targetPosition, this.arrivalThreshold);
+        // obstacle avoidance (world-space steering)
+        if (Array.isArray(obstacles) && obstacles.length > 0) {
+            const avoid = this.avoidObstacles(obstacles);
+            if (avoid.lengthSq() > 0) steer.addScaledVector(avoid, this.weightAvoidance);
+        }
 
         // faster acceleration toward maxSpeed.
         this.velocity.addScaledVector(steer, dt);
@@ -280,6 +289,39 @@ export default class ComplexFish extends THREE.Object3D {
         }
     }
 
+    avoidObstacles(obstacles) {
+        // returns a steering force in WORLD space (same coordinates as this.velocity)
+        if (!Array.isArray(obstacles) || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
+
+        const steer = new THREE.Vector3();
+        let count = 0;
+        const fishWorldPos = new THREE.Vector3();
+        this.getWorldPosition(fishWorldPos);
+
+        for (let k = 0; k < obstacles.length; k++) {
+            const ob = obstacles[k];
+            if (!ob || !ob.position) continue;
+
+            const toOb = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            const dist = toOb.length();
+            const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
+
+            if (dist > 0 && dist < effectiveRadius) {
+                const away = toOb.clone().multiplyScalar(-1).normalize();
+                const strength = Math.pow((effectiveRadius - dist) / effectiveRadius, 2); // soft falloff
+                const desired = away.multiplyScalar(this.maxSpeed * strength);
+                const localSteer = new THREE.Vector3().subVectors(desired, this.velocity); // velocity is world-space
+                steer.add(localSteer);
+                count++;
+            }
+        }
+
+        if (count > 0) {
+            steer.multiplyScalar(1 / count);
+            this.limitVector(steer, this.maxForce);
+        }
+        return steer;
+    }
 
     updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight, swimSpeed, swimAmplitude) {
         this.headLength = headLength;
@@ -363,7 +405,7 @@ export default class ComplexFish extends THREE.Object3D {
     /**
      * Animation loop - now animates bones for horizontal swimming motion
      */
-    update(time) {
+    update(time, obstacles) {
         // Animation parameters
         const resolvedTime = typeof time === 'number'
             ? time
