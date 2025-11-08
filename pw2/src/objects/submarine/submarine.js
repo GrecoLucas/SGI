@@ -22,6 +22,7 @@ export class Submarine extends THREE.Group {
 
         // Avoidance properties
         this.avoidanceRadius = 2.0;
+        this.avoidanceHelper = null;
 
         // Keyboard state
         this.keys = {
@@ -67,12 +68,11 @@ export class Submarine extends THREE.Group {
         });
         const helper = new THREE.Mesh(geometry, material);
 
-        // Guarda a referência pra poder atualizar se quiser
+        helper.visible = false;
         this.avoidanceHelper = helper;
         this.add(helper);
     }
 
-    // Se quiser atualizar o helper dinamicamente (ex: mudar o raio em runtime)
     updateAvoidanceHelper() {
         if (this.avoidanceHelper) {
             this.avoidanceHelper.geometry.dispose();

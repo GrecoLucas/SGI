@@ -257,6 +257,69 @@ class GuiInterface {
 
         shoalFolder.close();
     }
+
+
+    avoidanceFolder() {
+        const avoidanceFolder = this.datgui.addFolder('Avoidance');
+
+        // Submarine subfolder
+        const submarineFolder = avoidanceFolder.addFolder('Submarine');
+        
+        submarineFolder.add(this.contents, 'submarineAvoidanceRadius', 0, 10, 0.1)
+            .name('avoidance radius')
+            .onChange((v) => {
+                if (this.contents.submarine) {
+                    this.contents.submarine.avoidanceRadius = v;
+                    this.contents.submarine.updateAvoidanceHelper();
+                }
+            });
+        
+        submarineFolder.add(this.contents, 'submarineHelperVisible')
+            .name('show helper')
+            .onChange((v) => {
+                if (this.contents.submarine && this.contents.submarine.avoidanceHelper) {
+                    this.contents.submarine.avoidanceHelper.visible = !!v;
+                }
+            });
+        
+        submarineFolder.close();
+
+        // Jellyfish subfolder
+        const jellyfishFolder = avoidanceFolder.addFolder('Jellyfish');
+        
+        jellyfishFolder.add(this.contents, 'jellyfishAvoidanceRadius', 0, 10, 0.1)
+            .name('avoidance radius')
+            .onChange((v) => {
+                // Update all jellyfish in the aquarium
+                if (this.contents.aquarium && this.contents.aquarium.lifeGroup) {
+                    this.contents.aquarium.lifeGroup.traverse((obj) => {
+                        if (obj.constructor.name === 'Jellyfish') {
+                            obj.avoidanceRadius = v;
+                            if (typeof obj.updateAvoidanceHelper === 'function') {
+                                obj.updateAvoidanceHelper();
+                            }
+                        }
+                    });
+                }
+            });
+        
+        jellyfishFolder.add(this.contents, 'jellyfishHelperVisible')
+            .name('show helper')
+            .onChange((v) => {
+                // Update all jellyfish helpers visibility
+                if (this.contents.aquarium && this.contents.aquarium.lifeGroup) {
+                    this.contents.aquarium.lifeGroup.traverse((obj) => {
+                        if (obj.constructor.name === 'Jellyfish' && obj.avoidanceHelper) {
+                            obj.avoidanceHelper.visible = !!v;
+                        }
+                    });
+                }
+            });
+        
+        jellyfishFolder.close();
+        avoidanceFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -268,6 +331,7 @@ class GuiInterface {
         this.renderingFolder()
         this.fishFolder()
         this.shoalFolder()
+        this.avoidanceFolder()
     }
 }
 export { GuiInterface };

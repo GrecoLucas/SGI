@@ -83,6 +83,12 @@ class Contents {
         this.shoalWeightGoal = 0.9;
         this.shoalArrivalRadius = 1.2;
 
+        // Avoidance parameters
+        this.submarineAvoidanceRadius = 2.0;
+        this.submarineHelperVisible = false;
+        this.jellyfishAvoidanceRadius = 1.5;
+        this.jellyfishHelperVisible = false;
+
     }
 
     /**
@@ -240,6 +246,11 @@ class Contents {
             }
             if (obj instanceof ComplexFish) {
                 obj.update(delta); 
+            }
+            const worldPos = new THREE.Vector3();
+            if (obj instanceof Jellyfish) {
+                obj.getWorldPosition(worldPos);
+                obstacles.push({ position: worldPos, avoidanceRadius: obj.avoidanceRadius });
             }
         });
 
