@@ -105,6 +105,13 @@ class GuiInterface {
             }
         });
 
+        // Enable/disable aquarium walls (glass + frame)
+        aquariumFolder.add(this.contents, 'enableWalls', true).name('walls enabled').onChange((v) => {
+            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.setWallsVisible === 'function') {
+                this.contents.aquarium.setWallsVisible(!!v);
+            }
+        });
+
         aquariumFolder.close();
     }
 

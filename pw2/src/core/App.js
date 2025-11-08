@@ -225,7 +225,26 @@ class App {
             this.activeCamera.position.y = Math.max(minY, Math.min(maxY, this.activeCamera.position.y));
             this.activeCamera.position.z = Math.max(minZ, Math.min(maxZ, this.activeCamera.position.z));
         }
-        // render the scene
+        // Update SubmarineInfo DOM with submarine world coordinates (if available)
+        const subInfoEl = document.getElementById('SubmarineInfo');
+        if (subInfoEl) {
+            const sub = this.contents && this.contents.submarine ? this.contents.submarine : null;
+            if (sub) {
+                const worldPos = new THREE.Vector3();
+                if (typeof sub.getWorldPosition === 'function') {
+                    sub.getWorldPosition(worldPos);
+                } else if (sub.position) {
+                    worldPos.copy(sub.position);
+                }
+                const x = worldPos.x.toFixed(2);
+                const y = worldPos.y.toFixed(2);
+                const z = worldPos.z.toFixed(2);
+                subInfoEl.innerText = `Submarine (${x}, ${y}, ${z})`;
+            } else {
+                subInfoEl.innerText = '';
+            }
+        }
+
         this.renderer.render(this.scene, this.activeCamera);
 
         this.scene.traverse(obj => {

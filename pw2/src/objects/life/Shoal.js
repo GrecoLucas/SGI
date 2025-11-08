@@ -40,6 +40,7 @@ export default class Shoal extends THREE.Object3D {
             new THREE.Vector3(-10, 26, -45),  // first goal
             new THREE.Vector3(-5, 18, -12),    // second goal
             new THREE.Vector3(8, 22, -40),   // third goal
+            new THREE.Vector3(-17, 45, -5),    // fourth goal
         ];
 
         this._goalIndex = 0;

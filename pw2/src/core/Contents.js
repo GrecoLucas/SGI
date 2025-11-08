@@ -22,6 +22,7 @@ class Contents {
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
+        this.enableWalls = false;
 
         // Axis
         this.axisEnabled = false;
@@ -128,6 +129,10 @@ class Contents {
         this.aquarium = new Aquarium(70, 50, 70, 0.05);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
+
+        if (typeof this.aquarium.setWallsVisible === 'function') {
+            this.aquarium.setWallsVisible(this.enableWalls);
+        }
 
         this._registerFishHelpers(this.aquarium?.lifeGroup);
 

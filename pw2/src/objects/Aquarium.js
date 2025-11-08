@@ -17,6 +17,7 @@ class Aquarium {
         this.numLifes = 10;
         this.terrain = null;
         this.visible = true;    
+        this.wallGroups = []; 
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -82,6 +83,9 @@ class Aquarium {
 
         wallGroup.add(frameLeft, frameRight, frameTop, frameBottom);
 
+    
+        this.wallGroups.push(wallGroup);
+
         wallGroup.position.set(x, y, z);
         wallGroup.rotation.y = rotY;
 
@@ -131,6 +135,11 @@ class Aquarium {
         this.bubbleMachine = new BubbleMachine(this.numBubbles);
         this.bubbleMachine.position.set(innerW, 0, -innerD);
         this.group.add(this.bubbleMachine);
+    }
+
+    setWallsVisible(visible) {
+        if (!this.wallGroups) return;
+        this.wallGroups.forEach(g => { g.visible = !!visible; });
     }
 
 
