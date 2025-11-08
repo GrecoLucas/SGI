@@ -20,6 +20,9 @@ export class Submarine extends THREE.Group {
         this.rotationSpeed = 0.05;
         this.friction = 0.96; // Speed dampening when not accelerating
 
+        // Avoidance properties
+        this.avoidanceRadius = 2.0;
+
         // Keyboard state
         this.keys = {
             w: false,
@@ -31,6 +34,7 @@ export class Submarine extends THREE.Group {
         };
 
         this.buildSubmarine();
+        this.addAvoidanceHelper(); 
         this.setupKeyboardControls();
     }
 
@@ -50,6 +54,29 @@ export class Submarine extends THREE.Group {
         // Create periscope (optional)
         if (this.includePeriscope) {
             this.createPeriscope(bodyMaterial);
+        }
+    }
+
+    addAvoidanceHelper() {
+        const geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xff0000,
+            transparent: true,
+            opacity: 0.15,
+            wireframe: false
+        });
+        const helper = new THREE.Mesh(geometry, material);
+
+        // Guarda a referência pra poder atualizar se quiser
+        this.avoidanceHelper = helper;
+        this.add(helper);
+    }
+
+    // Se quiser atualizar o helper dinamicamente (ex: mudar o raio em runtime)
+    updateAvoidanceHelper() {
+        if (this.avoidanceHelper) {
+            this.avoidanceHelper.geometry.dispose();
+            this.avoidanceHelper.geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
         }
     }
 

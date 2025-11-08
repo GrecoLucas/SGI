@@ -34,7 +34,7 @@ class App {
         // options that the GUI can control
         this.cameraOptions = {
             controlsEnabled: true,
-            underwaterFogDensity: 0.06
+            underwaterFogDensity: 0.02
         }
     }
     /**
@@ -139,7 +139,8 @@ class App {
                 const aqGroup = this.contents?.aquarium?.group;
                 if (aqGroup) {
                     aqGroup.updateMatrixWorld(true);
-                    const target = new THREE.Box3().setFromObject(aqGroup).getCenter(new THREE.Vector3());
+                    // Compute bounding box safely — some objects may have undefined geometry
+                    let target = aqGroup.position.clone();
                     this.activeCamera.userData = this.activeCamera.userData || {};
                     this.activeCamera.userData.target = target.clone();
                     this.activeCamera.lookAt(target);

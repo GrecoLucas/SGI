@@ -38,10 +38,10 @@ class Aquarium {
         });
 
         // Sand material - light and sandy
-        this.SandMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0xead7b5, 
-            roughness: 0.2,
-            metalness: 0.4
+        this.SandMaterial = new THREE.MeshStandardMaterial({
+            color: 0xead7b5,
+            roughness: 0.8,
+            metalness: 0.8
         });
 
         this.buildWalls();

@@ -4,8 +4,13 @@ import ComplexFish from './ComplexFish.js';
 export default class Shoal extends THREE.Object3D {
     constructor(color) {
         super();
-        this.shoalSize = 10 + Math.floor(Math.random() * 5); // 10-14 fish
+        this.shoalSize = 20;
         this.spread = 9; // radius of initial placement
+
+        // avoidance params (per-fish)
+        this.avoidanceRadius = 4.5; // avoidanceRadius: distance at which fish start to react to an obstacle
+        this.weightAvoidance = 5.5; // weightAvoidance: how strongly avoidance competes with flocking forces
+
 
         // Flocking parameters
         this.neighborRadius = 4.0;
@@ -13,11 +18,11 @@ export default class Shoal extends THREE.Object3D {
         this.maxSpeed = 4.95;
         this.maxForce = 5.22;
 
-        // Behavior weights
+        // Behavior weights 
         this.weightSeparation = 1.8;
-        this.weightAlignment = 0.8;
-        this.weightCohesion = 0.8;
-        this.weightGoal = 0.9;
+        this.weightAlignment = 1.0;
+        this.weightCohesion = 0.6;
+        this.weightGoal = 0.8;
         this.arrivalRadius = 1.2;
 
 
@@ -95,7 +100,7 @@ export default class Shoal extends THREE.Object3D {
         return this.limitVector(steer, this.maxForce);
     }
 
-    update(delta = 0.016, elapsedTime = 0) {
+    update(delta = 0.016, obstacles = []) {
         // Cap delta to keep motion stable even if caller provides large time steps
         const dt = Math.min(Math.max(delta, 0.005), 0.03); // 5ms..30ms
 
@@ -179,6 +184,11 @@ export default class Shoal extends THREE.Object3D {
                 steer.addScaledVector(goalSteer, this.weightGoal);
             }
 
+            // dynamic obstacle avoidance 
+            if (Array.isArray(obstacles) && obstacles.length > 0) {
+                steer.addScaledVector(this.avoidObstaclesLocal(f, vel, obstacles), this.weightAvoidance);
+            }
+
             // integrate velocity and position
             vel.addScaledVector(steer, dt);
             this.limitVector(vel, this.maxSpeed);
@@ -197,4 +207,55 @@ export default class Shoal extends THREE.Object3D {
             f.userData.velocity = vel;
         }
     }
+
+    avoidObstaclesLocal(fish, currentVel, obstacles) {
+        // returns a steering force in local coordinates (not a position delta)
+        if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
+
+        const steer = new THREE.Vector3();
+        let count = 0;
+
+        // Get fish position in world space
+        const fishWorldPos = new THREE.Vector3();
+        fish.getWorldPosition(fishWorldPos);
+
+        for (let k = 0; k < obstacles.length; k++) {
+            const ob = obstacles[k];
+            if (!ob || !ob.position) continue;
+
+            // Calculate vector from fish to obstacle in WORLD SPACE
+            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            const dist = toObWorld.length();
+            const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
+
+            if (dist > 0 && dist < effectiveRadius) {
+                // direction away from obstacle (in world space)
+                const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
+
+                // strength falloff: stronger when closer (exponential for more dramatic effect)
+                const strength = Math.pow((effectiveRadius - dist) / effectiveRadius, 2); // 0..1, squared for emphasis
+
+                // Convert away direction to local space for steering calculation
+                const awayDirLocal = awayDirWorld.clone();
+                awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
+
+                // desired velocity away from obstacle (scaled by strength)
+                const desired = awayDirLocal.multiplyScalar(this.maxSpeed * strength);
+
+                // steering = desired - current velocity (so it's a proper force)
+                const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
+
+                steer.add(localSteer);
+                count++;
+            }
+        }
+
+        if (count > 0) {
+            steer.multiplyScalar(1 / count);
+            this.limitVector(steer, this.maxForce);
+        }
+
+        return steer;
+    }
+
 }

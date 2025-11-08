@@ -3,7 +3,7 @@ import { Aquarium } from '../objects/Aquarium.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
-import { Submarine } from '../objects/submarine.js';
+import { Submarine } from '../objects/submarine/submarine.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
 
@@ -70,7 +70,7 @@ class Contents {
         this.swimSpeed = 2.5;
         this.swimAmplitude = 0.25;
 
-        this.fishHelpersVisible = true;
+        this.fishHelpersVisible = false;
         this.fishHelperMap = new Map();
 
         // Shoal parameters
@@ -82,7 +82,6 @@ class Contents {
         this.shoalWeightCohesion = 0.8;
         this.shoalWeightGoal = 0.9;
         this.shoalArrivalRadius = 1.2;
-
 
     }
 
@@ -139,7 +138,8 @@ class Contents {
 
         // Add a submarine at 0 5 0
         this.submarine = new Submarine();
-        this.submarine.position.set(0, 5, 0);
+        this.submarine.position.set(-7.5, 22, -28.5);
+        this.submarine.rotation.y = Math.PI; 
         this.app.scene.add(this.submarine);
 
 
@@ -220,6 +220,29 @@ class Contents {
     update(delta, elapsedTime = 0) {
         delta = 0.5;
 
+        // Update submarine movement
+        if (this.submarine && typeof this.submarine.update === 'function') {
+            this.submarine.update(delta);
+        }
+
+        // Collect obstacle positions for avoidance
+        const obstacles = [];
+
+        if (this.submarine) {
+            const worldPos = new THREE.Vector3();
+            this.submarine.getWorldPosition(worldPos);
+            obstacles.push({ position: worldPos, avoidanceRadius: this.submarine.avoidanceRadius});
+        }
+        // agora passe obstacles para shoals / peixes
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                obj.update(delta, obstacles);
+            }
+            if (obj instanceof ComplexFish) {
+                obj.update(delta); 
+            }
+        });
+
         // advance global elapsed time 
         if (this.aquarium) {
             this.aquarium.visible = this.aquariumEnabled;
@@ -241,7 +264,7 @@ class Contents {
                 obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
             }
             if (obj instanceof Shoal) {
-                obj.update(delta, elapsedTime);
+                obj.update(delta);
             }
             if (obj instanceof ComplexFish) {
                 // per-fish animation update
@@ -281,11 +304,6 @@ class Contents {
         }
 
         this.complexFish?.update(elapsedTime);
-
-        // Update submarine movement
-        if (this.submarine && typeof this.submarine.update === 'function') {
-            this.submarine.update(delta);
-        }
     }
 
     /**
