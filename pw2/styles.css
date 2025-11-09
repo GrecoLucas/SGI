@@ -23,7 +23,7 @@ body {
 
 #SubmarineInfo {
     position: absolute; 
-    left: 200px; 
+    right: 280px; 
     top: 20px; 
     color: white; 
     font-family: 'Courier New', Courier, monospace;

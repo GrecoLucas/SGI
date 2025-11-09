@@ -37,6 +37,49 @@ export class Submarine extends THREE.Group {
         this.buildSubmarine();
         this.addAvoidanceHelper(); 
         this.setupKeyboardControls();
+        // create an attached camera so one can view from the submarine
+
+        this.cameraposX = 0;
+        this.cameraposY = 3;
+        this.cameraposZ = 6;
+
+        this.createCamera(this.cameraposX, this.cameraposY, this.cameraposZ);
+        
+    }
+
+    createCamera(posx, posy, posz) {
+        // create perspective camera and parent it to the submarine so it moves/rotates with it
+        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16/9;
+        const cam = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+        cam.name = 'Submarine';
+        cam.userData = cam.userData || {};
+        cam.userData.type = 'submarine';
+        cam.userData.fixed = true;
+
+        // place camera at rear-top relative to submarine
+        cam.position.set(posx, posy, -posz);
+
+        // create a local forward target so the camera always looks in the sub's forward direction
+        this.cameraTarget = new THREE.Object3D();
+        this.cameraTarget.position.set(0, 0, 1); 
+        this.add(this.cameraTarget);
+
+        // parent the camera so it follows submarine transforms
+        this.add(cam);
+
+        // initial orientation: look at local forward
+        const targetWorld = new THREE.Vector3();
+        this.cameraTarget.getWorldPosition(targetWorld);
+        cam.lookAt(targetWorld);
+
+        // expose camera and helper setter for resize
+        this.camera = cam;
+        this.setCameraAspect = (aspectVal) => {
+            if (this.camera && typeof aspectVal === 'number') {
+                this.camera.aspect = aspectVal;
+                this.camera.updateProjectionMatrix();
+            }
+        };
     }
 
     buildSubmarine() {
@@ -278,6 +321,11 @@ export class Submarine extends THREE.Group {
         }
         if (this.keys.l) {
             this.position.y -= this.verticalSpeed * deltaTime;
+        }
+        if (this.camera && this.cameraTarget) {
+            const worldTarget = new THREE.Vector3();
+            this.cameraTarget.getWorldPosition(worldTarget);
+            this.camera.lookAt(worldTarget);
         }
     }
 }

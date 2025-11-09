@@ -3,7 +3,7 @@ import { Aquarium } from '../objects/Aquarium.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
-import { Submarine } from '../objects/submarine/submarine.js';
+import { Submarine } from '../objects/submarine/Submarine.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
 
@@ -152,8 +152,7 @@ class Contents {
         this.submarine.position.set(-7.5, 22, -28.5);
         this.submarine.rotation.y = Math.PI; 
         this.app.scene.add(this.submarine);
-
-
+        this.app.cameras['Submarine'] = this.submarine.camera;        
     }
 
     setFishHelpersVisible(visible) {

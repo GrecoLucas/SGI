@@ -131,7 +131,7 @@ class GuiInterface {
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
-        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium'];
+        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine'];
         // create a proxy object so changing the dropdown triggers app logic
         const cameraProxy = { activeCamera: this.app.activeCameraName || 'FreeFly' };
         cameraFolder.add(cameraProxy, 'activeCamera', cameraNames).name('active camera').onChange((val) => {
