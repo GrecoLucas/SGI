@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /**
  * Simple submarine class
@@ -34,7 +35,7 @@ export class Submarine extends THREE.Group {
             l: false
         };
 
-        this.buildSubmarine();
+        //this.buildSubmarine();
         this.addAvoidanceHelper(); 
         this.setupKeyboardControls();
         // create an attached camera so one can view from the submarine
@@ -44,7 +45,37 @@ export class Submarine extends THREE.Group {
         this.cameraposZ = 6;
 
         this.createCamera(this.cameraposX, this.cameraposY, this.cameraposZ);
+
+        // try to load external GLB model
+        this.mixer = null;
+        this._loadedModel = null;
+        this.loadModel('./src/assets/Seamoth.glb');
         
+    }
+
+    loadModel(url) {
+        const loader = new GLTFLoader();
+        loader.load(
+            url,
+            (gltf) => {
+                this._loadedModel = gltf.scene;
+                this._loadedModel.scale.set(0.5, 0.5, 0.5);
+                this._loadedModel.position.set(0, 0, 0);
+                this.add(this._loadedModel);
+
+                // If there are animations, set up the mixer
+                if (gltf.animations && gltf.animations.length > 0) {
+                    this.mixer = new THREE.AnimationMixer(this._loadedModel);
+                    gltf.animations.forEach((clip) => {
+                        this.mixer.clipAction(clip).play();
+                    });
+                }
+            },
+            undefined,
+            (error) => {
+                console.error('An error occurred while loading the submarine model:', error);
+            }
+        );
     }
 
     createCamera(posx, posy, posz) {
@@ -279,6 +310,10 @@ export class Submarine extends THREE.Group {
      */
     update(deltaTime) {
         if (!deltaTime) return;
+
+        if (this.mixer) {
+            this.mixer.update(deltaTime);
+        }
 
         // Acceleration/deceleration (W/S)
         if (this.keys.w) {
