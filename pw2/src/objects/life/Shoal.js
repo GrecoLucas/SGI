@@ -4,26 +4,26 @@ import ComplexFish from './ComplexFish.js';
 export default class Shoal extends THREE.Object3D {
     constructor(color) {
         super();
-        this.shoalSize = 20;
+        this.shoalSize = 30;
         this.spread = 9; // radius of initial placement
 
         // avoidance params (per-fish)
-        this.avoidanceRadius = 4.5; // avoidanceRadius: distance at which fish start to react to an obstacle
-        this.weightAvoidance = 5.5; // weightAvoidance: how strongly avoidance competes with flocking forces
-
+        this.avoidanceRadius = 0.6; // avoidanceRadius: distance at which fish start to react to an obstacle
+        this.weightAvoidance = 4.5; // weightAvoidance: how strongly avoidance competes with flocking forces (baixo = suave)
+        this.avoidancePredictionRadius = 5.0; // distance ahead of fish to check for obstacles (maior = antecipa mais)
 
         // Flocking parameters
         this.neighborRadius = 4.0;
         this.separationRadius = 2.6;
-        this.maxSpeed = 4.95;
-        this.maxForce = 5.22;
+        this.maxSpeed = 3.25;
+        this.maxForce = 2.25;
 
         // Behavior weights 
-        this.weightSeparation = 1.8;
+        this.weightSeparation = 1.2;
         this.weightAlignment = 1.0;
-        this.weightCohesion = 0.6;
-        this.weightGoal = 0.8;
-        this.arrivalRadius = 1.2;
+        this.weightCohesion = 0.3;
+        this.weightGoal = 0.6;
+        this.arrivalRadius = 1.4;
 
 
         // small pool of temporary vectors reused to reduce allocations
@@ -48,7 +48,7 @@ export default class Shoal extends THREE.Object3D {
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new ComplexFish(0.2 + Math.random() * 0.3);
+            const f = new ComplexFish();
             // color if mesh material supports it
             if (f.mesh && f.mesh.material && color) {
                 try { f.mesh.material.color = color.clone(); } catch (e) { }
@@ -60,6 +60,7 @@ export default class Shoal extends THREE.Object3D {
                 (Math.random() - 0.5) * this.spread
             );
             f.position.copy(offset);
+            f.scale.setScalar(0.3);
             // random small initial velocity
             f.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.3);
             this.add(f);
@@ -168,7 +169,7 @@ export default class Shoal extends THREE.Object3D {
 
                 // cohesion
                 coh.multiplyScalar(1 / count);
-                const cohesionSteer = this.seek(pos, coh, vel);
+                const cohesionSteer = this.seek(pos, coh, vel, this.neighborRadius);
 
                 // separation already points away; scale to maxForce
                 this.limitVector(sep, this.maxForce);
@@ -210,13 +211,13 @@ export default class Shoal extends THREE.Object3D {
     }
 
     avoidObstaclesLocal(fish, currentVel, obstacles) {
-        // returns a steering force in local coordinates (not a position delta)
+        // Retorna uma força de manobra (steering force) em coordenadas locais
         if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
 
         const steer = new THREE.Vector3();
         let count = 0;
 
-        // Get fish position in world space
+        // Posição do peixe no espaço do mundo
         const fishWorldPos = new THREE.Vector3();
         fish.getWorldPosition(fishWorldPos);
 
@@ -224,39 +225,57 @@ export default class Shoal extends THREE.Object3D {
             const ob = obstacles[k];
             if (!ob || !ob.position) continue;
 
-            // Calculate vector from fish to obstacle in WORLD SPACE
-            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
-            const dist = toObWorld.length();
+            // "Zona Vermelha" (raio que NUNCA deve ser tocado)
             const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
 
-            if (dist > 0 && dist < effectiveRadius) {
-                // direction away from obstacle (in world space)
+            // "Zona de Detecção" (para antecipação)
+            const detectionRadius = effectiveRadius + this.avoidancePredictionRadius;
+
+            // Vetor do peixe para o obstáculo (world space)
+            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            const dist = toObWorld.length();
+
+            // Peixe só reage se estiver dentro da "Zona de Detecção"
+            if (dist > 0 && dist < detectionRadius) {
+                
+                // ############### MUDANÇA 1: FORÇA LINEAR ###############
+                // (dist - effectiveRadius) nos dá 0 na borda vermelha, avoidancePredictionRadius na borda de detecção
+                // Normalizamos isso (0 a 1) e invertemos (1 a 0)
+                const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
+                // const strength = Math.pow(Math.max(0, 1 - normalizedDist), 2); // <--- LENTO (Quadrático)
+                const strength = Math.max(0, 1 - normalizedDist); // <--- RÁPIDO (Linear)
+                
+                // Se a força for zero (está na borda), não faz nada
+                if (strength <= 0) continue;
+
+                // --- Lógica de direção lateral (como estava antes) ---
                 const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
+                const perpendicularWorld = new THREE.Vector3(-awayDirWorld.z, awayDirWorld.y * 0.3, awayDirWorld.x).normalize();
+                const blendFactor = 0.7; 
+                const steerDirWorld = new THREE.Vector3()
+                    .addScaledVector(perpendicularWorld, blendFactor)
+                    .addScaledVector(awayDirWorld, 1 - blendFactor)
+                    .normalize();
+                
+                const steerDirLocal = steerDirWorld.clone();
+                steerDirLocal.applyQuaternion(this.quaternion.clone().invert());
 
-                // strength falloff: stronger when closer (exponential for more dramatic effect)
-                const strength = Math.pow((effectiveRadius - dist) / effectiveRadius, 2); // 0..1, squared for emphasis
+                // ############### MUDANÇA 2: APLICAR FORÇA CORRETAMENTE ###############
+                
+                // A velocidade desejada é SEMPRE a velocidade máxima na direção do desvio
+                const desired = steerDirLocal.multiplyScalar(this.maxSpeed);
 
-                // Convert away direction to local space for steering calculation
-                const awayDirLocal = awayDirWorld.clone();
-                awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
-
-                // desired velocity away from obstacle (scaled by strength)
-                const desired = awayDirLocal.multiplyScalar(this.maxSpeed * strength);
-
-                // steering = desired - current velocity (so it's a proper force)
+                // A manobra é a diferença (desired - current)
                 const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
 
+                // NÓS LIMITAMOS A *FORÇA* da manobra com base na proximidade (strength)
+                // Em vez de limitar a velocidade desejada.
+                this.limitVector(localSteer, this.maxForce * strength); 
+                
                 steer.add(localSteer);
                 count++;
             }
         }
-
-        if (count > 0) {
-            steer.multiplyScalar(1 / count);
-            this.limitVector(steer, this.maxForce);
-        }
-
         return steer;
     }
-
 }

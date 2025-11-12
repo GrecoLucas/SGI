@@ -14,15 +14,15 @@ export class Submarine extends THREE.Group {
         this.includePeriscope = includePeriscope;
 
         // Movement properties
-        this.acceleration = 0.1;
-        this.maxSpeed = 0.1;
+        this.acceleration = 2;
+        this.maxSpeed = 2;
         this.currentSpeed = 0;
-        this.verticalSpeed = 0.05;
-        this.rotationSpeed = 0.05;
+        this.verticalSpeed = 1;
+        this.rotationSpeed = 1;
         this.friction = 0.96; // Speed dampening when not accelerating
 
         // Avoidance properties
-        this.avoidanceRadius = 2.0;
+        this.avoidanceRadius = 3.7;
         this.avoidanceHelper = null;
 
         // Keyboard state
@@ -59,7 +59,7 @@ export class Submarine extends THREE.Group {
             url,
             (gltf) => {
                 this._loadedModel = gltf.scene;
-                this._loadedModel.scale.set(0.5, 0.5, 0.5);
+                this._loadedModel.scale.set(2.5, 2.5, 2.5);
                 this._loadedModel.position.set(0, 0, 0);
                 this.add(this._loadedModel);
 
