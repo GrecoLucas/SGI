@@ -142,6 +142,32 @@ class Aquarium {
         this.wallGroups.forEach(g => { g.visible = !!visible; });
     }
 
+    // Returns the inner usable dimensions of the aquarium (inside the frame)
+    getInnerDimensions() {
+        const t = this.thickness || 0.05;
+        const innerWidth = Math.max(0, this.width - 2 * t - 0.02);
+        const innerDepth = Math.max(0, this.depth - 2 * t - 0.02);
+        const waterHeight = Math.max(0, this.height - t - 0.2);
+        const innerVolume = innerWidth * innerDepth * waterHeight;
+        return { innerWidth, innerDepth, waterHeight, innerVolume };
+    }
+
+    // margin: safety margin from aquarium walls (default 4.0)
+    getWanderBox(margin = 4.0) {
+        const inner = this.getInnerDimensions();
+        if (!inner) return null;
+        const min = new THREE.Vector3(
+            -inner.innerWidth / 2 + margin,
+            margin,
+            -inner.innerDepth / 2 + margin
+        );
+        const max = new THREE.Vector3(
+            inner.innerWidth / 2 - margin,
+            Math.max(margin + 0.1, inner.waterHeight - margin),
+            inner.innerDepth / 2 - margin
+        );
+        return { min, max };
+    }
 
 }
 

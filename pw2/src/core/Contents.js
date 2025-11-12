@@ -108,8 +108,23 @@ class Contents {
                 if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
                 if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
                 if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
+                // Get wanderBox from Aquarium (centralized)
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
             }
-
+            // ComplexFish also need wanderBox setup
+            if (obj instanceof ComplexFish) {
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
+            }
         });
     }
 
@@ -135,6 +150,9 @@ class Contents {
         }
 
         this._registerFishHelpers(this.aquarium?.lifeGroup);
+
+        // Apply shoal settings (including aquarium dimensions) after aquarium and lifeGroup are created
+        this.applyShoalSettings();
 
         // Add a fish inside the aquarium
         // const fish = new Fish(0.5);

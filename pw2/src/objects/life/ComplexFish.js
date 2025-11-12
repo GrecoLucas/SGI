@@ -16,6 +16,7 @@ export default class ComplexFish extends THREE.Object3D {
         this.avoidanceRadius = 3.0; // local extra radius for avoidance
         this.weightAvoidance = 2.0; // how strongly avoidance competes with seek (baixo = suave)
         this.avoidancePredictionRadius = 6.0; // distance ahead to check for obstacles (maior = antecipa mais)
+        this.weightFlee = 15.0;
 
         // internal temp vectors to avoid allocations
         this._dir = new THREE.Vector3();
@@ -47,6 +48,12 @@ export default class ComplexFish extends THREE.Object3D {
         this.swimSpeed = 2.5;
         this.swimAmplitude = 0.25;
         this.animationPhase = Math.random() * Math.PI * 2;
+
+        // wander box
+        this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
+        this.wanderMargin = 4.0; // safety margin from aquarium walls
+        this.wanderBox = null; 
+        this.generateNewWanderGoal(); 
 
         // --- Setup Bones and Skeleton ---
         this.bones = [];
@@ -234,31 +241,45 @@ export default class ComplexFish extends THREE.Object3D {
         return this.limitVector(steer, this.maxForce);
     }
 
-    /**
-     * Integrate steering & move the fish. Call from Contents with delta seconds.
-     * Automatically cycles through userData.targets if available.
-     */
+    // Generate a new random wander goal inside the wanderBox (local coords)
+    generateNewWanderGoal() {
+        // assume wanderBox is provided by external system (Aquarium -> Contents)
+        if (this.wanderBox && this.wanderBox.min && this.wanderBox.max) {
+            const min = this.wanderBox.min;
+            const max = this.wanderBox.max;
+            const x = min.x + Math.random() * (max.x - min.x);
+            const y = min.y + Math.random() * (max.y - min.y);
+            const z = min.z + Math.random() * (max.z - min.z);
+            this._currentGoal.set(x, y, z);
+        }
+    }
+
     stepMovement(delta, obstacles = []) {
         if (delta <= 0) return;
         const dt = Math.min(Math.max(delta, 0.005), 0.06);
 
-        // if no current target, try to get next from userData.targets (auto-cycle)
-        if (!this.targetPosition) {
+         if (!this.targetPosition) {
             const targets = this.userData.targets;
             if (Array.isArray(targets) && targets.length > 0) {
                 const idx = (this.userData._targetIndex || 0) % targets.length;
                 this.setTarget(targets[idx].clone());
+            } else if (this.wanderBox) {
+                // If we have a wanderBox, ensure we have a current goal and only regenerate when reached
+                if (!this._currentGoal || this.position.distanceTo(this._currentGoal) < this.arrivalThreshold) {
+                    this.generateNewWanderGoal();
+                }
+                // Use a clone so external changes to _currentGoal do not affect targetPosition directly
+                this.setTarget(this._currentGoal.clone());
             } else {
-                return; // no target and no targets list
+                return; // no user targets and no wander box
             }
         }
-
         // compute steering in world space (returns limited steer)
         const steer = this.seek(this.targetPosition, this.arrivalThreshold);
-        // obstacle avoidance (world-space steering)
+        // dynamic obstacle avoidance 
         if (Array.isArray(obstacles) && obstacles.length > 0) {
-            const avoid = this.avoidObstacles(obstacles);
-            if (avoid.lengthSq() > 0) steer.addScaledVector(avoid, this.weightAvoidance);
+            const fleeSteer = this.calculateFleeSteer(this, this.velocity, obstacles);
+            steer.addScaledVector(fleeSteer, this.weightFlee);
         }
 
         // faster acceleration toward maxSpeed.
@@ -291,14 +312,15 @@ export default class ComplexFish extends THREE.Object3D {
         }
     }
 
-    avoidObstacles(fish, currentVel, obstacles) {
-        // Retorna uma força de manobra (steering force) em coordenadas locais
+    // Flee steering behavior away from obstacles (Fast)
+    calculateFleeSteer(fish, currentVel, obstacles) {
+               
         if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
 
         const steer = new THREE.Vector3();
         let count = 0;
 
-        // Posição do peixe no espaço do mundo
+        // Fish position in world space
         const fishWorldPos = new THREE.Vector3();
         fish.getWorldPosition(fishWorldPos);
 
@@ -306,53 +328,42 @@ export default class ComplexFish extends THREE.Object3D {
             const ob = obstacles[k];
             if (!ob || !ob.position) continue;
 
-            // "Zona Vermelha" (raio que NUNCA deve ser tocado)
+            // Red zone, never cross
             const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
-
-            // "Zona de Detecção" (para antecipação)
+            // Panic zone (detection)
             const detectionRadius = effectiveRadius + this.avoidancePredictionRadius;
 
-            // Vetor do peixe para o obstáculo (world space)
+            // Vector from fish to obstacle
             const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
             const dist = toObWorld.length();
 
-            // Peixe só reage se estiver dentro da "Zona de Detecção"
+            // If the obstacle is in the "Panic zone"
             if (dist > 0 && dist < detectionRadius) {
                 
-                // ############### MUDANÇA 1: FORÇA LINEAR ###############
-                // (dist - effectiveRadius) nos dá 0 na borda vermelha, avoidancePredictionRadius na borda de detecção
-                // Normalizamos isso (0 a 1) e invertemos (1 a 0)
+                // Force is 1.0 (maximum) in the "Red zone", 0.0 at the edge of the "Panic zone"
+                // We use a linear force for immediate reaction
                 const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
-                // const strength = Math.pow(Math.max(0, 1 - normalizedDist), 2); // <--- LENTO (Quadrático)
-                const strength = Math.max(0, 1 - normalizedDist); // <--- RÁPIDO (Linear)
+                const strength = Math.max(0, 1 - normalizedDist); 
                 
-                // Se a força for zero (está na borda), não faz nada
                 if (strength <= 0) continue;
 
-                // --- Lógica de direção lateral (como estava antes) ---
+                // Direction is DIRECTLY AWAY from the obstacle
                 const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
-                const perpendicularWorld = new THREE.Vector3(-awayDirWorld.z, awayDirWorld.y * 0.3, awayDirWorld.x).normalize();
-                const blendFactor = 0.7; 
-                const steerDirWorld = new THREE.Vector3()
-                    .addScaledVector(perpendicularWorld, blendFactor)
-                    .addScaledVector(awayDirWorld, 1 - blendFactor)
-                    .normalize();
                 
-                const steerDirLocal = steerDirWorld.clone();
-                steerDirLocal.applyQuaternion(this.quaternion.clone().invert());
+                // Convert to local space of the shoal
+                const awayDirLocal = awayDirWorld.clone();
+                awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
 
-                // ############### MUDANÇA 2: APLICAR FORÇA CORRETAMENTE ###############
-                
-                // A velocidade desejada é SEMPRE a velocidade máxima na direção do desvio
-                const desired = steerDirLocal.multiplyScalar(this.maxSpeed);
+                // Desired velocity is MAX SPEED away
+                const desired = awayDirLocal.multiplyScalar(this.maxSpeed);
 
-                // A manobra é a diferença (desired - current)
+                // The maneuver is the difference (desired - current)
                 const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
-
-                // NÓS LIMITAMOS A *FORÇA* da manobra com base na proximidade (strength)
-                // Em vez de limitar a velocidade desejada.
-                this.limitVector(localSteer, this.maxForce * strength); 
                 
+                // Limit the *force* of the maneuver (not the speed)
+                // and scale it by "strength" (proximity)
+                this.limitVector(localSteer, this.maxForce * strength); 
+
                 steer.add(localSteer);
                 count++;
             }
