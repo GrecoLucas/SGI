@@ -36,7 +36,7 @@ export class Submarine extends THREE.Group {
         };
 
         //this.buildSubmarine();
-        this.addAvoidanceHelper(); 
+        this.addAvoidanceHelper();
         this.setupKeyboardControls();
         // create an attached camera so one can view from the submarine
 
@@ -50,7 +50,7 @@ export class Submarine extends THREE.Group {
         this.mixer = null;
         this._loadedModel = null;
         this.loadModel('./src/assets/Seamoth.glb');
-        
+
     }
 
     loadModel(url) {
@@ -80,7 +80,7 @@ export class Submarine extends THREE.Group {
 
     createCamera(posx, posy, posz) {
         // create perspective camera and parent it to the submarine so it moves/rotates with it
-        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16/9;
+        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16 / 9;
         const cam = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
         cam.name = 'Submarine';
         cam.userData = cam.userData || {};
@@ -92,7 +92,7 @@ export class Submarine extends THREE.Group {
 
         // create a local forward target so the camera always looks in the sub's forward direction
         this.cameraTarget = new THREE.Object3D();
-        this.cameraTarget.position.set(0, 0, 1); 
+        this.cameraTarget.position.set(0, 0, 1);
         this.add(this.cameraTarget);
 
         // parent the camera so it follows submarine transforms

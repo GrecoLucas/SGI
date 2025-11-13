@@ -271,7 +271,7 @@ class GuiInterface {
 
         // Submarine subfolder
         const submarineFolder = avoidanceFolder.addFolder('Submarine');
-        
+
         submarineFolder.add(this.contents, 'submarineAvoidanceRadius', 0, 10, 0.1)
             .name('avoidance radius')
             .onChange((v) => {
@@ -280,7 +280,7 @@ class GuiInterface {
                     this.contents.submarine.updateAvoidanceHelper();
                 }
             });
-        
+
         submarineFolder.add(this.contents, 'submarineHelperVisible')
             .name('show helper')
             .onChange((v) => {
@@ -288,12 +288,12 @@ class GuiInterface {
                     this.contents.submarine.avoidanceHelper.visible = !!v;
                 }
             });
-        
+
         submarineFolder.close();
 
         // Jellyfish subfolder
         const jellyfishFolder = avoidanceFolder.addFolder('Jellyfish');
-        
+
         jellyfishFolder.add(this.contents, 'jellyfishAvoidanceRadius', 0, 10, 0.1)
             .name('avoidance radius')
             .onChange((v) => {
@@ -309,7 +309,7 @@ class GuiInterface {
                     });
                 }
             });
-        
+
         jellyfishFolder.add(this.contents, 'jellyfishHelperVisible')
             .name('show helper')
             .onChange((v) => {
@@ -322,10 +322,58 @@ class GuiInterface {
                     });
                 }
             });
-        
+
         jellyfishFolder.close();
         avoidanceFolder.close();
     }
+
+    submarineFolder() {
+        const submarineFolder = this.datgui.addFolder('Submarine');
+
+        // acceleration
+        submarineFolder.add(this.contents, 'submarineAcceleration', 0, 500, 0.1).name('acceleration').onChange((v) => {
+            if (this.contents.submarine) {
+                console.log("Setting submarine acceleration to ", v);
+                this.contents.submarine.acceleration = v;
+            }
+        });
+
+        // maxSpeed
+        submarineFolder.add(this.contents, 'maxSpeed', 0, 50, 0.1).name('max speed').onChange((v) => {
+            if (this.contents.submarine) {
+                console.log("Setting submarine max speed to ", v);
+                this.contents.submarine.maxSpeed = v;
+            }
+        });
+
+        // verticalSpeed
+        submarineFolder.add(this.contents, 'verticalSpeed', 0, 20, 0.1).name('vertical speed').onChange((v) => {
+            if (this.contents.submarine) {
+                console.log("Setting submarine vertical speed to ", v);
+                this.contents.submarine.verticalSpeed = v;
+            }
+        });
+
+        // rotationSpeed
+        submarineFolder.add(this.contents, 'rotationSpeed', 0, 3, 0.1).name('rotation speed').onChange((v) => {
+            if (this.contents.submarine) {
+                console.log("Setting submarine rotation speed to ", v);
+                this.contents.submarine.rotationSpeed = v;
+            }
+        });
+
+        // friction
+        submarineFolder.add(this.contents, 'friction', 0.8, 0.999, 0.001).name('friction').onChange((v) => {
+            if (this.contents.submarine) {
+                console.log("Setting submarine friction to ", v);
+                this.contents.submarine.friction = v;
+            }
+        });
+
+
+        submarineFolder.close();
+    }
+
 
     /**
      * Initialize the gui interface
@@ -339,6 +387,7 @@ class GuiInterface {
         this.fishFolder()
         this.shoalFolder()
         this.avoidanceFolder()
+        this.submarineFolder()
     }
 }
 export { GuiInterface };
