@@ -312,6 +312,11 @@ class Contents {
                 // Shoal: use update(delta, obstacles)
                 if (obj instanceof Shoal) {
                     obj.update(delta, obstacles);
+                    for (const fish of obj.children) {
+
+                        fish["update"](elapsedTime, obstacles);
+
+                    }
                     continue;
                 }
                 // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
