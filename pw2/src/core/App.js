@@ -192,12 +192,13 @@ class App {
         this.stats.begin()
         this.updateCameraIfRequired()
 
-        // Get elapsed time (total time)
+        // Get delta time (time since last frame) and elapsed time (total time)
+        const delta = this.clock.getDelta();
         const elapsedTime = this.clock.getElapsedTime();
 
         // Update contents
         if (this.contents) {
-            this.contents.update(1, elapsedTime);
+            this.contents.update(delta, elapsedTime);
         }
 
         // required if controls.enableDamping or controls.autoRotate are set to true

@@ -115,7 +115,7 @@ class LifeGroup extends THREE.Object3D {
 
             const pos = this.generateNonOverlappingPosition(extents);
             if (!pos) {
-                console.warn('LifeGroup: could not find non-overlapping position for life object');
+                console.warn('LifeGroup: could not find non-overlapping position for life object names ' + Type.name);
                 continue;
             }
 

@@ -179,11 +179,11 @@ class Contents {
         this.app.scene.add(this.submarine);
         this.app.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
 
-        this.blenderFish = new BlenderFish(0.5);
+        this.blenderFish = new BlenderFish(5.5);
         this.blenderFish.position.set(2, 6, 2);
         this.app.scene.add(this.blenderFish);
         this._addSkeletonHelper(this.blenderFish);
-        // this.aquarium?.lifeGroup?.add(this.blenderFish);
+        this.aquarium?.lifeGroup?.add(this.blenderFish);
 
     }
 
@@ -303,7 +303,7 @@ class Contents {
             this.aquarium?.bubbleMachine?.update?.();
         }
 
-        this.blenderFish.update(elapsedTime);
+        // this.blenderFish.update(elapsedTime);
 
         // 4 - update all life forms (ONCE)
         const lifeGroup = this.aquarium?.lifeGroup;
@@ -333,8 +333,18 @@ class Contents {
                     });
                     continue;
                 }
+                if (obj instanceof BlenderFish) {
+                    obj.update(elapsedTime);
+                    continue;
+                }
                 // if (obj instanceof BlenderFish) {
-                //     obj.update(elapsedTime);
+                //     // if (typeof obj.stepMovement === 'function') {
+                //     //     obj.stepMovement(delta, obstacles);
+                //     // }
+                //     // also updates internal bone animation
+                //     if (typeof obj.update === 'function') {
+                //         obj.update(elapsedTime);
+                //     }
                 //     continue;
                 // }
             }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import ComplexFish from './ComplexFish.js';
+import BlenderFish from './BlenderFish.js';
+// import ComplexFish from './ComplexFish.js';
 
 export default class Shoal extends THREE.Object3D {
     constructor(color) {
@@ -8,7 +9,7 @@ export default class Shoal extends THREE.Object3D {
         this.spread = 9; // radius of initial placement
 
         // avoidance params (per-fish)
-        this.avoidanceRadius = 0.6; 
+        this.avoidanceRadius = 0.6;
         this.weightFlee = 15.0;
         this.avoidancePredictionRadius = 5.0;
 
@@ -23,8 +24,8 @@ export default class Shoal extends THREE.Object3D {
         this.weightAlignment = 1.0;
         this.weightCohesion = 0.3;
         this.weightGoal = 0.6;
-        this.weightWander = 0.8; 
-        this.arrivalRadius = 2.5; 
+        this.weightWander = 0.8;
+        this.arrivalRadius = 2.5;
 
         // small pool of temporary vectors reused to reduce allocations
         this._tmp = {
@@ -45,16 +46,17 @@ export default class Shoal extends THREE.Object3D {
 
         this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
         this.wanderMargin = 4.0; // safety margin from aquarium walls
-        this.wanderBox = null; 
-        this.generateNewWanderGoal(); 
+        this.wanderBox = null;
+        this.generateNewWanderGoal();
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new ComplexFish();
+            // const f = new ComplexFish();
+            const f = new BlenderFish();
             // color if mesh material supports it
-            if (f.mesh && f.mesh.material && color) {
-                try { f.mesh.material.color = color.clone(); } catch (e) { }
-            }
+            // if (f.mesh && f.mesh.material && color) {
+            //     try { f.mesh.material.color = color.clone(); } catch (e) { }
+            // }
             // random local offset inside spread sphere
             const offset = new THREE.Vector3(
                 (Math.random() - 0.5) * this.spread,
@@ -64,6 +66,8 @@ export default class Shoal extends THREE.Object3D {
             f.position.copy(offset);
             f.scale.setScalar(0.3);
             // random small initial velocity
+
+
             f.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.3);
             this.add(f);
         }
@@ -118,8 +122,13 @@ export default class Shoal extends THREE.Object3D {
     }
 
     update(delta = 0.016, obstacles = []) {
+
+        // for (fish in this.fishes){
+        //     fish.update()
+        // }
         // Cap delta to keep motion stable even if caller provides large time steps
         const dt = Math.min(Math.max(delta, 0.005), 0.03); // 5ms..30ms
+        // const dt = 0.5
 
         // compute group centroid (world) to decide goal transitions
         const centroidLocal = this.computeLocalCentroid();
@@ -129,8 +138,10 @@ export default class Shoal extends THREE.Object3D {
         }
 
         // convert goal to local for per-fish seek
-        const goalLocal = this._currentGoal;        
+        const goalLocal = this._currentGoal;
         if (goalLocal) this._tmp.goalLocal.copy(goalLocal);
+
+
 
         const fishes = this.children;
         const neighborRadiusSq = this.neighborRadius * this.neighborRadius;
@@ -141,6 +152,7 @@ export default class Shoal extends THREE.Object3D {
         const velocities = fishes.map(f => f.userData.velocity || new THREE.Vector3());
 
         for (let i = 0; i < fishes.length; i++) {
+
             const f = fishes[i];
             const pos = positions[i];
             const vel = velocities[i];
@@ -223,7 +235,7 @@ export default class Shoal extends THREE.Object3D {
 
     // Flee steering behavior away from obstacles (Fast)
     calculateFleeSteer(fish, currentVel, obstacles) {
-               
+
         if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
 
         const steer = new THREE.Vector3();
@@ -248,17 +260,17 @@ export default class Shoal extends THREE.Object3D {
 
             // If the obstacle is in the "Panic zone"
             if (dist > 0 && dist < detectionRadius) {
-                
+
                 // Force is 1.0 (maximum) in the "Red zone", 0.0 at the edge of the "Panic zone"
                 // We use a linear force for immediate reaction
                 const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
-                const strength = Math.max(0, 1 - normalizedDist); 
-                
+                const strength = Math.max(0, 1 - normalizedDist);
+
                 if (strength <= 0) continue;
 
                 // Direction is DIRECTLY AWAY from the obstacle
                 const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
-                
+
                 // Convert to local space of the shoal
                 const awayDirLocal = awayDirWorld.clone();
                 awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
@@ -268,10 +280,10 @@ export default class Shoal extends THREE.Object3D {
 
                 // The maneuver is the difference (desired - current)
                 const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
-                
+
                 // Limit the *force* of the maneuver (not the speed)
                 // and scale it by "strength" (proximity)
-                this.limitVector(localSteer, this.maxForce * strength); 
+                this.limitVector(localSteer, this.maxForce * strength);
 
                 steer.add(localSteer);
                 count++;
