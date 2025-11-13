@@ -54,7 +54,7 @@ class LifeGroup extends THREE.Object3D {
         inst.rotation.x = (Math.random() - 0.5) * 1.0;
         inst.rotation.y = Math.random() * Math.PI * 2;
         inst.rotation.z = (Math.random() - 0.5) * 1.0;
-        const s = 0.55 + Math.random() * 0.55;
+        const s = 0.3 + Math.random() * 0.55;
         inst.scale.set(s, s, s);
         return inst;
     }

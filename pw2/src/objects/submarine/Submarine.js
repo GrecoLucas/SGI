@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /**
  * Simple submarine class
@@ -13,12 +14,16 @@ export class Submarine extends THREE.Group {
         this.includePeriscope = includePeriscope;
 
         // Movement properties
-        this.acceleration = 0.1;
-        this.maxSpeed = 0.1;
+        this.acceleration = 2;
+        this.maxSpeed = 2;
         this.currentSpeed = 0;
-        this.verticalSpeed = 0.05;
-        this.rotationSpeed = 0.05;
+        this.verticalSpeed = 1;
+        this.rotationSpeed = 1;
         this.friction = 0.96; // Speed dampening when not accelerating
+
+        // Avoidance properties
+        this.avoidanceRadius = 3.7;
+        this.avoidanceHelper = null;
 
         // Keyboard state
         this.keys = {
@@ -30,8 +35,82 @@ export class Submarine extends THREE.Group {
             l: false
         };
 
-        this.buildSubmarine();
+        //this.buildSubmarine();
+        this.addAvoidanceHelper(); 
         this.setupKeyboardControls();
+        // create an attached camera so one can view from the submarine
+
+        this.cameraposX = 0;
+        this.cameraposY = 3;
+        this.cameraposZ = 6;
+
+        this.createCamera(this.cameraposX, this.cameraposY, this.cameraposZ);
+
+        // try to load external GLB model
+        this.mixer = null;
+        this._loadedModel = null;
+        this.loadModel('./src/assets/Seamoth.glb');
+        
+    }
+
+    loadModel(url) {
+        const loader = new GLTFLoader();
+        loader.load(
+            url,
+            (gltf) => {
+                this._loadedModel = gltf.scene;
+                this._loadedModel.scale.set(2.5, 2.5, 2.5);
+                this._loadedModel.position.set(0, 0, 0);
+                this.add(this._loadedModel);
+
+                // If there are animations, set up the mixer
+                if (gltf.animations && gltf.animations.length > 0) {
+                    this.mixer = new THREE.AnimationMixer(this._loadedModel);
+                    gltf.animations.forEach((clip) => {
+                        this.mixer.clipAction(clip).play();
+                    });
+                }
+            },
+            undefined,
+            (error) => {
+                console.error('An error occurred while loading the submarine model:', error);
+            }
+        );
+    }
+
+    createCamera(posx, posy, posz) {
+        // create perspective camera and parent it to the submarine so it moves/rotates with it
+        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16/9;
+        const cam = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+        cam.name = 'Submarine';
+        cam.userData = cam.userData || {};
+        cam.userData.type = 'submarine';
+        cam.userData.fixed = true;
+
+        // place camera at rear-top relative to submarine
+        cam.position.set(posx, posy, -posz);
+
+        // create a local forward target so the camera always looks in the sub's forward direction
+        this.cameraTarget = new THREE.Object3D();
+        this.cameraTarget.position.set(0, 0, 1); 
+        this.add(this.cameraTarget);
+
+        // parent the camera so it follows submarine transforms
+        this.add(cam);
+
+        // initial orientation: look at local forward
+        const targetWorld = new THREE.Vector3();
+        this.cameraTarget.getWorldPosition(targetWorld);
+        cam.lookAt(targetWorld);
+
+        // expose camera and helper setter for resize
+        this.camera = cam;
+        this.setCameraAspect = (aspectVal) => {
+            if (this.camera && typeof aspectVal === 'number') {
+                this.camera.aspect = aspectVal;
+                this.camera.updateProjectionMatrix();
+            }
+        };
     }
 
     buildSubmarine() {
@@ -50,6 +129,28 @@ export class Submarine extends THREE.Group {
         // Create periscope (optional)
         if (this.includePeriscope) {
             this.createPeriscope(bodyMaterial);
+        }
+    }
+
+    addAvoidanceHelper() {
+        const geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xff0000,
+            transparent: true,
+            opacity: 0.15,
+            wireframe: false
+        });
+        const helper = new THREE.Mesh(geometry, material);
+
+        helper.visible = false;
+        this.avoidanceHelper = helper;
+        this.add(helper);
+    }
+
+    updateAvoidanceHelper() {
+        if (this.avoidanceHelper) {
+            this.avoidanceHelper.geometry.dispose();
+            this.avoidanceHelper.geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
         }
     }
 
@@ -210,6 +311,10 @@ export class Submarine extends THREE.Group {
     update(deltaTime) {
         if (!deltaTime) return;
 
+        if (this.mixer) {
+            this.mixer.update(deltaTime);
+        }
+
         // Acceleration/deceleration (W/S)
         if (this.keys.w) {
             this.currentSpeed += this.acceleration * deltaTime;
@@ -251,6 +356,11 @@ export class Submarine extends THREE.Group {
         }
         if (this.keys.l) {
             this.position.y -= this.verticalSpeed * deltaTime;
+        }
+        if (this.camera && this.cameraTarget) {
+            const worldTarget = new THREE.Vector3();
+            this.cameraTarget.getWorldPosition(worldTarget);
+            this.camera.lookAt(worldTarget);
         }
     }
 }

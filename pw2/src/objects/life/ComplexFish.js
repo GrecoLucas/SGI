@@ -2,14 +2,21 @@ import * as THREE from 'three';
 
 export default class ComplexFish extends THREE.Object3D {
 
-    constructor(scale_factor = 1) {
+    constructor() {
         super();
 
         // Movement / steering state
         this.targetPosition = null;            // THREE.Vector3 or null
-        this.moveSpeed = 2.0;                  // units per second
+        this.moveSpeed = 3.0;                  // units per second
         this.turnSpeed = 6.0;                  // slerp factor 
         this.arrivalThreshold = 0.5;           // distance to consider "arrived"
+        this.scale_factor = 0.12;
+
+        // obstacle avoidance tuning
+        this.avoidanceRadius = 3.0; // local extra radius for avoidance
+        this.weightAvoidance = 2.0; // how strongly avoidance competes with seek (baixo = suave)
+        this.avoidancePredictionRadius = 6.0; // distance ahead to check for obstacles (maior = antecipa mais)
+        this.weightFlee = 15.0;
 
         // internal temp vectors to avoid allocations
         this._dir = new THREE.Vector3();
@@ -22,7 +29,7 @@ export default class ComplexFish extends THREE.Object3D {
         // physics-like state for steering integration
         this.velocity = new THREE.Vector3();
 
-        // increased speed/force so individual fishes move noticeably faster
+        // increased speed/force sgo individual fishes move noticeably faster
         this.maxSpeed = 4.0;   // units / second 
         this.maxForce = 3.0;    // steering force
         this.turnSpeed = 2.0;
@@ -41,6 +48,12 @@ export default class ComplexFish extends THREE.Object3D {
         this.swimSpeed = 2.5;
         this.swimAmplitude = 0.25;
         this.animationPhase = Math.random() * Math.PI * 2;
+
+        // wander box
+        this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
+        this.wanderMargin = 4.0; // safety margin from aquarium walls
+        this.wanderBox = null; 
+        this.generateNewWanderGoal(); 
 
         // --- Setup Bones and Skeleton ---
         this.bones = [];
@@ -186,7 +199,7 @@ export default class ComplexFish extends THREE.Object3D {
         this.mesh.bind(this.skeleton);
 
         // --- 5. Scale and Shadow ---
-        this.scale.set(scale_factor, scale_factor, scale_factor);
+        this.scale.set(this.scale_factor, this.scale_factor, this.scale_factor);
         this.castShadow = true;
         this.receiveShadow = true;
 
@@ -228,27 +241,46 @@ export default class ComplexFish extends THREE.Object3D {
         return this.limitVector(steer, this.maxForce);
     }
 
-    /**
-     * Integrate steering & move the fish. Call from Contents with delta seconds.
-     * Automatically cycles through userData.targets if available.
-     */
-    stepMovement(delta) {
+    // Generate a new random wander goal inside the wanderBox (local coords)
+    generateNewWanderGoal() {
+        // assume wanderBox is provided by external system (Aquarium -> Contents)
+        if (this.wanderBox && this.wanderBox.min && this.wanderBox.max) {
+            const min = this.wanderBox.min;
+            const max = this.wanderBox.max;
+            const x = min.x + Math.random() * (max.x - min.x);
+            const y = min.y + Math.random() * (max.y - min.y);
+            const z = min.z + Math.random() * (max.z - min.z);
+            this._currentGoal.set(x, y, z);
+        }
+    }
+
+    stepMovement(delta, obstacles = []) {
         if (delta <= 0) return;
         const dt = Math.min(Math.max(delta, 0.005), 0.06);
 
-        // if no current target, try to get next from userData.targets (auto-cycle)
-        if (!this.targetPosition) {
+         if (!this.targetPosition) {
             const targets = this.userData.targets;
             if (Array.isArray(targets) && targets.length > 0) {
                 const idx = (this.userData._targetIndex || 0) % targets.length;
                 this.setTarget(targets[idx].clone());
+            } else if (this.wanderBox) {
+                // If we have a wanderBox, ensure we have a current goal and only regenerate when reached
+                if (!this._currentGoal || this.position.distanceTo(this._currentGoal) < this.arrivalThreshold) {
+                    this.generateNewWanderGoal();
+                }
+                // Use a clone so external changes to _currentGoal do not affect targetPosition directly
+                this.setTarget(this._currentGoal.clone());
             } else {
-                return; // no target and no targets list
+                return; // no user targets and no wander box
             }
         }
-
         // compute steering in world space (returns limited steer)
         const steer = this.seek(this.targetPosition, this.arrivalThreshold);
+        // dynamic obstacle avoidance 
+        if (Array.isArray(obstacles) && obstacles.length > 0) {
+            const fleeSteer = this.calculateFleeSteer(this, this.velocity, obstacles);
+            steer.addScaledVector(fleeSteer, this.weightFlee);
+        }
 
         // faster acceleration toward maxSpeed.
         this.velocity.addScaledVector(steer, dt);
@@ -280,7 +312,65 @@ export default class ComplexFish extends THREE.Object3D {
         }
     }
 
+    // Flee steering behavior away from obstacles (Fast)
+    calculateFleeSteer(fish, currentVel, obstacles) {
+               
+        if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
 
+        const steer = new THREE.Vector3();
+        let count = 0;
+
+        // Fish position in world space
+        const fishWorldPos = new THREE.Vector3();
+        fish.getWorldPosition(fishWorldPos);
+
+        for (let k = 0; k < obstacles.length; k++) {
+            const ob = obstacles[k];
+            if (!ob || !ob.position) continue;
+
+            // Red zone, never cross
+            const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
+            // Panic zone (detection)
+            const detectionRadius = effectiveRadius + this.avoidancePredictionRadius;
+
+            // Vector from fish to obstacle
+            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            const dist = toObWorld.length();
+
+            // If the obstacle is in the "Panic zone"
+            if (dist > 0 && dist < detectionRadius) {
+                
+                // Force is 1.0 (maximum) in the "Red zone", 0.0 at the edge of the "Panic zone"
+                // We use a linear force for immediate reaction
+                const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
+                const strength = Math.max(0, 1 - normalizedDist); 
+                
+                if (strength <= 0) continue;
+
+                // Direction is DIRECTLY AWAY from the obstacle
+                const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
+                
+                // Convert to local space of the shoal
+                const awayDirLocal = awayDirWorld.clone();
+                awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
+
+                // Desired velocity is MAX SPEED away
+                const desired = awayDirLocal.multiplyScalar(this.maxSpeed);
+
+                // The maneuver is the difference (desired - current)
+                const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
+                
+                // Limit the *force* of the maneuver (not the speed)
+                // and scale it by "strength" (proximity)
+                this.limitVector(localSteer, this.maxForce * strength); 
+
+                steer.add(localSteer);
+                count++;
+            }
+        }
+        return steer;
+    }
+    
     updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight, swimSpeed, swimAmplitude) {
         this.headLength = headLength;
         this.headHeight = headHeight;
@@ -363,7 +453,7 @@ export default class ComplexFish extends THREE.Object3D {
     /**
      * Animation loop - now animates bones for horizontal swimming motion
      */
-    update(time) {
+    update(time, obstacles) {
         // Animation parameters
         const resolvedTime = typeof time === 'number'
             ? time

@@ -4,22 +4,27 @@ import ComplexFish from './ComplexFish.js';
 export default class Shoal extends THREE.Object3D {
     constructor(color) {
         super();
-        this.shoalSize = 10 + Math.floor(Math.random() * 5); // 10-14 fish
+        this.shoalSize = 30;
         this.spread = 9; // radius of initial placement
+
+        // avoidance params (per-fish)
+        this.avoidanceRadius = 0.6; 
+        this.weightFlee = 15.0;
+        this.avoidancePredictionRadius = 5.0;
 
         // Flocking parameters
         this.neighborRadius = 4.0;
         this.separationRadius = 2.6;
-        this.maxSpeed = 4.95;
-        this.maxForce = 5.22;
+        this.maxSpeed = 3.25;
+        this.maxForce = 2.25;
 
-        // Behavior weights
-        this.weightSeparation = 1.8;
-        this.weightAlignment = 0.8;
-        this.weightCohesion = 0.8;
-        this.weightGoal = 0.9;
-        this.arrivalRadius = 1.2;
-
+        // Behavior weights 
+        this.weightSeparation = 1.2;
+        this.weightAlignment = 1.0;
+        this.weightCohesion = 0.3;
+        this.weightGoal = 0.6;
+        this.weightWander = 0.8; 
+        this.arrivalRadius = 2.5; 
 
         // small pool of temporary vectors reused to reduce allocations
         this._tmp = {
@@ -35,14 +40,17 @@ export default class Shoal extends THREE.Object3D {
             new THREE.Vector3(-10, 26, -45),  // first goal
             new THREE.Vector3(-5, 18, -12),    // second goal
             new THREE.Vector3(8, 22, -40),   // third goal
+            new THREE.Vector3(-17, 45, -5),    // fourth goal
         ];
 
-        this._goalIndex = 0;
-        this._goalReachedEps = 0.7; // threshold for group centroid to switch goal
+        this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
+        this.wanderMargin = 4.0; // safety margin from aquarium walls
+        this.wanderBox = null; 
+        this.generateNewWanderGoal(); 
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new ComplexFish(0.2 + Math.random() * 0.3);
+            const f = new ComplexFish();
             // color if mesh material supports it
             if (f.mesh && f.mesh.material && color) {
                 try { f.mesh.material.color = color.clone(); } catch (e) { }
@@ -54,6 +62,7 @@ export default class Shoal extends THREE.Object3D {
                 (Math.random() - 0.5) * this.spread
             );
             f.position.copy(offset);
+            f.scale.setScalar(0.3);
             // random small initial velocity
             f.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.3);
             this.add(f);
@@ -95,23 +104,32 @@ export default class Shoal extends THREE.Object3D {
         return this.limitVector(steer, this.maxForce);
     }
 
-    update(delta = 0.016, elapsedTime = 0) {
+    // Generate a new random wander goal inside the wanderBox (local coords)
+    generateNewWanderGoal() {
+        // assume wanderBox is provided by external system (Aquarium -> Contents)
+        if (this.wanderBox && this.wanderBox.min && this.wanderBox.max) {
+            const min = this.wanderBox.min;
+            const max = this.wanderBox.max;
+            const x = min.x + Math.random() * (max.x - min.x);
+            const y = min.y + Math.random() * (max.y - min.y);
+            const z = min.z + Math.random() * (max.z - min.z);
+            this._currentGoal.set(x, y, z);
+        }
+    }
+
+    update(delta = 0.016, obstacles = []) {
         // Cap delta to keep motion stable even if caller provides large time steps
         const dt = Math.min(Math.max(delta, 0.005), 0.03); // 5ms..30ms
 
         // compute group centroid (world) to decide goal transitions
         const centroidLocal = this.computeLocalCentroid();
-        const centroidWorld = centroidLocal.clone();
-        this.localToWorld(centroidWorld);
 
-        const currentGoalWorld = this._goals[this._goalIndex];
-        if (currentGoalWorld && centroidWorld.distanceTo(currentGoalWorld) <= this._goalReachedEps) {
-            // move to next goal in sequence
-            this._goalIndex = (this._goalIndex + 1) % this._goals.length;
+        if (centroidLocal.distanceTo(this._currentGoal) <= this.arrivalRadius) {
+            this.generateNewWanderGoal(); // If arrived, generate a new random goal
         }
 
         // convert goal to local for per-fish seek
-        const goalLocal = currentGoalWorld ? this.worldToLocal(currentGoalWorld.clone()) : null;
+        const goalLocal = this._currentGoal;        
         if (goalLocal) this._tmp.goalLocal.copy(goalLocal);
 
         const fishes = this.children;
@@ -162,7 +180,7 @@ export default class Shoal extends THREE.Object3D {
 
                 // cohesion
                 coh.multiplyScalar(1 / count);
-                const cohesionSteer = this.seek(pos, coh, vel);
+                const cohesionSteer = this.seek(pos, coh, vel, this.neighborRadius);
 
                 // separation already points away; scale to maxForce
                 this.limitVector(sep, this.maxForce);
@@ -174,9 +192,14 @@ export default class Shoal extends THREE.Object3D {
 
             // goal seeking towards current target in local space
             if (goalLocal) {
-                // use arrival so fishes slow down near the goal and don't pass far beyond it
                 const goalSteer = this.seek(pos, this._tmp.goalLocal, vel, this.arrivalRadius);
-                steer.addScaledVector(goalSteer, this.weightGoal);
+                steer.addScaledVector(goalSteer, this.weightWander);
+            }
+
+            // dynamic obstacle avoidance 
+            if (Array.isArray(obstacles) && obstacles.length > 0) {
+                const fleeSteer = this.calculateFleeSteer(f, vel, obstacles);
+                steer.addScaledVector(fleeSteer, this.weightFlee);
             }
 
             // integrate velocity and position
@@ -196,5 +219,64 @@ export default class Shoal extends THREE.Object3D {
             // persist velocity
             f.userData.velocity = vel;
         }
+    }
+
+    // Flee steering behavior away from obstacles (Fast)
+    calculateFleeSteer(fish, currentVel, obstacles) {
+               
+        if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
+
+        const steer = new THREE.Vector3();
+        let count = 0;
+
+        // Fish position in world space
+        const fishWorldPos = new THREE.Vector3();
+        fish.getWorldPosition(fishWorldPos);
+
+        for (let k = 0; k < obstacles.length; k++) {
+            const ob = obstacles[k];
+            if (!ob || !ob.position) continue;
+
+            // Red zone, never cross
+            const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
+            // Panic zone (detection)
+            const detectionRadius = effectiveRadius + this.avoidancePredictionRadius;
+
+            // Vector from fish to obstacle
+            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            const dist = toObWorld.length();
+
+            // If the obstacle is in the "Panic zone"
+            if (dist > 0 && dist < detectionRadius) {
+                
+                // Force is 1.0 (maximum) in the "Red zone", 0.0 at the edge of the "Panic zone"
+                // We use a linear force for immediate reaction
+                const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
+                const strength = Math.max(0, 1 - normalizedDist); 
+                
+                if (strength <= 0) continue;
+
+                // Direction is DIRECTLY AWAY from the obstacle
+                const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
+                
+                // Convert to local space of the shoal
+                const awayDirLocal = awayDirWorld.clone();
+                awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
+
+                // Desired velocity is MAX SPEED away
+                const desired = awayDirLocal.multiplyScalar(this.maxSpeed);
+
+                // The maneuver is the difference (desired - current)
+                const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
+                
+                // Limit the *force* of the maneuver (not the speed)
+                // and scale it by "strength" (proximity)
+                this.limitVector(localSteer, this.maxForce * strength); 
+
+                steer.add(localSteer);
+                count++;
+            }
+        }
+        return steer;
     }
 }

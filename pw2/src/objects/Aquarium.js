@@ -17,6 +17,7 @@ class Aquarium {
         this.numLifes = 10;
         this.terrain = null;
         this.visible = true;    
+        this.wallGroups = []; 
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -38,10 +39,10 @@ class Aquarium {
         });
 
         // Sand material - light and sandy
-        this.SandMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0xead7b5, 
-            roughness: 0.2,
-            metalness: 0.4
+        this.SandMaterial = new THREE.MeshStandardMaterial({
+            color: 0xead7b5,
+            roughness: 0.8,
+            metalness: 0.8
         });
 
         this.buildWalls();
@@ -81,6 +82,9 @@ class Aquarium {
         frameBottom.position.y = -height / 2 + frameThickness / 2;
 
         wallGroup.add(frameLeft, frameRight, frameTop, frameBottom);
+
+    
+        this.wallGroups.push(wallGroup);
 
         wallGroup.position.set(x, y, z);
         wallGroup.rotation.y = rotY;
@@ -133,6 +137,37 @@ class Aquarium {
         this.group.add(this.bubbleMachine);
     }
 
+    setWallsVisible(visible) {
+        if (!this.wallGroups) return;
+        this.wallGroups.forEach(g => { g.visible = !!visible; });
+    }
+
+    // Returns the inner usable dimensions of the aquarium (inside the frame)
+    getInnerDimensions() {
+        const t = this.thickness || 0.05;
+        const innerWidth = Math.max(0, this.width - 2 * t - 0.02);
+        const innerDepth = Math.max(0, this.depth - 2 * t - 0.02);
+        const waterHeight = Math.max(0, this.height - t - 0.2);
+        const innerVolume = innerWidth * innerDepth * waterHeight;
+        return { innerWidth, innerDepth, waterHeight, innerVolume };
+    }
+
+    // margin: safety margin from aquarium walls (default 4.0)
+    getWanderBox(margin = 4.0) {
+        const inner = this.getInnerDimensions();
+        if (!inner) return null;
+        const min = new THREE.Vector3(
+            -inner.innerWidth / 2 + margin,
+            margin,
+            -inner.innerDepth / 2 + margin
+        );
+        const max = new THREE.Vector3(
+            inner.innerWidth / 2 - margin,
+            Math.max(margin + 0.1, inner.waterHeight - margin),
+            inner.innerDepth / 2 - margin
+        );
+        return { min, max };
+    }
 
 }
 

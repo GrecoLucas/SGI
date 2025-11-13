@@ -49,9 +49,8 @@ class Plants extends THREE.Object3D {
             // map normalized distance to radial segment count: near -> 6, far -> 2
             const maxSeg = 6;
             const minSeg = 2;
-            const seg = Math.round(maxSeg - (maxSeg - minSeg) * norm);
 
-            const plant = this.createInstance(Type, seg);
+            const plant = this.createInstance(Type);
 
             this.positions.push(pos.clone());
             this.place(plant, pos);
@@ -63,14 +62,14 @@ class Plants extends THREE.Object3D {
     pickType() {
         return this.types[Math.floor(Math.random() * this.types.length)];
     }
-
     // creates a plant instance with LOD 
-    createInstance(Type, radialSegments = 4) {
-        // clamp radialSegments between 2 and 6
-        const segHigh = Math.min(6, Math.max(2, Math.floor(radialSegments)));
+    createInstance(Type) {
+        // fixed segment counts as requested
+        const HIGH_SEGS = 3;
+        const MID_SEGS = 2;
 
-        // compute medium and low segment counts
-        const segMid = Math.max(2, Math.round((segHigh + 2) / 2)); 
+        const segHigh = HIGH_SEGS;
+        const segMid = MID_SEGS;
 
         let proxyColorHex = 0x2ea043; // green for Plant1
         if (Type === Plant2) proxyColorHex = 0xff8a33; // orange for Plant2

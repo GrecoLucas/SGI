@@ -66,6 +66,7 @@ class GuiInterface {
         DirectionalLight.close();
         lightFolder.close();
     }
+
     aquariumFolder() {
         const aquariumFolder = this.datgui.addFolder('Aquarium');
 
@@ -104,6 +105,13 @@ class GuiInterface {
             }
         });
 
+        // Enable/disable aquarium walls (glass + frame)
+        aquariumFolder.add(this.contents, 'enableWalls', true).name('walls enabled').onChange((v) => {
+            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.setWallsVisible === 'function') {
+                this.contents.aquarium.setWallsVisible(!!v);
+            }
+        });
+
         aquariumFolder.close();
     }
 
@@ -123,7 +131,7 @@ class GuiInterface {
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
-        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium'];
+        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine'];
         // create a proxy object so changing the dropdown triggers app logic
         const cameraProxy = { activeCamera: this.app.activeCameraName || 'FreeFly' };
         cameraFolder.add(cameraProxy, 'activeCamera', cameraNames).name('active camera').onChange((val) => {
@@ -236,26 +244,89 @@ class GuiInterface {
 
         // Dynamics subfolder: separation radius, max speed, max force
         const dynamicsFolder = shoalFolder.addFolder('Dynamics');
-        dynamicsFolder.add(this.contents, 'shoalSeparationRadius', 0.1, 10, 0.05).name('separation radius').onChange(applySettings);
-        dynamicsFolder.add(this.contents, 'shoalMaxSpeed', 0.1, 10, 0.05).name('max speed').onChange(applySettings);
-        dynamicsFolder.add(this.contents, 'shoalMaxForce', 0.1, 20, 0.05).name('max force').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalSeparationRadius', 0, 20, 0.05).name('separation radius').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalMaxSpeed', 0, 20, 0.05).name('max speed').onChange(applySettings);
+        dynamicsFolder.add(this.contents, 'shoalMaxForce', 0, 20, 0.05).name('max force').onChange(applySettings);
         dynamicsFolder.close();
 
         // Weights subfolder: separation, alignment, cohesion, goal
         const weightsFolder = shoalFolder.addFolder('Weights');
-        weightsFolder.add(this.contents, 'shoalWeightSeparation', 0, 5, 0.05).name('separation').onChange(applySettings);
-        weightsFolder.add(this.contents, 'shoalWeightAlignment', 0, 5, 0.05).name('alignment').onChange(applySettings);
-        weightsFolder.add(this.contents, 'shoalWeightCohesion', 0, 5, 0.05).name('cohesion').onChange(applySettings);
-        weightsFolder.add(this.contents, 'shoalWeightGoal', 0, 5, 0.05).name('goal').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightSeparation', 0, 20, 0.05).name('separation').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightAlignment', 0, 20, 0.05).name('alignment').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightCohesion', 0, 20, 0.05).name('cohesion').onChange(applySettings);
+        weightsFolder.add(this.contents, 'shoalWeightGoal', 0, 20, 0.05).name('goal').onChange(applySettings);
         weightsFolder.close();
 
         // Arrival / other parameters
         const otherFolder = shoalFolder.addFolder('Other');
-        otherFolder.add(this.contents, 'shoalArrivalRadius', 0, 5, 0.05).name('arrival radius').onChange(applySettings);
+        otherFolder.add(this.contents, 'shoalArrivalRadius', 0, 20, 0.05).name('arrival radius').onChange(applySettings);
         otherFolder.close();
 
         shoalFolder.close();
     }
+
+
+    avoidanceFolder() {
+        const avoidanceFolder = this.datgui.addFolder('Avoidance');
+
+        // Submarine subfolder
+        const submarineFolder = avoidanceFolder.addFolder('Submarine');
+        
+        submarineFolder.add(this.contents, 'submarineAvoidanceRadius', 0, 10, 0.1)
+            .name('avoidance radius')
+            .onChange((v) => {
+                if (this.contents.submarine) {
+                    this.contents.submarine.avoidanceRadius = v;
+                    this.contents.submarine.updateAvoidanceHelper();
+                }
+            });
+        
+        submarineFolder.add(this.contents, 'submarineHelperVisible')
+            .name('show helper')
+            .onChange((v) => {
+                if (this.contents.submarine && this.contents.submarine.avoidanceHelper) {
+                    this.contents.submarine.avoidanceHelper.visible = !!v;
+                }
+            });
+        
+        submarineFolder.close();
+
+        // Jellyfish subfolder
+        const jellyfishFolder = avoidanceFolder.addFolder('Jellyfish');
+        
+        jellyfishFolder.add(this.contents, 'jellyfishAvoidanceRadius', 0, 10, 0.1)
+            .name('avoidance radius')
+            .onChange((v) => {
+                // Update all jellyfish in the aquarium
+                if (this.contents.aquarium && this.contents.aquarium.lifeGroup) {
+                    this.contents.aquarium.lifeGroup.traverse((obj) => {
+                        if (obj.constructor.name === 'Jellyfish') {
+                            obj.avoidanceRadius = v;
+                            if (typeof obj.updateAvoidanceHelper === 'function') {
+                                obj.updateAvoidanceHelper();
+                            }
+                        }
+                    });
+                }
+            });
+        
+        jellyfishFolder.add(this.contents, 'jellyfishHelperVisible')
+            .name('show helper')
+            .onChange((v) => {
+                // Update all jellyfish helpers visibility
+                if (this.contents.aquarium && this.contents.aquarium.lifeGroup) {
+                    this.contents.aquarium.lifeGroup.traverse((obj) => {
+                        if (obj.constructor.name === 'Jellyfish' && obj.avoidanceHelper) {
+                            obj.avoidanceHelper.visible = !!v;
+                        }
+                    });
+                }
+            });
+        
+        jellyfishFolder.close();
+        avoidanceFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -267,6 +338,7 @@ class GuiInterface {
         this.renderingFolder()
         this.fishFolder()
         this.shoalFolder()
+        this.avoidanceFolder()
     }
 }
 export { GuiInterface };

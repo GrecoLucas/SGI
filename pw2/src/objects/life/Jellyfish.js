@@ -49,14 +49,42 @@ class Jellyfish extends THREE.Object3D {
         this.innerTentacleMaterial = new THREE.MeshPhongMaterial({ color: innerColor, side: THREE.DoubleSide });
         this.outerTentacleMaterial = new THREE.MeshPhongMaterial({ color: outerColor, side: THREE.DoubleSide });
 
+        // Avoidance properties
+        this.avoidanceRadius = 1.5;
+        this.avoidanceHelper = null;
+
+
         // build the parts
-        this.buildbody();
+        this.buildBody();
         this.buildOutterTentacles();
         this.buildInnerTentacles();
+        this.addAvoidanceHelper();
+    }
+
+    addAvoidanceHelper() {
+        const geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xff0000,
+            transparent: true,
+            opacity: 0.15,
+            wireframe: false
+        });
+        const helper = new THREE.Mesh(geometry, material);
+
+        helper.visible = false;
+        this.avoidanceHelper = helper;
+        this.add(helper);
+    }
+
+    updateAvoidanceHelper() {
+        if (this.avoidanceHelper) {
+            this.avoidanceHelper.geometry.dispose();
+            this.avoidanceHelper.geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
+        }
     }
 
     // Build the dome
-    buildbody() {
+    buildBody() {
         const radialSegments = this.segments;
         
         // Dome

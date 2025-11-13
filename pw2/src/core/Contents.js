@@ -4,7 +4,7 @@ import { BlenderFish } from '../objects/blender_fish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
-import { Submarine } from '../objects/submarine.js';
+import { Submarine } from '../objects/submarine/Submarine.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
 
@@ -23,6 +23,7 @@ class Contents {
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
+        this.enableWalls = false;
 
         // Axis
         this.axisEnabled = false;
@@ -71,7 +72,7 @@ class Contents {
         this.swimSpeed = 2.5;
         this.swimAmplitude = 0.25;
 
-        this.fishHelpersVisible = true;
+        this.fishHelpersVisible = false;
         this.fishHelperMap = new Map();
 
         // Shoal parameters
@@ -84,6 +85,11 @@ class Contents {
         this.shoalWeightGoal = 0.9;
         this.shoalArrivalRadius = 1.2;
 
+        // Avoidance parameters
+        this.submarineAvoidanceRadius = 2.0;
+        this.submarineHelperVisible = false;
+        this.jellyfishAvoidanceRadius = 1.5;
+        this.jellyfishHelperVisible = false;
 
     }
 
@@ -103,8 +109,23 @@ class Contents {
                 if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
                 if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
                 if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
+                // Get wanderBox from Aquarium (centralized)
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
             }
-
+            // ComplexFish also need wanderBox setup
+            if (obj instanceof ComplexFish) {
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
+            }
         });
     }
 
@@ -125,7 +146,14 @@ class Contents {
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 
+        if (typeof this.aquarium.setWallsVisible === 'function') {
+            this.aquarium.setWallsVisible(this.enableWalls);
+        }
+
         this._registerFishHelpers(this.aquarium?.lifeGroup);
+
+        // Apply shoal settings (including aquarium dimensions) after aquarium and lifeGroup are created
+        this.applyShoalSettings();
 
         // Add a fish inside the aquarium
         // const fish = new Fish(0.5);
@@ -133,17 +161,18 @@ class Contents {
         // this.app.scene.add(fish);
 
         // Add a complex fish at 0,0
-        this.complexFish = new ComplexFish(0.5);
-        this.complexFish.position.set(0, 4, 0);
-        this.app.scene.add(this.complexFish);
-        this._addSkeletonHelper(this.complexFish);
+        // this.complexFish = new ComplexFish(0.5);
+        // this.complexFish.position.set(0, 4, 0);
+        // this.app.scene.add(this.complexFish);
+        // this._addSkeletonHelper(this.complexFish);
 
         // Add a submarine at 0 5 0
         this.submarine = new Submarine();
-        this.submarine.position.set(0, 5, 0);
+        this.submarine.position.set(-7.5, 22, -28.5);
+        this.submarine.rotation.y = Math.PI;
         this.app.scene.add(this.submarine);
+        this.app.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
 
-        // Add a Blender fish at 2,4,2
         const blenderFish = new BlenderFish(0.5);
         blenderFish.position.set(2, 6, 2);
         this.app.scene.add(blenderFish);
@@ -180,22 +209,22 @@ class Contents {
     }
 
     updateFishGeometry() {
-        if (this.complexFish) {
-            // Call a new method on the fish itself, passing all the GUI parameters
-            console.log("Updating fish geometry from Contents");
-            console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
-            this.complexFish.updateGeometry(
-                this.headLength,
-                this.headHeight,
-                this.headWidth,
-                this.bodyLength,
-                this.finHeight,
-                this.finLength,
-                this.dorsalFinHeight,
-                this.swimSpeed,
-                this.swimAmplitude
-            );
-        }
+        // if (this.complexFish) {
+        //     // Call a new method on the fish itself, passing all the GUI parameters
+        //     console.log("Updating fish geometry from Contents");
+        //     console.log("Parameters:", this.headLength, this.headHeight, this.headWidth, this.bodyLength, this.finHeight, this.finLength, this.dorsalFinHeight);
+        //     this.complexFish.updateGeometry(
+        //         this.headLength,
+        //         this.headHeight,
+        //         this.headWidth,
+        //         this.bodyLength,
+        //         this.finHeight,
+        //         this.finLength,
+        //         this.dorsalFinHeight,
+        //         this.swimSpeed,
+        //         this.swimAmplitude
+        //     );
+        // }
 
         this.aquarium?.lifeGroup?.traverse((obj) => {
             if (obj instanceof Jellyfish) {
@@ -223,73 +252,99 @@ class Contents {
      * Updates the scene based on aquarium enabled state
      */
     update(delta, elapsedTime = 0) {
-        delta = 0.5;
+        // Cap delta to prevent physics instability (max ~16.67ms = 60 FPS)
+        delta = Math.min(delta, 1 / 60);
 
-        // advance global elapsed time 
-        if (this.aquarium) {
-            this.aquarium.visible = this.aquariumEnabled;
+        // 1 - update submarine first
+        if (this.submarine && typeof this.submarine.update === 'function') {
+            this.submarine.update(delta);
         }
-        // Sync lights with options (allow GUI to update values live)
-        this.lights?.update(this.lightOptions);
 
-        // Update bubble machine (only when enabled and present)
-        if (this.bubbleMachineEnabled) {
-            this.aquarium?.bubbleMachine?.update?.();
+        // 2 - collect all obstacles
+        const obstacles = [];
+
+        // Add submarine as obstacle
+        if (this.submarine) {
+            const worldPos = new THREE.Vector3();
+            this.submarine.getWorldPosition(worldPos);
+            obstacles.push({
+                position: worldPos,
+                avoidanceRadius: this.submarine.avoidanceRadius
+            });
         }
-        // Update life group inhabitants and ensure helpers exist
+
+        // Traverse the lifeGroup ONCE to collect other obstacles (e.g., Jellyfish)
         this.aquarium?.lifeGroup?.traverse((obj) => {
-            if (obj instanceof ComplexFish) {
-                this._addSkeletonHelper(obj);
-                obj.update(elapsedTime);
-            }
             if (obj instanceof Jellyfish) {
-                obj.update(delta, { spinEnabled: this.jellyTentacleSpinEnabled, spinSpeed: this.jellyTentacleSpinSpeed });
-            }
-            if (obj instanceof Shoal) {
-                obj.update(delta, elapsedTime);
-            }
-            if (obj instanceof ComplexFish) {
-                // per-fish animation update
-                obj.update(elapsedTime);
-                if (typeof obj.stepMovement === 'function') obj.stepMovement(delta);
+                const worldPos = new THREE.Vector3();
+                obj.getWorldPosition(worldPos);
+                obstacles.push({
+                    position: worldPos,
+                    avoidanceRadius: obj.avoidanceRadius
+                });
             }
         });
 
+        // 3 - update scene objects (Lights, Bubbles)
+        if (this.aquarium) {
+            this.aquarium.visible = this.aquariumEnabled;
+        }
+        this.lights?.update(this.lightOptions);
 
-        // Update complex fish animation using accumulated time so its internal
-        // if (this.complexFish && typeof this.complexFish.update === 'function') {
-        //     this.complexFish.update(elapsedTime);
-        // }
-
-        const terrain = this.aquarium?.terrain;
-        if (terrain) {
-            if (this.plantSwayEnabled && terrain.plantsGroup) {
-                terrain.plantsGroup.children.forEach((child) => {
-                    if (child instanceof THREE.LOD) {
-                        // ensure camera is available from the app
-                        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
-                        if (cam) child.update(cam);
-
-                        // call update on the highest-detail level object if it defines update
-                        if (child.levels && child.levels.length > 0) {
-                            const highObj = child.levels[0].object;
-                            if (highObj && typeof highObj['update'] === 'function') {
-                                highObj['update'](delta, this.plantSwaySpeed);
-                            }
-                        }
-                    } else if (typeof child['update'] === 'function') {
-                        // non-LOD child (older code paths)
-                        child['update'](delta, this.plantSwaySpeed);
-                    }
-                });
-            }
+        if (this.bubbleMachineEnabled) {
+            this.aquarium?.bubbleMachine?.update?.();
         }
 
-        this.complexFish?.update(elapsedTime);
+        // 4 - update all life forms (ONCE)
+        const lifeGroup = this.aquarium?.lifeGroup;
+        if (lifeGroup) {
+            for (const obj of lifeGroup.children) {
+                // Shoal: use update(delta, obstacles)
+                if (obj instanceof Shoal) {
+                    obj.update(delta, obstacles);
+                    continue;
+                }
+                // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
+                if (obj instanceof ComplexFish) {
+                    if (typeof obj.stepMovement === 'function') {
+                        obj.stepMovement(delta, obstacles);
+                    }
+                    // also updates internal bone animation
+                    if (typeof obj.update === 'function') {
+                        obj.update(elapsedTime, obstacles);
+                    }
+                    continue;
+                }
+                // Jellyfish: specific update
+                if (obj instanceof Jellyfish) {
+                    obj.update(delta, {
+                        spinEnabled: this.jellyTentacleSpinEnabled,
+                        spinSpeed: this.jellyTentacleSpinSpeed
+                    });
+                    continue;
+                }
+            }
+            // 5 - update plants and terrain
+            const terrain = this.aquarium?.terrain;
+            if (terrain) {
+                if (this.plantSwayEnabled && terrain.plantsGroup) {
+                    terrain.plantsGroup.children.forEach((child) => {
+                        if (child instanceof THREE.LOD) {
+                            const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+                            if (cam) child.update(cam);
 
-        // Update submarine movement
-        if (this.submarine && typeof this.submarine.update === 'function') {
-            this.submarine.update(delta);
+                            if (child.levels && child.levels.length > 0) {
+                                const highObj = child.levels[0].object;
+                                if (highObj && typeof highObj['update'] === 'function') {
+                                    highObj['update'](delta, this.plantSwaySpeed);
+                                }
+                            }
+                        } else if (typeof child['update'] === 'function') {
+                            child['update'](delta, this.plantSwaySpeed);
+                        }
+                    });
+                }
+            }
         }
     }
 
