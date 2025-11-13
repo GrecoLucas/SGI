@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import {Jellyfish} from '../life/Jellyfish.js';
+import { BlenderFish } from '../life/BlenderFish.js';
+import { ComplexFish } from '../life/ComplexFish.js';
+import { Jellyfish } from '../life/Jellyfish.js';
+
 import Shoal from '../life/Shoal.js';
-import {ComplexFish} from '../life/ComplexFish.js';
 class LifeGroup extends THREE.Object3D {
 
     /**
@@ -14,7 +16,7 @@ class LifeGroup extends THREE.Object3D {
     constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
         super();
 
-        this.types = [Jellyfish, ComplexFish];
+        this.types = [Jellyfish, ComplexFish, BlenderFish];
 
         // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
@@ -91,7 +93,7 @@ class LifeGroup extends THREE.Object3D {
 
         while (attempts < this.maxAttempts) {
             const x = (Math.random() - Math.random()) * halfW;
-            const z =  (Math.random() - Math.random()) * halfD;
+            const z = (Math.random() - Math.random()) * halfD;
             const y = minY + Math.random() * (maxY - minY);
             const pos = new THREE.Vector3(x, y, z);
 

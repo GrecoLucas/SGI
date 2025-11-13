@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
-import { BlenderFish } from '../objects/blender_fish.js';
+import { BlenderFish } from '../objects/life/BlenderFish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
@@ -179,9 +179,11 @@ class Contents {
         this.app.scene.add(this.submarine);
         this.app.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
 
-        const blenderFish = new BlenderFish(0.5);
-        blenderFish.position.set(2, 6, 2);
-        this.app.scene.add(blenderFish);
+        this.blenderFish = new BlenderFish(0.5);
+        this.blenderFish.position.set(2, 6, 2);
+        this.app.scene.add(this.blenderFish);
+        this._addSkeletonHelper(this.blenderFish);
+        // this.aquarium?.lifeGroup?.add(this.blenderFish);
 
     }
 
@@ -193,8 +195,8 @@ class Contents {
     }
 
     _addSkeletonHelper(fish) {
-        if (!(fish instanceof ComplexFish)) return;
-        if (!fish.uuid || this.fishHelperMap.has(fish.uuid)) return;
+        // if (!(fish instanceof ComplexFish) || !(fish instanceof BlenderFish)) return;
+        // if (!fish.uuid || this.fishHelperMap.has(fish.uuid)) return;
 
         const helper = new THREE.SkeletonHelper(fish);
         if (!Array.isArray(helper.material)) {
@@ -301,6 +303,8 @@ class Contents {
             this.aquarium?.bubbleMachine?.update?.();
         }
 
+        this.blenderFish.update(elapsedTime);
+
         // 4 - update all life forms (ONCE)
         const lifeGroup = this.aquarium?.lifeGroup;
         if (lifeGroup) {
@@ -329,6 +333,10 @@ class Contents {
                     });
                     continue;
                 }
+                // if (obj instanceof BlenderFish) {
+                //     obj.update(elapsedTime);
+                //     continue;
+                // }
             }
             // 5 - update plants and terrain
             const terrain = this.aquarium?.terrain;
