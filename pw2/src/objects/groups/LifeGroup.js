@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BlenderFish } from '../life/BlenderFish.js';
 import { ComplexFish } from '../life/ComplexFish.js';
 import { Jellyfish } from '../life/Jellyfish.js';
+import { getRandomBetweenInclusive } from '../../utils/utils.js';
 
 import Shoal from '../life/Shoal.js';
 class LifeGroup extends THREE.Object3D {
@@ -39,7 +40,9 @@ class LifeGroup extends THREE.Object3D {
         // Add a predefined shoal placed at a fixed offset
         for (let i = 0; i < 2; i++) {
         const shoalPosition = new THREE.Vector3(3, 18, 5);
-        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6));
+        const scale = getRandomBetweenInclusive(0.2, 0.4);
+        const shoalSize = getRandomBetweenInclusive(70, 100);
+        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale);
         shoal.position.copy(shoalPosition);
         this.add(shoal);
         }
@@ -54,7 +57,7 @@ class LifeGroup extends THREE.Object3D {
     // Create an instance with a soft random color, orientation and scale
     createInstance(Type) {
         const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
-        const inst = new Type(color);
+        const inst = new Type();
         inst.rotation.x = (Math.random() - 0.5) * 1.0;
         inst.rotation.y = Math.random() * Math.PI * 2;
         inst.rotation.z = (Math.random() - 0.5) * 1.0;

@@ -120,7 +120,7 @@ class Contents {
                     ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
                 if (wanderBox) {
                     obj.wanderBox = wanderBox;
-                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                    if (typeof obj.generateWanderGoalSet === 'function') obj.generateWanderGoalSet();
                 }
             }
             // ComplexFish also need wanderBox setup
@@ -179,11 +179,11 @@ class Contents {
         this.app.scene.add(this.submarine);
         this.app.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
 
-        this.blenderFish = new BlenderFish(5.5);
-        this.blenderFish.position.set(2, 6, 2);
-        this.app.scene.add(this.blenderFish);
-        this._addSkeletonHelper(this.blenderFish);
-        this.aquarium?.lifeGroup?.add(this.blenderFish);
+        // this.blenderFish = new BlenderFish(5.5);
+        // this.blenderFish.position.set(2, 6, 2);
+        // this.app.scene.add(this.blenderFish);
+        // this._addSkeletonHelper(this.blenderFish);
+        // this.aquarium?.lifeGroup?.add(this.blenderFish);
 
     }
 
@@ -262,6 +262,7 @@ class Contents {
     update(delta, elapsedTime = 0) {
         // Cap delta to prevent physics instability (max ~16.67ms = 60 FPS)
         delta = Math.min(delta, 1 / 60);
+        const oldDelta = 0.5;
 
         // 1 - update submarine first
         if (this.submarine && typeof this.submarine.update === 'function') {
@@ -313,9 +314,7 @@ class Contents {
                 if (obj instanceof Shoal) {
                     obj.update(delta, obstacles);
                     for (const fish of obj.children) {
-
                         fish["update"](elapsedTime, obstacles);
-
                     }
                     continue;
                 }
@@ -332,7 +331,7 @@ class Contents {
                 }
                 // Jellyfish: specific update
                 if (obj instanceof Jellyfish) {
-                    obj.update(delta, {
+                    obj.update(oldDelta, {
                         spinEnabled: this.jellyTentacleSpinEnabled,
                         spinSpeed: this.jellyTentacleSpinSpeed
                     });
@@ -353,29 +352,29 @@ class Contents {
                 //     continue;
                 // }
             }
-            // 5 - update plants and terrain
-            const terrain = this.aquarium?.terrain;
-            if (terrain) {
-                if (this.plantSwayEnabled && terrain.plantsGroup) {
-                    terrain.plantsGroup.children.forEach((child) => {
-                        if (child instanceof THREE.LOD) {
-                            const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
-                            if (cam) child.update(cam);
-
-                            if (child.levels && child.levels.length > 0) {
-                                const highObj = child.levels[0].object;
-                                if (highObj && typeof highObj['update'] === 'function') {
-                                    highObj['update'](delta, this.plantSwaySpeed);
-                                }
+        }
+            
+        // 5 - update plants and terrain
+        const terrain = this.aquarium?.terrain;
+        if (terrain) {
+            if (this.plantSwayEnabled && terrain.plantsGroup) {
+                terrain.plantsGroup.children.forEach((child) => {
+                    if (child instanceof THREE.LOD) {
+                        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+                        if (cam) child.update(cam);
+                        if (child.levels && child.levels.length > 0) {
+                            const highObj = child.levels[0].object;
+                            if (highObj && typeof highObj['update'] === 'function') {
+                                highObj['update'](oldDelta, this.plantSwaySpeed);
                             }
-                        } else if (typeof child['update'] === 'function') {
-                            child['update'](delta, this.plantSwaySpeed);
                         }
-                    });
-                }
+                    } else if (typeof child['update'] === 'function') {
+                        child['update'](oldDelta, this.plantSwaySpeed);
+                    }
+                });
             }
         }
-    }
+        }
 
     /**
      * Sets wireframe mode for all materials in the scene

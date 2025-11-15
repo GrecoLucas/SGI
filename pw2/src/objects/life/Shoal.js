@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import BlenderFish from './BlenderFish.js';
+import ComplexFish from './ComplexFish.js';
 // import ComplexFish from './ComplexFish.js';
 
 export default class Shoal extends THREE.Object3D {
@@ -36,16 +37,17 @@ export default class Shoal extends THREE.Object3D {
             fwd: new THREE.Vector3(),
         };
 
+        // Path wandering
         this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
         this.wanderMargin = 4.0; // safety margin from aquarium walls
         this.wanderBox = null;
-        this.generateNewWanderGoal();
+        this.generateWanderGoalSet();
+        this.path = [];
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            // const f = new ComplexFish();
             const f = new BlenderFish();
-            // color if mesh material supports it
+            // apply color if possible
             // if (f.mesh && f.mesh.material && color) {
             //     try { f.mesh.material.color = color.clone(); } catch (e) { }
             // }
@@ -58,7 +60,6 @@ export default class Shoal extends THREE.Object3D {
             f.position.copy(offset);
             f.scale.setScalar(scale);
             // random small initial velocity
-
 
             f.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.3);
             this.add(f);
@@ -101,23 +102,41 @@ export default class Shoal extends THREE.Object3D {
     }
 
     // Generate a new random wander goal inside the wanderBox (local coords)
-    generateNewWanderGoal() {
-        // assume wanderBox is provided by external system (Aquarium -> Contents)
-        if (this.wanderBox && this.wanderBox.min && this.wanderBox.max) {
-            const min = this.wanderBox.min;
-            const max = this.wanderBox.max;
+    generateWanderGoalSet(count = 10) {
+        // reset path
+        this.path = [];
+        this.pathIndex = 0;
+        // Wander box must be defined
+        if (!this.wanderBox || !this.wanderBox.min || !this.wanderBox.max) {
+            this._currentGoal.set(0, 0, 0);
+            return;
+        }
+        const min = this.wanderBox.min;
+        const max = this.wanderBox.max;
+        for (let i = 0; i < count; i++) {
             const x = min.x + Math.random() * (max.x - min.x);
             const y = min.y + Math.random() * (max.y - min.y);
             const z = min.z + Math.random() * (max.z - min.z);
-            this._currentGoal.set(x, y, z);
+            this.path.push(new THREE.Vector3(x, y, z));
+        }
+
+        // start at first point
+        if (this.path.length > 0) {
+            this.pathIndex = 0;
+            this._currentGoal.copy(this.path[0]);
         }
     }
 
-    update(delta = 0.016, obstacles = []) {
+    getPath() {
+        if (!this.path || this.path.length === 0) {
+            this.generateWanderGoalSet();
+            return;
+        }
+        this.pathIndex = (this.pathIndex + 1) % this.path.length;
+        this._currentGoal.copy(this.path[this.pathIndex]);
+    }
 
-        // for (fish in this.fishes){
-        //     fish.update()
-        // }
+    update(delta = 0.016, obstacles = []) {
         // Cap delta to keep motion stable even if caller provides large time steps
         const dt = Math.min(Math.max(delta, 0.005), 0.03); // 5ms..30ms
         // const dt = 0.5
@@ -126,13 +145,12 @@ export default class Shoal extends THREE.Object3D {
         const centroidLocal = this.computeLocalCentroid();
 
         if (centroidLocal.distanceTo(this._currentGoal) <= this.arrivalRadius) {
-            this.generateNewWanderGoal(); // If arrived, generate a new random goal
+            this.getPath(); // If arrived, get next goal
         }
 
         // convert goal to local for per-fish seek
         const goalLocal = this._currentGoal;
         if (goalLocal) this._tmp.goalLocal.copy(goalLocal);
-
 
 
         const fishes = this.children;
@@ -227,7 +245,6 @@ export default class Shoal extends THREE.Object3D {
 
     // Flee steering behavior away from obstacles (Fast)
     calculateFleeSteer(fish, currentVel, obstacles) {
-
         if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
 
         const steer = new THREE.Vector3();
