@@ -3,9 +3,9 @@ import BlenderFish from './BlenderFish.js';
 // import ComplexFish from './ComplexFish.js';
 
 export default class Shoal extends THREE.Object3D {
-    constructor(color) {
+    constructor(color, shoalSize = 80, scale = 0.3, lowpoly = false) {
         super();
-        this.shoalSize = 30;
+        this.shoalSize = shoalSize;
         this.spread = 9; // radius of initial placement
 
         // avoidance params (per-fish)
@@ -36,14 +36,6 @@ export default class Shoal extends THREE.Object3D {
             fwd: new THREE.Vector3(),
         };
 
-        this._startCentroidWorld = null; // captured on first update, world-space
-        this._goals = [
-            new THREE.Vector3(-10, 26, -45),  // first goal
-            new THREE.Vector3(-5, 18, -12),    // second goal
-            new THREE.Vector3(8, 22, -40),   // third goal
-            new THREE.Vector3(-17, 45, -5),    // fourth goal
-        ];
-
         this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
         this.wanderMargin = 4.0; // safety margin from aquarium walls
         this.wanderBox = null;
@@ -64,7 +56,7 @@ export default class Shoal extends THREE.Object3D {
                 (Math.random() - 0.5) * this.spread
             );
             f.position.copy(offset);
-            f.scale.setScalar(0.3);
+            f.scale.setScalar(scale);
             // random small initial velocity
 
 

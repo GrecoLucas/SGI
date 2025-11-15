@@ -37,10 +37,12 @@ class LifeGroup extends THREE.Object3D {
 
     addShoal() {
         // Add a predefined shoal placed at a fixed offset
+        for (let i = 0; i < 2; i++) {
         const shoalPosition = new THREE.Vector3(3, 18, 5);
         const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6));
         shoal.position.copy(shoalPosition);
         this.add(shoal);
+        }
     }
 
 
