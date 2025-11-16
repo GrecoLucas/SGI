@@ -46,11 +46,11 @@ export default class Shoal extends THREE.Object3D {
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new BlenderFish();
+            const f = new ComplexFish();
             // apply color if possible
-            // if (f.mesh && f.mesh.material && color) {
-            //     try { f.mesh.material.color = color.clone(); } catch (e) { }
-            // }
+            if (f.mesh && f.mesh.material && color) {
+                try { f.mesh.material.color = color.clone(); } catch (e) { }
+            }
             // random local offset inside spread sphere
             const offset = new THREE.Vector3(
                 (Math.random() - 0.5) * this.spread,

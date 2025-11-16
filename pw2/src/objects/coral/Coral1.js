@@ -1,13 +1,29 @@
 import * as THREE from 'three';
+import { Bubble } from '../Bubble.js';
 
 class Coral1 extends THREE.Object3D {
     constructor(RandomColor) {
         super();
         this.segments = 16;
         this.branchCount = 6;
-        this.baseRadius = 0.6; 
+        this.baseRadius = 0.6;
         this.degreeSpan = 30;
         this.height = 1.5;
+
+        // Simple bubble emitter options 
+        this._emitBubbles = false; // controlled globally by Contents
+        this._bubbleMax = 4; // number of bubble instances per coral
+        this._bubbleSizeMin = 0.03;
+        this._bubbleSizeMax = 0.08;
+        this._bubbleMaxHeight = 8;
+
+        // simple bubble storage 
+        this.bubbles = [];
+        this._bubblesGroup = new THREE.Group();
+        this._bubblesGroup.name = 'Coral1_Bubbles';
+        this.add(this._bubblesGroup);
+        this.createBubbles(this._bubbleMax);  // create bubble instances
+
 
         // derive colors from RandomColor 
         const jitter = (RandomColor - 0.5) * 0.08; 
@@ -204,6 +220,38 @@ class Coral1 extends THREE.Object3D {
         const base = new THREE.Mesh(baseGeometry, this.baseMaterial);
         base.position.y = 0.08;
         this.add(base);
+    }
+
+    // Simple machine-style bubble creation
+    createBubbles(num) {
+        for (let i = 0; i < num; i++) {
+            const size = this.randRange(this._bubbleSizeMin, this._bubbleSizeMax);
+            const bubble = new Bubble(size, this._bubbleMaxHeight);
+            // initial small offset so bubbles don't overlap exactly
+            bubble.position.x = (Math.random() * 0.1) - 0.05;
+            bubble.position.y = this.baseRadius * 0.4 + this.height * 0.9;
+            bubble.position.z = (Math.random() * 0.1) - 0.05;
+            // give each bubble a slightly different upward speed (reduced)
+            bubble.speed = 0.008 + Math.random() * 0.02;
+            bubble.maxHeight = this._bubbleMaxHeight;
+            this.bubbles.push(bubble);
+            this._bubblesGroup.add(bubble);
+        }
+    }
+
+    // Update called by scene loop — simple: update each bubble instance
+    update() {
+        if (!this._emitBubbles) return;
+
+        for (let i = 0; i < this.bubbles.length; i++) {
+            const b = this.bubbles[i];
+            if (typeof b.update === 'function') b.update();
+            if (b.position.y <= 0.0001) {
+                b.position.y = this.baseRadius * 0.4 + this.height * 0.9;
+                b.position.x = (Math.random() * 0.12) - 0.06;
+                b.position.z = (Math.random() * 0.12) - 0.06;
+            }
+        }
     }
 }
 

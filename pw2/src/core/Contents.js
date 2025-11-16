@@ -1,3 +1,4 @@
+import { Coral1 } from '../objects/coral/Coral1.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { BlenderFish } from '../objects/life/BlenderFish.js';
@@ -59,7 +60,7 @@ class Contents {
         this.lights = null;
 
         // Bubble machine enabled
-        this.bubbleMachineEnabled = false;
+        this.bubbleMachineEnabled = true;
 
         // Complex fish parameters
         this.headLength = 1.0;
@@ -300,8 +301,14 @@ class Contents {
         }
         this.lights?.update(this.lightOptions);
 
+        // Update bubbles via Coral1 instances
         if (this.bubbleMachineEnabled) {
-            this.aquarium?.bubbleMachine?.update?.();
+            this.aquarium?.object3D?.traverse?.((obj) => {
+                if (obj instanceof Coral1 && typeof obj.update === 'function') {
+                    try { obj._emitBubbles = true; } catch (e) {}
+                    obj.update();
+                }
+            });
         }
 
         // this.blenderFish.update(elapsedTime);

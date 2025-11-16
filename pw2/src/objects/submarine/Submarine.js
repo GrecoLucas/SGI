@@ -15,10 +15,10 @@ export class Submarine extends THREE.Group {
 
         // Movement properties
         this.acceleration = 2;
-        this.maxSpeed = 2;
+        this.maxSpeed = 3;
         this.currentSpeed = 0;
-        this.verticalSpeed = 1;
-        this.rotationSpeed = 1;
+        this.verticalSpeed = 2;
+        this.rotationSpeed = 2;
         this.friction = 0.96; // Speed dampening when not accelerating
 
         // Avoidance properties

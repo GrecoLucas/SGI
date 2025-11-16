@@ -28,8 +28,8 @@ class Bubble extends THREE.Object3D {
         this.mesh = new THREE.Mesh(geometry, material);
         this.add(this.mesh);
 
-        // Upward speed
-        this.speed = 0.02 + Math.random() * 0.1;
+    // Upward speed
+    this.speed = 0.008 + Math.random() * 0.02;
     }
 
     // Update bubble position

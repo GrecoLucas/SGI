@@ -23,14 +23,3 @@
 - (items briefly describing main strong points)
 
 
-
-DONE - MELHORAR A CAMERA UNDERWATER
-
-DEIXAR NO guiinterface OS PARAMETROS DO TERRAIN
-DONE - melhorar a textura da areia, mto brilhante
-
-Fazer o avoidance do submarino
-
-Texturas (menos importante para o pw2)
-
-GERAR AS POSIÇÕES ALEATORIAS E SALVAR EM UM ARRAY

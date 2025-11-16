@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { Terrain } from './Terrain.js';
 import { LifeGroup } from './groups/LifeGroup.js';
-import { BubbleMachine } from './BubbleMachine.js';
 
 class Aquarium {
     constructor(width, height, depth, thickness) {
@@ -48,7 +47,6 @@ class Aquarium {
         this.buildWalls();
         this.buildBottom();
         this.buildSand();
-        this.buildBubbleMachine();
     }
 
     get object3D() {
@@ -125,16 +123,6 @@ class Aquarium {
         this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05);
         this.lifeGroup.position.y = this.thickness;
         this.group.add(this.lifeGroup);
-    }
-
-
-    buildBubbleMachine() {
-        // Position the bubble machine at corner inside the aquarium
-        const innerW = Math.max(0, this.width / 2 - this.thickness - 1.05);
-        const innerD = Math.max(0, this.depth / 2 - this.thickness - 1.05);
-        this.bubbleMachine = new BubbleMachine(this.numBubbles);
-        this.bubbleMachine.position.set(innerW, 0, -innerD);
-        this.group.add(this.bubbleMachine);
     }
 
     setWallsVisible(visible) {

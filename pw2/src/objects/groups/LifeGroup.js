@@ -17,7 +17,7 @@ class LifeGroup extends THREE.Object3D {
     constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
         super();
 
-        this.types = [Jellyfish, ComplexFish, BlenderFish];
+        this.types = [Jellyfish, ComplexFish];
 
         // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
