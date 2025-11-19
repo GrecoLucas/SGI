@@ -44,6 +44,9 @@ class Contents {
         // Wireframe mode
         this.wireframeMode = false;
 
+        // BVH acceleration
+        this.useBVH = false;
+        
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
@@ -319,12 +322,12 @@ class Contents {
             for (const obj of lifeGroup.children) {
                 // Shoal: use update(delta, obstacles)
                 if (obj instanceof Shoal) {
-                    obj.update(delta, obstacles);
-                    for (const fish of obj.children) {
-                        fish["update"](elapsedTime, obstacles);
-                    }
-                    continue;
+                    obj.update(delta, obstacles, this.useBVH);
+                for (const fish of obj.children) {
+                    fish["update"](elapsedTime, obstacles);
                 }
+                continue;
+            }
                 // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
                 if (obj instanceof ComplexFish) {
                     if (typeof obj.stepMovement === 'function') {

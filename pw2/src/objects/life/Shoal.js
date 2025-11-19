@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 import BlenderFish from './BlenderFish.js';
 import ComplexFish from './ComplexFish.js';
-// import ComplexFish from './ComplexFish.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
+
+// Apply BVH patches to THREE prototypes (cast to any to avoid TS/CheckJS errors)
+/** @type {any} */ (THREE.BufferGeometry.prototype).computeBoundsTree = computeBoundsTree;
+/** @type {any} */ (THREE.BufferGeometry.prototype).disposeBoundsTree = disposeBoundsTree;
+/** @type {any} */ (THREE.Mesh.prototype).raycast = acceleratedRaycast;
 
 export default class Shoal extends THREE.Object3D {
     constructor(color, shoalSize = 80, scale = 0.3, lowpoly = false) {
         super();
         this.shoalSize = shoalSize;
-        this.spread = 9; // radius of initial placement
+        this.spread = 9;
 
         // avoidance params (per-fish)
         this.avoidanceRadius = 0.6;
@@ -43,6 +48,11 @@ export default class Shoal extends THREE.Object3D {
         this.wanderBox = null;
         this.generateWanderGoalSet();
         this.path = [];
+
+        // Use an any-cast where needed to satisfy TS/CheckJS
+        this.bvhGeometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(this.shoalSize * 3);
+        this.bvhGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
@@ -136,12 +146,8 @@ export default class Shoal extends THREE.Object3D {
         this._currentGoal.copy(this.path[this.pathIndex]);
     }
 
-    update(delta = 0.016, obstacles = []) {
-        // Cap delta to keep motion stable even if caller provides large time steps
-        const dt = Math.min(Math.max(delta, 0.005), 0.03); // 5ms..30ms
-        // const dt = 0.5
-
-        // compute group centroid (world) to decide goal transitions
+    update(delta = 0.016, obstacles = [], useBVH = false) {
+        const dt = Math.min(Math.max(delta, 0.005), 0.03);
         const centroidLocal = this.computeLocalCentroid();
 
         if (centroidLocal.distanceTo(this._currentGoal) <= this.arrivalRadius) {
@@ -161,6 +167,17 @@ export default class Shoal extends THREE.Object3D {
         const positions = fishes.map(f => f.position);
         const velocities = fishes.map(f => f.userData.velocity || new THREE.Vector3());
 
+        // Update BVH geometry if enabled
+        if (useBVH) {
+            const posAttr = this.bvhGeometry.attributes.position;
+            for (let i = 0; i < fishes.length; i++) {
+                posAttr.setXYZ(i, positions[i].x, positions[i].y, positions[i].z);
+            }
+            posAttr.needsUpdate = true;
+            // cast to any to avoid TS/CheckJS errors
+            /** @type {any} */ (this.bvhGeometry).computeBoundsTree();
+        }
+
         for (let i = 0; i < fishes.length; i++) {
 
             const f = fishes[i];
@@ -173,21 +190,58 @@ export default class Shoal extends THREE.Object3D {
             const coh = new THREE.Vector3();
             const sep = new THREE.Vector3();
 
-            for (let j = 0; j < fishes.length; j++) {
-                if (i === j) continue;
-                const otherPos = positions[j];
-                const to = new THREE.Vector3().subVectors(otherPos, pos);
-                const d2 = to.lengthSq();
-                if (d2 < neighborRadiusSq) {
-                    count++;
-                    // alignment: average neighbor velocity
-                    align.add(velocities[j]);
-                    // cohesion: steer to average neighbor position
-                    coh.add(otherPos);
-                    // separation: steer away, stronger when closer
-                    if (d2 > 0 && d2 < separationRadiusSq) {
-                        const inv = 1 / Math.sqrt(d2); // 1/d
-                        sep.addScaledVector(to, -inv); // away from neighbor
+            const bvh = /** @type {any} */ (this.bvhGeometry);
+            if (useBVH && bvh && bvh.boundsTree) {
+                // BVH-accelerated neighbor search
+                const sphere = new THREE.Sphere(pos, this.neighborRadius);
+                const neighbors = [];
+
+                bvh.boundsTree.shapecast({
+                    intersectsBounds: (box) => {
+                        return box.intersectsSphere(sphere);
+                    },
+                    intersectsTriangle: (tri, index) => {
+                        // Using index as the vertex index (points stored as degenerate triangles in BVH)
+                        const neighborIdx = index;
+                        if (neighborIdx !== i && neighborIdx < fishes.length) {
+                            neighbors.push(neighborIdx);
+                        }
+                        return false; // Continue searching
+                    }
+                });
+
+                // Process neighbors found by BVH
+                for (const j of neighbors) {
+                    const otherPos = positions[j];
+                    const to = new THREE.Vector3().subVectors(otherPos, pos);
+                    const d2 = to.lengthSq();
+                    
+                    if (d2 < neighborRadiusSq) {
+                        count++;
+                        align.add(velocities[j]);
+                        coh.add(otherPos);
+                        
+                        if (d2 > 0 && d2 < separationRadiusSq) {
+                            const inv = 1 / Math.sqrt(d2);
+                            sep.addScaledVector(to, -inv);
+                        }
+                    }
+                }
+            } else {
+                // Brute force O(N²) approach
+                for (let j = 0; j < fishes.length; j++) {
+                    if (i === j) continue;
+                    const otherPos = positions[j];
+                    const to = new THREE.Vector3().subVectors(otherPos, pos);
+                    const d2 = to.lengthSq();
+                    if (d2 < neighborRadiusSq) {
+                        count++;
+                        align.add(velocities[j]);
+                        coh.add(otherPos);
+                        if (d2 > 0 && d2 < separationRadiusSq) {
+                            const inv = 1 / Math.sqrt(d2);
+                            sep.addScaledVector(to, -inv);
+                        }
                     }
                 }
             }

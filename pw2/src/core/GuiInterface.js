@@ -374,6 +374,17 @@ class GuiInterface {
         submarineFolder.close();
     }
 
+    accelerationFolder() {
+        const accelerationFolder = this.datgui.addFolder('Acceleration');
+
+        accelerationFolder.add(this.contents, 'useBVH')
+            .name('Enable BVH')
+            .onChange((v) => {
+                console.log(`BVH acceleration ${v ? 'enabled' : 'disabled'}`);
+            });
+    
+        accelerationFolder.close();
+    }
 
     /**
      * Initialize the gui interface
@@ -388,6 +399,7 @@ class GuiInterface {
         this.shoalFolder()
         this.avoidanceFolder()
         this.submarineFolder()
+        this.accelerationFolder() 
     }
 }
 export { GuiInterface };
