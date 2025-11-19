@@ -49,10 +49,25 @@ export default class Shoal extends THREE.Object3D {
         this.generateWanderGoalSet();
         this.path = [];
 
-        // Use an any-cast where needed to satisfy TS/CheckJS
+        // BVH geometry: create one small triangle per fish so three-mesh-bvh
+        this.bvhTriCount = this.shoalSize;
         this.bvhGeometry = new THREE.BufferGeometry();
-        const positions = new Float32Array(this.shoalSize * 3);
-        this.bvhGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        // positions: triCount * 3 vertices * 3 coords
+        const triPositions = new Float32Array(this.bvhTriCount * 3 * 3);
+        // indices: triCount * 3 indices
+        const IndexArray = (this.bvhTriCount * 3 > 65535) ? Uint32Array : Uint16Array;
+        const triIndices = new IndexArray(this.bvhTriCount * 3);
+        for (let t = 0; t < this.bvhTriCount; t++) {
+            const v = t * 3;
+            triIndices[3 * t + 0] = v + 0;
+            triIndices[3 * t + 1] = v + 1;
+            triIndices[3 * t + 2] = v + 2;
+        }
+        this.bvhGeometry.setAttribute('position', new THREE.BufferAttribute(triPositions, 3));
+        this.bvhGeometry.setIndex(new THREE.BufferAttribute(triIndices, 1));
+        // mapping triangle index -> fish index (identity by construction)
+        this._triToFish = new Uint32Array(this.bvhTriCount);
+        for (let t = 0; t < this.bvhTriCount; t++) this._triToFish[t] = t;
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
@@ -197,16 +212,14 @@ export default class Shoal extends THREE.Object3D {
                 const neighbors = [];
 
                 bvh.boundsTree.shapecast({
-                    intersectsBounds: (box) => {
-                        return box.intersectsSphere(sphere);
-                    },
-                    intersectsTriangle: (tri, index) => {
-                        // Using index as the vertex index (points stored as degenerate triangles in BVH)
-                        const neighborIdx = index;
+                    intersectsBounds: (box) => box.intersectsSphere(sphere),
+                    intersectsTriangle: (tri, triangleIndex) => {
+                        // triangleIndex maps to fish index by our _triToFish mapping
+                        const neighborIdx = this._triToFish[triangleIndex] || triangleIndex;
                         if (neighborIdx !== i && neighborIdx < fishes.length) {
                             neighbors.push(neighborIdx);
                         }
-                        return false; // Continue searching
+                        return false; // continue searching
                     }
                 });
 
