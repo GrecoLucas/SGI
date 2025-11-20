@@ -41,8 +41,8 @@ export class Submarine extends THREE.Group {
         // create an attached camera so one can view from the submarine
 
         this.cameraposX = 0;
-        this.cameraposY = 3;
-        this.cameraposZ = 6;
+        this.cameraposY = 0;
+        this.cameraposZ = 2;
 
         this.createCamera(this.cameraposX, this.cameraposY, this.cameraposZ);
 
@@ -81,7 +81,7 @@ export class Submarine extends THREE.Group {
     createCamera(posx, posy, posz) {
         // create perspective camera and parent it to the submarine so it moves/rotates with it
         const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16 / 9;
-        const cam = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+        const cam = new THREE.PerspectiveCamera(80, aspect, 0.1, 1000); // FOV aumentado de 60 para 90
         cam.name = 'Submarine';
         cam.userData = cam.userData || {};
         cam.userData.type = 'submarine';
@@ -113,24 +113,6 @@ export class Submarine extends THREE.Group {
         };
     }
 
-    buildSubmarine() {
-        // Material for the submarine
-        const bodyMaterial = new THREE.MeshPhongMaterial({
-            color: 0x4a5568,
-            shininess: 30
-        });
-
-        // Create horizontal capsule body
-        this.createBody(bodyMaterial);
-
-        // Create vertical hatch
-        this.createHatch(bodyMaterial);
-
-        // Create periscope (optional)
-        if (this.includePeriscope) {
-            this.createPeriscope(bodyMaterial);
-        }
-    }
 
     addAvoidanceHelper() {
         const geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
