@@ -8,6 +8,7 @@ import Shoal from '../objects/life/Shoal.js';
 import { Submarine } from '../objects/submarine/Submarine.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
+import { TextureHelper } from './TextureHelper.js';
 
 /**
  * This class contains the contents of the scene
@@ -101,6 +102,9 @@ class Contents {
         this.verticalSpeed = 1;
         this.rotationSpeed = 1;
         this.friction = 0.96;
+
+        // Texture helper
+        this.textureHelper = new TextureHelper();
     }
 
     /**
@@ -152,7 +156,7 @@ class Contents {
         this.lights = new Lights(this.app.scene, this.lightOptions);
 
         // Create aquarium and expose it so other systems can query bounds
-        this.aquarium = new Aquarium(70, 50, 70, 0.05);
+        this.aquarium = new Aquarium(70, 50, 70, 0.05, this.textureHelper);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
 

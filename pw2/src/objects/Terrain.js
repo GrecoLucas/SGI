@@ -4,7 +4,7 @@ import { Plants } from '../objects/groups/PlantGroup.js';
 import { Rocks } from '../objects/groups/RockGroup.js';
 
 class Terrain {
-    constructor(width, depth, material, numSeafloor = 24) {
+    constructor(width, depth, material, numSeafloor = 24, textureHelper = null) {
         this.width = width;
         this.depth = depth;
         this.material = material;
@@ -13,6 +13,8 @@ class Terrain {
         this.coralsGroup = null;
         this.plantsGroup = null;
         this.rocksGroup = null;
+
+        this.textureHelper = textureHelper;
 
         // Configuration for object placement
         this.thingConfig = {
@@ -199,7 +201,7 @@ class Terrain {
 
         const corals = new Corals(0, width, depth, 0);
         const plants = new Plants(0, width, depth, 0);
-        const rocks = new Rocks(0, width, depth, 0);
+        const rocks = new Rocks(0, width, depth, 0, this.textureHelper);
 
         // Track all placed object positions to avoid overlap
         const allPositions = [];
@@ -245,7 +247,10 @@ class Terrain {
 
         const addItems = (count, GroupClass, target, randomPosFunc, minDist = 0.8) => {
             if (!count) return;
-            const tmp = new GroupClass(count, width, depth, 0);
+            const isRocks = GroupClass === Rocks;
+            const tmp = isRocks
+                ? new GroupClass(count, width, depth, 0, this.textureHelper)
+                : new GroupClass(count, width, depth, 0);
             tmp.children.slice().forEach(child => {
                 const placed = placeObjectSafely(child, randomPosFunc, minDist);
                 if (placed) {

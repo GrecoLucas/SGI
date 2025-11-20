@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import BlenderFish from './BlenderFish.js';
 import ComplexFish from './ComplexFish.js';
-import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast, MeshBVHVisualizer} from 'three-mesh-bvh';
 
 // Apply BVH patches to THREE prototypes (cast to any to avoid TS/CheckJS errors)
 /** @type {any} */ (THREE.BufferGeometry.prototype).computeBoundsTree = computeBoundsTree;

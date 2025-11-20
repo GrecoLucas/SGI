@@ -3,7 +3,7 @@ import { Terrain } from './Terrain.js';
 import { LifeGroup } from './groups/LifeGroup.js';
 
 class Aquarium {
-    constructor(width, height, depth, thickness) {
+    constructor(width, height, depth, thickness, textureHelper = null) {
 
         this.group = new THREE.Group();
 
@@ -17,6 +17,9 @@ class Aquarium {
         this.terrain = null;
         this.visible = true;    
         this.wallGroups = []; 
+
+        // texture helper
+        this.textureHelper = textureHelper;
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -46,7 +49,7 @@ class Aquarium {
 
         this.buildWalls();
         this.buildBottom();
-        this.buildSand();
+        this.buildSand(this.textureHelper);
     }
 
     get object3D() {
@@ -110,13 +113,13 @@ class Aquarium {
         this.group.add(mesh);
     }
 
-    buildSand() {
+    buildSand(textureHelper) {
         // thin sand layer sitting on top of the bottom, inside the frame
         const innerWidth = Math.max(0, this.width - 2 * this.thickness - 0.02);
         const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
         const waterHeight = Math.max(0, this.height - this.thickness - 0.2);
 
-        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals);
+        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals, textureHelper);
         this.terrain.group.position.y = this.thickness;
         this.group.add(this.terrain.group);
 
