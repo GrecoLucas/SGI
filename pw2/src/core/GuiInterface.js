@@ -411,6 +411,12 @@ class GuiInterface {
         lodFolder.close();
     }
 
+    raycastingFolder() {
+        const raycastingFolder = this.datgui.addFolder('Raycasting');
+        raycastingFolder.add(this.contents, 'visualizeRaycasting').name('Visualize Rays');
+        raycastingFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -426,6 +432,7 @@ class GuiInterface {
         this.submarineFolder()
         this.accelerationFolder()
         this.lodFolder()
+        this.raycastingFolder()
     }
 }
 export { GuiInterface };

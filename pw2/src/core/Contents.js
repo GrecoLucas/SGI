@@ -109,6 +109,10 @@ class Contents {
         this.verticalSpeed = 1;
         this.rotationSpeed = 1;
         this.friction = 0.96;
+
+        // Raycasting
+        this.visualizeRaycasting = false;
+        this.raycastLinesGroup = null;
     }
 
     /**
@@ -352,6 +356,10 @@ class Contents {
         this.axis.visible = this.axisEnabled;
         this.app.scene.add(this.axis);
 
+        // Initialize raycasting visualization group
+        this.raycastLinesGroup = new THREE.Group();
+        this.app.scene.add(this.raycastLinesGroup);
+
         // Initialize lights via Lights manager
         this.lights = new Lights(this.app.scene, this.lightOptions);
 
@@ -477,6 +485,10 @@ class Contents {
             this.updateLOD(this.app.activeCamera);
         }
 
+        if (this.visualizeRaycasting) {
+            this.updateRaycasting();
+        }
+
         // 1 - update submarine first
         if (this.submarine && typeof this.submarine.update === 'function') {
             this.submarine.update(delta);
@@ -599,6 +611,57 @@ class Contents {
             }
         }
         }
+
+    /**
+     * Updates the raycasting visualization
+     */
+    updateRaycasting() {
+        this.raycastLinesGroup.clear();
+
+        if (!this.visualizeRaycasting || !this.app.activeCamera) {
+            return;
+        }
+
+        const cameraPosition = new THREE.Vector3();
+        this.app.activeCamera.getWorldPosition(cameraPosition);
+
+        const fishMeshes = [];
+        this.app.scene.traverse((object) => {
+            if (object instanceof ComplexFish || object instanceof BlenderFish) {
+                // Traverse the fish object to find the mesh
+                object.traverse((child) => {
+                    if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
+                        fishMeshes.push(child);
+                    }
+                });
+            }
+        });
+
+        const raycaster = new THREE.Raycaster();
+        const uniqueFishMeshes = [...new Set(fishMeshes)];
+
+        for (const fishMesh of uniqueFishMeshes) {
+            const fishPosition = new THREE.Vector3();
+            fishMesh.getWorldPosition(fishPosition);
+
+            const direction = fishPosition.clone().sub(cameraPosition).normalize();
+            raycaster.set(cameraPosition, direction);
+
+            const intersects = raycaster.intersectObject(fishMesh, false); 
+
+            if (intersects.length > 0) {
+                const distance = intersects[0].distance;
+                const points = [cameraPosition, fishPosition];
+                const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+                const line = new THREE.Line(geometry, material);
+                this.raycastLinesGroup.add(line);
+
+                // You can log the distance or display it somehow
+                console.log(`Distance to fish: ${distance.toFixed(2)}`);
+            }
+        }
+    }
 
     /**
      * Sets wireframe mode for all materials in the scene
