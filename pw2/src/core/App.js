@@ -204,6 +204,8 @@ class App {
         // required if controls.enableDamping or controls.autoRotate are set to true
         if (this.controls && this.controls.enabled) this.controls.update();
 
+        this.contents.aquarium.updateWater(elapsedTime);
+
         // clamp underwater camera to stay within aquarium bounds
         const camType = this.activeCamera && this.activeCamera.userData ? this.activeCamera.userData.type : null;
         if (camType === 'underwater' && this.contents && this.contents.aquarium) {

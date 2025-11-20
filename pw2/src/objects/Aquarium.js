@@ -7,6 +7,8 @@ class Aquarium {
 
         this.group = new THREE.Group();
 
+        this.waterMesh = null; // Water surface plane
+        this.waterVolumeMesh = null; // Water volume cube
         this.width = width;
         this.height = height;
         this.depth = depth;
@@ -15,8 +17,8 @@ class Aquarium {
         this.numBubbles = 10;
         this.numLifes = 10;
         this.terrain = null;
-        this.visible = true;    
-        this.wallGroups = []; 
+        this.visible = true;
+        this.wallGroups = [];
 
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
@@ -31,7 +33,7 @@ class Aquarium {
         });
 
         // Frame material - solid and sturdy
-        this.FrameMaterial = new THREE.MeshStandardMaterial({ 
+        this.FrameMaterial = new THREE.MeshStandardMaterial({
             color: 0x1a1a1a,
             roughness: 0.7,
             metalness: 0.3
@@ -47,10 +49,131 @@ class Aquarium {
         this.buildWalls();
         this.buildBottom();
         this.buildSand();
+        this.buildWater();
     }
 
     get object3D() {
         return this.group;
+    }
+
+    buildWater() {
+        const w = this.width;
+        const d = this.depth;
+        const t = this.thickness;
+
+        // Calculate inner dimensions
+        const innerWidth = Math.max(0, w - 2 * t);
+        const innerDepth = Math.max(0, d - 2 * t);
+        const waterHeight = Math.max(0, this.height - t - 0.2);
+
+        const waterYPos = t + waterHeight / 2;
+
+        // --- 1. Water Volume (The Main Body) ---
+        // This creates the volumetric appearance of water
+        const volumeGeometry = new THREE.BoxGeometry(innerWidth, waterHeight, innerDepth);
+
+        const volumeMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0x0077be, // Bright water blue
+            transparent: true,
+            opacity: 0.6, // Higher opacity to see the volume
+            metalness: 0.0,
+            roughness: 0.2,
+            ior: 1.33, // Index of refraction for water
+            transmission: 0.5, // Moderate transmission - balance between see-through and visible
+            thickness: 2.0, // Higher thickness increases color absorption
+            envMapIntensity: 0.3,
+            // Key: depthWrite false helps with transparency sorting
+            depthWrite: false,
+        });
+
+        this.waterVolumeMesh = new THREE.Mesh(volumeGeometry, volumeMaterial);
+        this.waterVolumeMesh.position.set(0, waterYPos, 0);
+        this.waterVolumeMesh.name = 'WaterVolume';
+
+        // Ensure the mesh is visible and renders properly
+        this.waterVolumeMesh.visible = true;
+        this.waterVolumeMesh.frustumCulled = true;
+        this.waterVolumeMesh.material.side = THREE.DoubleSide; // Render both sides
+
+        // RenderOrder: Glass walls (1) < Water volume (2) < Water surface (3)
+        this.waterVolumeMesh.renderOrder = 2;
+        this.group.add(this.waterVolumeMesh);
+
+        // Debug logging
+        console.log('Water Volume Created:', {
+            dimensions: { innerWidth, waterHeight, innerDepth },
+            position: this.waterVolumeMesh.position,
+            visible: this.waterVolumeMesh.visible,
+            inScene: this.waterVolumeMesh.parent !== null
+        });
+
+        // --- 2. Water Surface (The Top) ---
+        // This provides the animated ripple effect
+        const surfaceYPos = t + waterHeight;
+
+        // Use higher segment count for smooth ripple animation
+        const surfaceGeometry = new THREE.PlaneGeometry(innerWidth, innerDepth, 64, 64);
+
+        // Create a simple ripple shader material
+        const surfaceMaterial = new THREE.ShaderMaterial({
+            uniforms: {
+                time: { value: 0.0 },
+                waterColor: { value: new THREE.Color(0x4a9dbf) },
+                opacity: { value: 0.4 },
+                waveAmplitude: { value: 0.02 }, // Small ripples
+                waveFrequency: { value: 3.0 },
+                waveSpeed: { value: 0.8 },
+            },
+            vertexShader: `
+                uniform float time;
+                uniform float waveAmplitude;
+                uniform float waveFrequency;
+                uniform float waveSpeed;
+                
+                varying vec3 vPosition;
+                
+                void main() {
+                    vPosition = position;
+                    
+                    // Create ripple effect using sine waves
+                    float wave1 = sin(position.x * waveFrequency + time * waveSpeed) * waveAmplitude;
+                    float wave2 = sin(position.y * waveFrequency * 0.8 + time * waveSpeed * 0.7) * waveAmplitude * 0.6;
+                    float wave3 = cos(position.x * waveFrequency * 0.5 + position.y * waveFrequency * 0.5 + time * waveSpeed * 0.5) * waveAmplitude * 0.4;
+                    
+                    // Combine waves for natural look
+                    float displacement = wave1 + wave2 + wave3;
+                    
+                    vec3 newPosition = position;
+                    newPosition.z += displacement; // Z is up after rotation
+                    
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 waterColor;
+                uniform float opacity;
+                
+                varying vec3 vPosition;
+                
+                void main() {
+                    // Subtle color variation based on position
+                    float colorVariation = sin(vPosition.x * 0.5) * 0.1 + sin(vPosition.y * 0.5) * 0.1;
+                    vec3 finalColor = waterColor + vec3(colorVariation);
+                    
+                    gl_FragColor = vec4(finalColor, opacity);
+                }
+            `,
+            transparent: true,
+            side: THREE.DoubleSide,
+        });
+
+        this.waterMesh = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
+        this.waterMesh.rotation.x = -Math.PI / 2; // Face plane upward
+        this.waterMesh.position.y = surfaceYPos;
+        this.waterMesh.renderOrder = 3;
+        this.waterMesh.name = 'WaterSurface';
+
+        this.group.add(this.waterMesh);
     }
 
     buildWall(width, height, depth, x, y, z, rotY = 0) {
@@ -59,6 +182,9 @@ class Aquarium {
         // Glass pane
         const glassGeometry = new THREE.BoxGeometry(width, height, depth);
         const glassMesh = new THREE.Mesh(glassGeometry, this.GlassMaterial);
+
+        // Set renderOrder for proper transparency sorting
+        glassMesh.renderOrder = 1;
         wallGroup.add(glassMesh);
 
         // Frame: 4 thin bars around the wall
@@ -81,7 +207,6 @@ class Aquarium {
 
         wallGroup.add(frameLeft, frameRight, frameTop, frameBottom);
 
-    
         this.wallGroups.push(wallGroup);
 
         wallGroup.position.set(x, y, z);
@@ -130,6 +255,45 @@ class Aquarium {
         this.wallGroups.forEach(g => { g.visible = !!visible; });
     }
 
+    /**
+     * Sets the visibility of water meshes
+     * @param {boolean} visible - Whether water should be visible
+     */
+    setWaterVisible(visible) {
+        if (this.waterVolumeMesh) {
+            this.waterVolumeMesh.visible = visible;
+        }
+        if (this.waterMesh) {
+            this.waterMesh.visible = visible;
+        }
+    }
+
+    /**
+     * Updates water visibility based on camera position
+     * @param {THREE.Camera} camera - The scene camera
+     */
+    updateWaterVisibility(camera) {
+        if (!camera) return;
+
+        const inner = this.getInnerDimensions();
+        if (!inner) return;
+
+        // Get camera position in aquarium's local space
+        const localCameraPos = camera.position.clone();
+        this.group.worldToLocal(localCameraPos);
+
+        // Check if camera is inside the water volume
+        const isInside = (
+            Math.abs(localCameraPos.x) < inner.innerWidth / 2 &&
+            localCameraPos.y > this.thickness &&
+            localCameraPos.y < this.thickness + inner.waterHeight &&
+            Math.abs(localCameraPos.z) < inner.innerDepth / 2
+        );
+
+        // Hide water when camera is inside, show when outside
+        this.setWaterVisible(!isInside);
+    }
+
     // Returns the inner usable dimensions of the aquarium (inside the frame)
     getInnerDimensions() {
         const t = this.thickness || 0.05;
@@ -155,6 +319,17 @@ class Aquarium {
             inner.innerDepth / 2 - margin
         );
         return { min, max };
+    }
+
+    /**
+     * Updates water animation
+     * @param {number} elapsedTime - Time in seconds since start
+     */
+    updateWater(elapsedTime) {
+        // Update the ripple animation on the water surface
+        if (this.waterMesh && this.waterMesh.material.uniforms) {
+            this.waterMesh.material.uniforms.time.value = elapsedTime;
+        }
     }
 
 }
