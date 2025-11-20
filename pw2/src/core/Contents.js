@@ -88,6 +88,9 @@ class Contents {
         this.shoalWeightCohesion = 0.8;
         this.shoalWeightGoal = 0.9;
         this.shoalArrivalRadius = 1.2;
+        
+        // Shoal fish type toggle
+        this.useBlenderFish = false;
 
         // Avoidance parameters
         this.submarineAvoidanceRadius = 2.0;
@@ -137,6 +140,51 @@ class Contents {
                 }
             }
         });
+    }
+
+    /**
+     * Rebuild all shoals with the new fish type (ComplexFish or BlenderFish)
+     */
+    rebuildShoals() {
+        if (!this.aquarium || !this.aquarium.lifeGroup) return;
+        
+        const FishClass = this.useBlenderFish ? BlenderFish : ComplexFish;
+        const shoalsToRebuild = [];
+        
+        // Find all shoals and collect their data
+        this.aquarium.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                shoalsToRebuild.push({
+                    parent: obj.parent,
+                    position: obj.position.clone(),
+                    rotation: obj.rotation.clone(),
+                    scale: obj.scale.clone(),
+                    shoalSize: obj.shoalSize,
+                    spread: obj.spread,
+                });
+            }
+        });
+        
+        // Remove old shoals and create new ones
+        shoalsToRebuild.forEach(data => {
+            // Find and remove the old shoal
+            const oldShoal = data.parent.children.find(child => child instanceof Shoal);
+            if (oldShoal) {
+                data.parent.remove(oldShoal);
+            }
+            
+            // Create new shoal with the selected fish type
+            const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
+            const scale = 0.2 + Math.random() * 0.2;
+            const newShoal = new Shoal(color, data.shoalSize, scale, false, FishClass);
+            newShoal.position.copy(data.position);
+            newShoal.rotation.copy(data.rotation);
+            
+            data.parent.add(newShoal);
+        });
+        
+        // Apply shoal settings to the new shoals
+        this.applyShoalSettings();
     }
 
     /**
@@ -323,11 +371,16 @@ class Contents {
                 // Shoal: use update(delta, obstacles)
                 if (obj instanceof Shoal) {
                     obj.update(delta, obstacles, this.useBVH);
-                for (const fish of obj.children) {
-                    fish["update"](elapsedTime, obstacles);
+                    // Update individual fish within the shoal
+                    for (const fish of obj.children) {
+                        if (fish instanceof BlenderFish && typeof fish.update === 'function') {
+                            fish.update(elapsedTime);
+                        } else if (fish instanceof ComplexFish && typeof fish.update === 'function') {
+                            fish.update(elapsedTime, obstacles);
+                        }
+                    }
+                    continue;
                 }
-                continue;
-            }
                 // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
                 if (obj instanceof ComplexFish) {
                     if (typeof obj.stepMovement === 'function') {

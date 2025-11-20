@@ -242,6 +242,13 @@ class GuiInterface {
 
         const shoalFolder = this.datgui.addFolder('Shoal');
 
+        // Fish type toggle
+        shoalFolder.add(this.contents, 'useBlenderFish').name('Use Blender Fish').onChange(() => {
+            if (this.contents && typeof this.contents.rebuildShoals === 'function') {
+                this.contents.rebuildShoals();
+            }
+        });
+
         // Dynamics subfolder: separation radius, max speed, max force
         const dynamicsFolder = shoalFolder.addFolder('Dynamics');
         dynamicsFolder.add(this.contents, 'shoalSeparationRadius', 0, 20, 0.05).name('separation radius').onChange(applySettings);

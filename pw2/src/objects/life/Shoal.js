@@ -9,10 +9,11 @@ import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-m
 /** @type {any} */ (THREE.Mesh.prototype).raycast = acceleratedRaycast;
 
 export default class Shoal extends THREE.Object3D {
-    constructor(color, shoalSize = 80, scale = 0.3, lowpoly = false) {
+    constructor(color, shoalSize = 80, scale = 0.3, lowpoly = false, FishClass = ComplexFish) {
         super();
         this.shoalSize = shoalSize;
         this.spread = 9;
+        this.FishClass = FishClass; // Store the fish class to use
 
         // avoidance params (per-fish)
         this.avoidanceRadius = 0.6;
@@ -71,7 +72,7 @@ export default class Shoal extends THREE.Object3D {
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new ComplexFish();
+            const f = new this.FishClass();
             // apply color if possible
             if (f.mesh && f.mesh.material && color) {
                 try { f.mesh.material.color = color.clone(); } catch (e) { }

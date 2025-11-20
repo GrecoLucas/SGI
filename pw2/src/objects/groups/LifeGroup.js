@@ -42,7 +42,8 @@ class LifeGroup extends THREE.Object3D {
         const shoalPosition = new THREE.Vector3(3, 18, 5);
         const scale = getRandomBetweenInclusive(0.2, 0.4);
         const shoalSize = getRandomBetweenInclusive(70, 100);
-        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale);
+        // Use ComplexFish by default, but can be changed via Contents
+        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale, false, ComplexFish);
         shoal.position.copy(shoalPosition);
         this.add(shoal);
         }
