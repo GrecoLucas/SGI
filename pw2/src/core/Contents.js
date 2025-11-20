@@ -92,6 +92,11 @@ class Contents {
         // Shoal fish type toggle
         this.useBlenderFish = false;
 
+        // LOD (Level of Detail) parameters
+        this.lodEnabled = false;
+        this.lodDistance = 50.0; // Distance threshold for switching
+        this._lastLodState = null; // Track last LOD state to avoid unnecessary updates
+
         // Avoidance parameters
         this.submarineAvoidanceRadius = 2.0;
         this.submarineHelperVisible = false;
@@ -151,9 +156,19 @@ class Contents {
         const FishClass = this.useBlenderFish ? BlenderFish : ComplexFish;
         const shoalsToRebuild = [];
         
-        // Find all shoals and collect their data
+        // Find all shoals and collect their data including fish positions
         this.aquarium.lifeGroup.traverse((obj) => {
             if (obj instanceof Shoal) {
+                const fishData = [];
+                obj.children.forEach(fish => {
+                    fishData.push({
+                        position: fish.position.clone(),
+                        rotation: fish.rotation.clone(),
+                        scale: fish.scale.clone(),
+                        velocity: fish.userData.velocity ? fish.userData.velocity.clone() : new THREE.Vector3()
+                    });
+                });
+                
                 shoalsToRebuild.push({
                     parent: obj.parent,
                     position: obj.position.clone(),
@@ -161,6 +176,20 @@ class Contents {
                     scale: obj.scale.clone(),
                     shoalSize: obj.shoalSize,
                     spread: obj.spread,
+                    fishData: fishData,
+                    // Store shoal parameters
+                    separationRadius: obj.separationRadius,
+                    maxSpeed: obj.maxSpeed,
+                    maxForce: obj.maxForce,
+                    weightSeparation: obj.weightSeparation,
+                    weightAlignment: obj.weightAlignment,
+                    weightCohesion: obj.weightCohesion,
+                    weightGoal: obj.weightGoal,
+                    arrivalRadius: obj.arrivalRadius,
+                    wanderBox: obj.wanderBox,
+                    _currentGoal: obj._currentGoal ? obj._currentGoal.clone() : new THREE.Vector3(),
+                    path: obj.path ? obj.path.map(p => p.clone()) : [],
+                    pathIndex: obj.pathIndex || 0
                 });
             }
         });
@@ -173,18 +202,145 @@ class Contents {
                 data.parent.remove(oldShoal);
             }
             
-            // Create new shoal with the selected fish type
+            // Create new shoal with the selected fish type and same size
             const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
-            const scale = 0.2 + Math.random() * 0.2;
-            const newShoal = new Shoal(color, data.shoalSize, scale, false, FishClass);
+            const newShoal = new Shoal(color, data.shoalSize, 1.0, false, FishClass);
+            
+            // Restore shoal position and rotation
             newShoal.position.copy(data.position);
             newShoal.rotation.copy(data.rotation);
+            
+            // Restore individual fish positions and properties
+            newShoal.children.forEach((fish, i) => {
+                if (i < data.fishData.length) {
+                    const fishInfo = data.fishData[i];
+                    fish.position.copy(fishInfo.position);
+                    fish.rotation.copy(fishInfo.rotation);
+                    fish.scale.copy(fishInfo.scale);
+                    fish.userData.velocity = fishInfo.velocity.clone();
+                }
+            });
+            
+            // Restore shoal parameters
+            newShoal.separationRadius = data.separationRadius;
+            newShoal.maxSpeed = data.maxSpeed;
+            newShoal.maxForce = data.maxForce;
+            newShoal.weightSeparation = data.weightSeparation;
+            newShoal.weightAlignment = data.weightAlignment;
+            newShoal.weightCohesion = data.weightCohesion;
+            newShoal.weightGoal = data.weightGoal;
+            newShoal.arrivalRadius = data.arrivalRadius;
+            newShoal.wanderBox = data.wanderBox;
+            newShoal._currentGoal.copy(data._currentGoal);
+            newShoal.path = data.path;
+            newShoal.pathIndex = data.pathIndex;
             
             data.parent.add(newShoal);
         });
         
         // Apply shoal settings to the new shoals
         this.applyShoalSettings();
+    }
+
+    /**
+     * Update LOD based on camera distance
+     * @param {THREE.Camera} camera - The active camera
+     */
+    updateLOD(camera) {
+        if (!this.lodEnabled || !camera || !this.aquarium || !this.aquarium.lifeGroup) return;
+        
+        const cameraPos = new THREE.Vector3();
+        camera.getWorldPosition(cameraPos);
+        
+        // Calculate average distance to all shoals and individual fish
+        let totalDistance = 0;
+        let entityCount = 0;
+        
+        this.aquarium.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                const shoalPos = new THREE.Vector3();
+                obj.getWorldPosition(shoalPos);
+                totalDistance += cameraPos.distanceTo(shoalPos);
+                entityCount++;
+            } else if (obj instanceof ComplexFish || obj instanceof BlenderFish) {
+                // Only count direct children (not fish inside shoals)
+                if (obj.parent === this.aquarium.lifeGroup) {
+                    const fishPos = new THREE.Vector3();
+                    obj.getWorldPosition(fishPos);
+                    totalDistance += cameraPos.distanceTo(fishPos);
+                    entityCount++;
+                }
+            }
+        });
+        
+        if (entityCount === 0) return;
+        
+        const avgDistance = totalDistance / entityCount;
+        const shouldUseBlenderFish = avgDistance < this.lodDistance;
+        
+        // Only rebuild if LOD state changed
+        if (this._lastLodState !== shouldUseBlenderFish) {
+            this._lastLodState = shouldUseBlenderFish;
+            this.useBlenderFish = shouldUseBlenderFish;
+            this.rebuildShoals();
+            this.rebuildIndividualFish();
+            console.log(`LOD switched to ${shouldUseBlenderFish ? 'BlenderFish' : 'ComplexFish'} (distance: ${avgDistance.toFixed(2)})`);
+        }
+    }
+
+    /**
+     * Rebuild individual fish (not in shoals) with the new fish type
+     */
+    rebuildIndividualFish() {
+        if (!this.aquarium || !this.aquarium.lifeGroup) return;
+        
+        const FishClass = this.useBlenderFish ? BlenderFish : ComplexFish;
+        const fishToRebuild = [];
+        
+        // Find all individual fish (direct children of lifeGroup)
+        this.aquarium.lifeGroup.children.forEach(obj => {
+            if (obj instanceof ComplexFish || obj instanceof BlenderFish) {
+                fishToRebuild.push({
+                    position: obj.position.clone(),
+                    rotation: obj.rotation.clone(),
+                    scale: obj.scale.clone(),
+                    velocity: obj.userData.velocity ? obj.userData.velocity.clone() : new THREE.Vector3(),
+                    targets: obj.userData.targets || [],
+                    targetIndex: obj.userData._targetIndex || 0
+                });
+            }
+        });
+        
+        // Remove old fish and create new ones
+        fishToRebuild.forEach(data => {
+            // Remove old fish
+            for (let i = this.aquarium.lifeGroup.children.length - 1; i >= 0; i--) {
+                const child = this.aquarium.lifeGroup.children[i];
+                if (child instanceof ComplexFish || child instanceof BlenderFish) {
+                    this.aquarium.lifeGroup.remove(child);
+                    break; // Remove one at a time to match the rebuild order
+                }
+            }
+            
+            // Create new fish with same type as shoals
+            const newFish = new FishClass();
+            newFish.position.copy(data.position);
+            newFish.rotation.copy(data.rotation);
+            newFish.scale.copy(data.scale);
+            newFish.userData.velocity = data.velocity.clone();
+            newFish.userData.targets = data.targets;
+            newFish.userData._targetIndex = data.targetIndex;
+            
+            // Restore target if ComplexFish
+            if (newFish instanceof ComplexFish && data.targets.length > 0) {
+                const currentTarget = data.targets[data.targetIndex];
+                if (currentTarget && typeof newFish.setTarget === 'function') {
+                    newFish.setTarget(currentTarget.clone());
+                }
+            }
+            
+            this.aquarium.lifeGroup.add(newFish);
+        });
     }
 
     /**
@@ -315,6 +471,11 @@ class Contents {
         // Cap delta to prevent physics instability (max ~16.67ms = 60 FPS)
         delta = Math.min(delta, 1 / 60);
         const oldDelta = 0.5;
+
+        // Update LOD based on camera distance (before updating entities)
+        if (this.app && this.app.activeCamera) {
+            this.updateLOD(this.app.activeCamera);
+        }
 
         // 1 - update submarine first
         if (this.submarine && typeof this.submarine.update === 'function') {

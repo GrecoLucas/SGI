@@ -242,9 +242,9 @@ class GuiInterface {
 
         const shoalFolder = this.datgui.addFolder('Shoal');
 
-        // Fish type toggle
-        shoalFolder.add(this.contents, 'useBlenderFish').name('Use Blender Fish').onChange(() => {
-            if (this.contents && typeof this.contents.rebuildShoals === 'function') {
+        // Fish type toggle (manual control when LOD is disabled)
+        const fishTypeController = shoalFolder.add(this.contents, 'useBlenderFish').name('Use Blender Fish (manual)').onChange(() => {
+            if (!this.contents.lodEnabled && this.contents && typeof this.contents.rebuildShoals === 'function') {
                 this.contents.rebuildShoals();
             }
         });
@@ -393,6 +393,24 @@ class GuiInterface {
         accelerationFolder.close();
     }
 
+    lodFolder() {
+        const lodFolder = this.datgui.addFolder('LOD (Level of Detail)');
+        
+        lodFolder.add(this.contents, 'lodEnabled').name('LOD enabled').onChange((v) => {
+            if (!v) {
+                // When disabling LOD, reset to default state
+                this.contents._lastLodState = null;
+            }
+        });
+        
+        lodFolder.add(this.contents, 'lodDistance', 10, 200, 1).name('switch distance').onChange(() => {
+            // Force re-evaluation on next frame
+            this.contents._lastLodState = null;
+        });
+        
+        lodFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -406,7 +424,8 @@ class GuiInterface {
         this.shoalFolder()
         this.avoidanceFolder()
         this.submarineFolder()
-        this.accelerationFolder() 
+        this.accelerationFolder()
+        this.lodFolder()
     }
 }
 export { GuiInterface };
