@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 class Jellyfish extends THREE.Object3D {
-    constructor() {
+    constructor(textureHelper = null) {
         super();
 
         // geometry params
@@ -19,6 +19,8 @@ class Jellyfish extends THREE.Object3D {
         this.innerTentacleLength = 2 + Math.random() * 1.5; // ~2.5-4.0
         this.innerTentacleSegments = Math.max(6, Math.round(20 + (Math.random() - 0.5) * 8)); // ~16-24
 
+        // texture
+        this.textureHelper = textureHelper;
         // Choose from a fixed palette of colors 
         const palettes = [
             { name: 'blue', h: 210 / 360, s: 0.65, l: 0.45 },
@@ -48,7 +50,10 @@ class Jellyfish extends THREE.Object3D {
         this.bodyMaterial = new THREE.MeshPhongMaterial({ color: bodyColor, side: THREE.DoubleSide });
         this.innerTentacleMaterial = new THREE.MeshPhongMaterial({ color: innerColor, side: THREE.DoubleSide });
         this.outerTentacleMaterial = new THREE.MeshPhongMaterial({ color: outerColor, side: THREE.DoubleSide });
-
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.domeMaterial, 'Jellyfish');
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.bodyMaterial, 'Jellyfish');
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.innerTentacleMaterial, 'Jellyfish2');
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTentacleMaterial, 'Jellyfish2');
         // Avoidance properties
         this.avoidanceRadius = 1.5;
         this.avoidanceHelper = null;

@@ -17,7 +17,10 @@ class LifeGroup extends THREE.Object3D {
     constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1, textureHelper = null) {
         super();
 
-        this.types = [Jellyfish, ComplexFish];
+        this.types = [
+            { Ctor: Jellyfish, weight: 0.7 },
+            { Ctor: ComplexFish, weight: 0.3 }
+        ];
 
         // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
@@ -52,9 +55,13 @@ class LifeGroup extends THREE.Object3D {
 
     // Choose a life type at random
     pickType() {
-        return this.types[Math.floor(Math.random() * this.types.length)];
+        const r = Math.random();
+        let acc = 0;
+        for (const entry of this.types) {
+            acc += entry.weight;
+            if (r <= acc) return entry.Ctor;
+        }
     }
-
     // Create an instance with a soft random color, orientation and scale
     createInstance(Type) {
         const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);

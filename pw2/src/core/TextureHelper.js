@@ -11,6 +11,9 @@ const TEXTURE_MAP = {
     fish1: './src/assets/textures/fish1.jpg',
     fish2: './src/assets/textures/fish2.jpg',
     fish3: './src/assets/textures/fish3.jpg',
+    Jellyfish: './src/assets/textures/jellyfish.jpg',
+    Jellyfish2: './src/assets/textures/jellyfish2.jpg',
+
 };
 
 export class TextureHelper {
