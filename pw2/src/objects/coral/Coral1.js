@@ -43,8 +43,14 @@ class Coral1 extends THREE.Object3D {
             emissiveIntensity: 0.08,
             side: THREE.DoubleSide
         });
-        if (textureHelper) textureHelper.applyTextureToMaterial(this.baseMaterial, 'coralbase');
-
+        if (textureHelper) {
+            textureHelper.applyTextureToMaterial(this.baseMaterial, 'coralbase', {
+                displacementMap: 'coralbase',
+                displacementScale: 0.15,
+                bumpMap: 'coralbase',
+                bumpScale: 0.2
+            });
+        }
         // tube materials (outer/inner) kept separate so each coral has consistent but distinct tube colors
         this.outerTubeMaterial = new THREE.MeshStandardMaterial({
             color: outerColor,
@@ -196,7 +202,7 @@ class Coral1 extends THREE.Object3D {
 
     buildBase() {
         // Create an irregular, organic base for the coral
-        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 16, 12);
+        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 64, 48); 
         
         // Flatten the sphere to create a base shape
         const positions = baseGeometry.attributes.position;

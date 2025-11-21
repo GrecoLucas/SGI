@@ -14,80 +14,98 @@ const TEXTURE_MAP = {
     Jellyfish: './src/assets/textures/jellyfish.jpg',
     Jellyfish2: './src/assets/textures/jellyfish2.jpg',
     SkySphere: './src/assets/textures/skysphere.jpg',
+    rockBump: './src/assets/textures/rockbump.jpg',
 };
 
 export class TextureHelper {
     constructor() {
         this.textures = {};
         this.loadingPromises = [];
-        this.loadingPromisesMap = {};
-        this._pendingApplications = {}; 
-        this.isLoaded = false;
+        this._pendingApplications = {}; // { textureId: [ { material, textureId, options } ] }
         this.loader = new THREE.TextureLoader();
-        for (const [id, path] of Object.entries(TEXTURE_MAP)) this.preloadTexture(id, path);
+
+        // preload all known textures
+        for (const [id, path] of Object.entries(TEXTURE_MAP)) {
+            this._load(id, path);
+        }
     }
 
-    preloadTexture(id, path) {
+    // simple loader: sets sensible defaults and resolves when ready
+    _load(id, path) {
         const p = new Promise((resolve, reject) => {
-            this.loader.load(path, texture => {
-                texture.wrapS = THREE.RepeatWrapping;
-                texture.wrapT = THREE.RepeatWrapping;
-                if (typeof texture.anisotropy === 'number') texture.anisotropy = 4;
+            this.loader.load(path, (texture) => {
+                if (id === 'SkySphere') {
+                    texture.wrapS = THREE.ClampToEdgeWrapping;
+                    texture.wrapT = THREE.ClampToEdgeWrapping;
+                } else {
+                    texture.wrapS = THREE.RepeatWrapping;
+                    texture.wrapT = THREE.RepeatWrapping;
+                }
+
+                texture.generateMipmaps = true;
+                texture.minFilter = THREE.LinearMipmapLinearFilter;
+                texture.magFilter = THREE.LinearFilter;
+                texture.anisotropy = 4;
+
                 this.textures[id] = texture;
                 resolve(texture);
-            }, undefined, (err) => { console.warn && console.warn('[TextureHelper] texture load error', id, err); reject(err); });
+            }, undefined, (err) => { console.warn('[TextureHelper] load error', id, err); reject(err); });
         });
-        this.loadingPromises.push(p);
-        this.loadingPromisesMap[id] = p;
 
-        // when the texture finishes loading, apply it to queued materials
-        p.then((texture) => {
+        // when ready, apply queued requests for this texture
+        p.then(() => {
             const pending = this._pendingApplications[id];
             if (Array.isArray(pending)) {
-                for (const mat of pending) {
-                    mat.map = texture; mat.needsUpdate = true;
-                }
+                for (const entry of pending) this._applyEntry(entry);
+                delete this._pendingApplications[id];
             }
-            delete this._pendingApplications[id];
-        }).catch((err) => { console.warn && console.warn('[TextureHelper] preload promise rejected', id, err); });
+        }).catch(() => {});
+
+        this.loadingPromises.push(p);
         return p;
     }
-    
-    getTexture(id) { return this.textures[id] || null; }
-    
-    async waitForAllTextures() {
-        await Promise.all(this.loadingPromises);
-        this.isLoaded = true;
-        return this.textures;
-    }
-    
-    areAllTexturesLoaded() { return this.isLoaded; }
 
-    applyTextureToMaterial(material, textureId) {
-        if (!material) return;
-        const tex = this.getTexture(textureId);
-        if (tex) {
-            try {
-                material.map = tex;
-                material.needsUpdate = true;
-            } catch (e) { }
-            return;
+    getTexture(id) { return this.textures[id] || null; }
+
+    async waitForAllTextures() { await Promise.all(this.loadingPromises); return this.textures; }
+
+    // central application logic kept minimal
+    _applyEntry({ material, textureId, options = {} }) {
+        const { bumpMap, bumpScale, displacementMap, displacementScale, displacementBias } = /** @type {any} */ (options || {});
+        const main = this.getTexture(textureId);
+        if (main) material.map = main;
+
+        if (bumpMap) {
+            const b = this.getTexture(bumpMap);
+            if (b) material.bumpMap = b; else this._pushPending(bumpMap, { material, textureId: bumpMap, options: {} });
+            if (bumpScale !== undefined) material.bumpScale = bumpScale;
         }
 
-        // queue the material to be applied once the texture loads
-        if (!this._pendingApplications[textureId]) this._pendingApplications[textureId] = [];
-        this._pendingApplications[textureId].push(material);
+        if (displacementMap) {
+            const d = this.getTexture(displacementMap);
+            if (d) material.displacementMap = d; else this._pushPending(displacementMap, { material, textureId: displacementMap, options: {} });
+            if (displacementScale !== undefined) material.displacementScale = displacementScale;
+            if (displacementBias !== undefined) material.displacementBias = displacementBias;
+        }
 
-        const p = this.loadingPromisesMap[textureId] || Promise.all(this.loadingPromises);
-        p.then(() => {
-            const t = this.getTexture(textureId);
-            if (!t) return;
-            const pending = this._pendingApplications[textureId] || [];
-            for (const mat of pending) {
-                try { mat.map = t; mat.needsUpdate = true; } catch (e) { /* ignore */ }
-            }
-            delete this._pendingApplications[textureId];
-        }).catch((err) => { console.warn && console.warn('[TextureHelper] texture load failed', textureId, err); });
+        material.needsUpdate = true;
     }
-    
+
+    _pushPending(textureId, entry) {
+        if (!this._pendingApplications[textureId]) this._pendingApplications[textureId] = [];
+        this._pendingApplications[textureId].push(entry);
+    }
+
+    // public API: request texture application; will apply immediately if loaded or enqueue
+    applyTextureToMaterial(material, textureId, options = {}) {
+        if (!material || !textureId) return;
+        const tex = this.getTexture(textureId);
+        const entry = { material, textureId, options };
+        if (tex) {
+            this._applyEntry(entry);
+            // if bump/displacement textures are missing, _applyEntry will have enqueued them
+            return;
+        }
+        this._pushPending(textureId, entry);
+    }
 }

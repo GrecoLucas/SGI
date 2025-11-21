@@ -4,15 +4,21 @@ export class Rock1 extends THREE.Mesh {
 
   constructor(seed = 0, textureHelper = null) {
     const size = 1.5;
-    const geometry = new THREE.SphereGeometry(size, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    const geometry = new THREE.SphereGeometry(size, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     Rock1.applySmoothNoise(geometry, 1.0, seed);
 
-    const material = new THREE.MeshStandardMaterial({ color: 0x888888, flatShading: true, side: THREE.DoubleSide });
-    super(geometry, material);
+    const material = new THREE.MeshStandardMaterial({ 
+        color: 0x888888, 
+        flatShading: true, 
+        side: THREE.DoubleSide 
+    });
+    super(geometry, material); 
     if (textureHelper) {
-      textureHelper.applyTextureToMaterial(material, 'rock');
+      textureHelper.applyTextureToMaterial(material, 'rock', {
+          bumpMap: 'rockBump',
+          bumpScale: 0.3
+      });
     }
-
     // Add a flat circular cap at y=0 so the bottom is closed and won't show interior
     const capGeom = new THREE.CircleGeometry(size, 16);
     capGeom.rotateX(-Math.PI / 2); // align to XZ plane
