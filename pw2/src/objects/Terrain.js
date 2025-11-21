@@ -199,8 +199,8 @@ class Terrain {
         if (this.plantsGroup) this.group.remove(this.plantsGroup);
         if (this.rocksGroup) this.group.remove(this.rocksGroup);
 
-        const corals = new Corals(0, width, depth, 0);
-        const plants = new Plants(0, width, depth, 0);
+        const corals = new Corals(0, width, depth, 0, this.textureHelper);
+        const plants = new Plants(0, width, depth, 0, this.textureHelper);
         const rocks = new Rocks(0, width, depth, 0, this.textureHelper);
 
         // Track all placed object positions to avoid overlap
@@ -250,7 +250,7 @@ class Terrain {
             const isRocks = GroupClass === Rocks;
             const tmp = isRocks
                 ? new GroupClass(count, width, depth, 0, this.textureHelper)
-                : new GroupClass(count, width, depth, 0);
+                : new GroupClass(count, width, depth, 0, this.textureHelper);
             tmp.children.slice().forEach(child => {
                 const placed = placeObjectSafely(child, randomPosFunc, minDist);
                 if (placed) {

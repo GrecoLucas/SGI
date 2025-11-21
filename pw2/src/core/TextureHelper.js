@@ -1,7 +1,13 @@
 import * as THREE from "three";
 
 const TEXTURE_MAP = {
-    rock: './src/assets/textures/rock.jpeg'
+    rock: './src/assets/textures/rock.jpeg',
+    seaweed: './src/assets/textures/seaweed1.jpg',
+    seaweed2: './src/assets/textures/seaweed2.jpg',
+    seasponge: './src/assets/textures/seasponge.jpg',
+    coralbase: './src/assets/textures/coralbase.jpg',
+    spikecoral: './src/assets/textures/spikecoral.jpg',
+    spike: './src/assets/textures/spike.jpg'
 };
 
 export class TextureHelper {

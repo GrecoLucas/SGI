@@ -10,7 +10,7 @@ class Plants extends THREE.Object3D {
      * @param {number} areaDepth
      * @param {number} margin
      */
-    constructor(numPlants, areaWidth, areaDepth, margin) {
+    constructor(numPlants, areaWidth, areaDepth, margin, textureHelper = null) {
         super();
         this.types = [Plant1, Plant2];
         this.positions = [];
@@ -22,6 +22,7 @@ class Plants extends THREE.Object3D {
         this.minDistance = 0.25; 
         this.minDistSq = this.minDistance * this.minDistance;
         this.maxAttempts = 10;
+        this.textureHelper = textureHelper;
 
         this.populate(numPlants);
     }
@@ -76,13 +77,13 @@ class Plants extends THREE.Object3D {
         const proxyColor = new THREE.Color(proxyColorHex);
 
         // High detail: full plant (animated)
-        const high = new Type(Math.random(), segHigh);
+        const high = new Type(Math.random(), segHigh, this.textureHelper);
         high.rotation.y = Math.random() * Math.PI * 2;
         const scale = 0.6 + Math.random() * 0.8;
         high.scale.set(scale, scale, scale);
 
         // Medium detail: same plant class but with fewer radial segments 
-        const mid = new Type(Math.random(), segMid);
+        const mid = new Type(Math.random(), segMid, this.textureHelper);
         mid.rotation.y = high.rotation.y; // keep same orientation for silhouette
         mid.scale.copy(high.scale);
 

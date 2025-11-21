@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 class Plant1 extends THREE.Object3D {
-    constructor(randomColor, geometry = 4) {
+    constructor(randomColor, geometry = 4, textureHelper = null) {
         super();
 
         // L-system parameters
@@ -29,8 +29,9 @@ class Plant1 extends THREE.Object3D {
 
         // reusable geometries/materials to avoid recreating them
         this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
-        this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
+        this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true, side: THREE.DoubleSide });
         this._branchMat.needsUpdate = true;
+        if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed');
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);

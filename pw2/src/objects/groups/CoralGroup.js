@@ -10,11 +10,12 @@ class Corals extends THREE.Object3D {
      * @param {number} areaDepth - interior available depth where corals can be placed
      * @param {number} margin - safety margin from aquarium walls
      */
-    constructor(numCorals, areaWidth, areaDepth, margin) {
+    constructor(numCorals, areaWidth, areaDepth, margin, textureHelper = null) {
         super();
         this.types = [Coral1, Coral2];
         this.positions = [];  // save positions to avoid overlaps
 
+        this.textureHelper = textureHelper;
         this.areaWidth = Math.max(0, areaWidth);
         this.areaDepth = Math.max(0, areaDepth);
         this.margin = Math.max(0, margin);
@@ -53,7 +54,7 @@ class Corals extends THREE.Object3D {
     // creates a coral instance and applies initial scale/rotation
     createCoralInstance(CoralType) {
         // high detail instance (existing)
-        const high = new CoralType(Math.random());
+        const high = new CoralType(Math.random(), this.textureHelper);
         high.rotation.y = Math.random() * Math.PI * 2;
         const scale = 0.8 + Math.random() * 0.6;
         high.scale.set(scale, scale, scale);
