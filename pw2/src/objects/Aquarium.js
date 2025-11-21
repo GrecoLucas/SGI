@@ -123,7 +123,7 @@ class Aquarium {
         this.terrain.group.position.y = this.thickness;
         this.group.add(this.terrain.group);
 
-        this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05);
+        this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05, textureHelper);
         this.lifeGroup.position.y = this.thickness;
         this.group.add(this.lifeGroup);
     }

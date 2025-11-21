@@ -14,7 +14,7 @@ class LifeGroup extends THREE.Object3D {
      * @param {number} areaHeight - water height
      * @param {number} margin - safety margin from aquarium walls
      */
-    constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
+    constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1, textureHelper = null) {
         super();
 
         this.types = [Jellyfish, ComplexFish];
@@ -22,6 +22,7 @@ class LifeGroup extends THREE.Object3D {
         // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
 
+        this.textureHelper = textureHelper;
         this.count = Math.max(0, Math.floor(count));
         this.areaWidth = Math.max(0, areaWidth);
         this.areaDepth = Math.max(0, areaDepth);
@@ -42,7 +43,7 @@ class LifeGroup extends THREE.Object3D {
         const shoalPosition = new THREE.Vector3(3, 18, 5);
         const scale = getRandomBetweenInclusive(0.2, 0.4);
         const shoalSize = getRandomBetweenInclusive(70, 100);
-        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale);
+        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale, this.textureHelper);
         shoal.position.copy(shoalPosition);
         this.add(shoal);
         }
@@ -57,7 +58,7 @@ class LifeGroup extends THREE.Object3D {
     // Create an instance with a soft random color, orientation and scale
     createInstance(Type) {
         const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
-        const inst = new Type();
+        const inst = new Type(this.textureHelper);
         inst.rotation.x = (Math.random() - 0.5) * 1.0;
         inst.rotation.y = Math.random() * Math.PI * 2;
         inst.rotation.z = (Math.random() - 0.5) * 1.0;

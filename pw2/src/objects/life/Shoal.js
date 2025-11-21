@@ -9,7 +9,7 @@ import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast, MeshBVHVisual
 /** @type {any} */ (THREE.Mesh.prototype).raycast = acceleratedRaycast;
 
 export default class Shoal extends THREE.Object3D {
-    constructor(color, shoalSize = 80, scale = 0.3, lowpoly = false) {
+    constructor(color, shoalSize = 80, scale = 0.3, textureHelper = null, lowpoly = false) {
         super();
         this.shoalSize = shoalSize;
         this.spread = 9;
@@ -71,7 +71,8 @@ export default class Shoal extends THREE.Object3D {
 
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new ComplexFish();
+            // debug/info to help trace texture application
+            const f = new ComplexFish(textureHelper);
             // apply color if possible
             if (f.mesh && f.mesh.material && color) {
                 try { f.mesh.material.color = color.clone(); } catch (e) { }

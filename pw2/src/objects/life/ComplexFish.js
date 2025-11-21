@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { getRandomBetweenInclusive } from '../../utils/utils.js';
 
 export default class ComplexFish extends THREE.Object3D {
 
-    constructor() {
+    constructor(textureHelper = null) {
         super();
 
         // Movement / steering state
@@ -192,6 +193,8 @@ export default class ComplexFish extends THREE.Object3D {
 
         // Use SkinnedMesh instead of regular Mesh
         this.mesh = new THREE.SkinnedMesh(this.geometry, this.material);
+        const x = getRandomBetweenInclusive(1, 3)
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.material, `fish${x}`);        
         this.add(this.mesh);
 
         // Create and bind the skeleton
@@ -442,6 +445,34 @@ export default class ComplexFish extends THREE.Object3D {
 
         positionAttribute.set(this.vertices);
         positionAttribute.needsUpdate = true;
+
+        // --- 3.1 Generate UVs if missing so texture maps onto the procedural fish ---
+        try {
+            const posAttr = this.geometry.getAttribute('position');
+            if (posAttr && !(posAttr instanceof THREE.InterleavedBufferAttribute)) {
+                const arr = posAttr.array;
+                const vertexCount = arr.length / 3;
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                for (let i = 0; i < arr.length; i += 3) {
+                    const x = arr[i], y = arr[i + 1];
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+                const dx = (maxX - minX) || 1.0;
+                const dy = (maxY - minY) || 1.0;
+                const uvs = new Float32Array(vertexCount * 2);
+                for (let vi = 0, ui = 0; vi < arr.length; vi += 3, ui += 2) {
+                    uvs[ui] = (arr[vi] - minX) / dx;
+                    uvs[ui + 1] = (arr[vi + 1] - minY) / dy;
+                }
+                // always replace the uv attribute (simpler than trying to mutate in-place)
+                this.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+            }
+        } catch (e) {
+            console.warn("[ComplexFish] UV generation failed:", e);
+        }
 
         this.originalVertices.set(this.vertices);
 
