@@ -9,6 +9,7 @@ import { Submarine } from '../objects/submarine/Submarine.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
 import { TextureHelper } from './TextureHelper.js';
+import { SkySphere } from './SkySphere.js';
 
 /**
  * This class contains the contents of the scene
@@ -51,7 +52,7 @@ class Contents {
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
-            ambientIntensity: 0.5,
+            ambientIntensity: 0.8,
             ambientColor: 0xffffff,
             directionalEnabled: true,
             directionalIntensity: 1.0,
@@ -105,6 +106,9 @@ class Contents {
 
         // Texture helper
         this.textureHelper = new TextureHelper();
+
+        // Sky sphere
+        this.skySphere = null; 
     }
 
     /**
@@ -159,6 +163,10 @@ class Contents {
         this.aquarium = new Aquarium(70, 50, 70, 0.05, this.textureHelper);
         this.aquarium.group.position.set(0, 0, -30);
         this.app.scene.add(this.aquarium.object3D);
+
+        // Create sky sphere
+        this.skySphere = new SkySphere(this.textureHelper, { textureId: 'SkySphere', radius: 1000, segments: 32 });
+        this.app.scene.add(this.skySphere.object3D);
 
         if (typeof this.aquarium.setWallsVisible === 'function') {
             this.aquarium.setWallsVisible(this.enableWalls);
@@ -270,7 +278,15 @@ class Contents {
     update(delta, elapsedTime = 0) {
         // Cap delta to prevent physics instability (max ~16.67ms = 60 FPS)
         delta = Math.min(delta, 1 / 60);
-        const oldDelta = 0.5;
+        const oldDelta = 0.5;   
+
+        // keep skySphere centered on the active camera so camera is always inside it
+        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+        if (this.skySphere && cam) {
+            const camPos = new THREE.Vector3();
+            cam.getWorldPosition(camPos);
+            this.skySphere.setPosition(camPos);
+        }
 
         // 1 - update submarine first
         if (this.submarine && typeof this.submarine.update === 'function') {

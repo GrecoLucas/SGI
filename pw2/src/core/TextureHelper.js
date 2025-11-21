@@ -13,7 +13,7 @@ const TEXTURE_MAP = {
     fish3: './src/assets/textures/fish3.jpg',
     Jellyfish: './src/assets/textures/jellyfish.jpg',
     Jellyfish2: './src/assets/textures/jellyfish2.jpg',
-
+    SkySphere: './src/assets/textures/skysphere.jpg',
 };
 
 export class TextureHelper {
