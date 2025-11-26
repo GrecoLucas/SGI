@@ -164,6 +164,9 @@ class Corals extends THREE.Object3D {
         lod.addLevel(medium, 60);   // medium distance (closer - shows intermediate)
         lod.addLevel(low, 120);      // far away
 
+        // Set radius for BVH optimization on the LOD object itself
+        lod.userData.radius = 1.5;
+
         return lod;
     }
 

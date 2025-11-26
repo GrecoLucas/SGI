@@ -100,6 +100,9 @@ class Plants extends THREE.Object3D {
         lod.addLevel(mid, 60);      // medium distance
         lod.addLevel(low, 120);     // far away
 
+        // Set radius for BVH optimization on the LOD object itself
+        lod.userData.radius = 0.5;
+
         return lod;
     }
 

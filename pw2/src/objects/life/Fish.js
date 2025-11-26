@@ -40,6 +40,9 @@ export default class Fish extends THREE.Object3D {
         this.castShadow = true;
         this.receiveShadow = true;
 
+        // Set radius for BVH optimization
+        this.userData.radius = 4.5 * scale_factor;
+
     }
 
     buildHead() {

@@ -109,20 +109,20 @@ class App {
             
             if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
                 // BVH returns the object directly (e.g. ComplexFish instance)
-                // We take the first one because they are sorted by distance
                 if (intersects.length > 0) {
                     hitObject = intersects[0].object;
                 }
             } else {
                 // Standard raycaster returns { object: Mesh, ... }
-                // We want to select the top-level object (e.g. ComplexFish), not just the internal mesh
                 const hit = intersects.find(i => i.object.isMesh);
                 if (hit) {
-                    // Traverse up to find a meaningful parent if possible
+                    // Traverse up to find a meaningful parent
                     let obj = hit.object;
                     while(obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
-                        // Stop if we hit a known entity type
-                        if (obj.constructor.name === 'ComplexFish' || obj.constructor.name === 'Submarine' || obj.constructor.name === 'Jellyfish') {
+                        // FIX: Check for userData.radius (our collision flag) OR specific class names
+                        // This ensures Rocks, Corals, Plants are also selectable
+                        if (obj.userData.radius !== undefined || 
+                            ['ComplexFish', 'Submarine', 'Jellyfish', 'Coral1', 'Coral2', 'Plant1', 'Plant2', 'Rock1', 'Rock2'].includes(obj.constructor.name)) {
                             break;
                         }
                         obj = obj.parent;
@@ -153,19 +153,40 @@ class App {
         this.selectionHelper = new THREE.BoxHelper(object, 0xffff00);
         this.scene.add(this.selectionHelper);
         
-        // Optional: flash material
-        if (object.material && object.material.emissive) {
-            object.userData.originalEmissive = object.material.emissive.clone();
-            object.material.emissive.setHex(0x555555);
-        }
+        // Recursive highlight for all child meshes
+        object.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach(mat => {
+                    if (mat.emissive) {
+                        // Handle shared materials safely
+                        mat.userData = mat.userData || {};
+                        if (!mat.userData.isHighlighted) {
+                            mat.userData.originalEmissive = mat.emissive.clone();
+                            mat.userData.isHighlighted = true;
+                            mat.emissive.setHex(0x555555);
+                        }
+                    }
+                });
+            }
+        });
     }
 
     deselectObject() {
         if (this.selectedObject) {
-            // Restore material
-            if (this.selectedObject.material && this.selectedObject.userData.originalEmissive) {
-                this.selectedObject.material.emissive.copy(this.selectedObject.userData.originalEmissive);
-            }
+            // Restore material recursively
+            this.selectedObject.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    const materials = Array.isArray(child.material) ? child.material : [child.material];
+                    materials.forEach(mat => {
+                        if (mat.userData && mat.userData.isHighlighted) {
+                            mat.emissive.copy(mat.userData.originalEmissive);
+                            mat.userData.isHighlighted = false;
+                            delete mat.userData.originalEmissive;
+                        }
+                    });
+                }
+            });
             this.selectedObject = null;
         }
         

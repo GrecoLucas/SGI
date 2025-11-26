@@ -30,6 +30,9 @@ export class Submarine extends THREE.Group {
         this.avoidanceRadius = 3.7;
         this.avoidanceHelper = null;
 
+        // Set radius for BVH optimization (covers the scaled model length ~10 units)
+        this.userData.radius = 6.0;
+
         // Keyboard state
         this.keys = {
             w: false,

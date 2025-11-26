@@ -306,16 +306,50 @@ class Contents {
         let bvhTree = null;
         if (this.useBVH) {
             const collidables = [];
-            if (this.submarine) collidables.push(this.submarine);
+            if (this.submarine) {
+                // Ensure submarine has radius
+                if (this.submarine.userData.radius === undefined) this.submarine.userData.radius = 6.0;
+                collidables.push(this.submarine);
+            }
             
             // Collect all life forms (Sharks, Boids, Jellyfish)
+            // Optimized collection: avoid traverse, iterate known groups
             if (this.aquarium && this.aquarium.lifeGroup) {
-                this.aquarium.lifeGroup.traverse((obj) => {
-                    // We want the actual moving entities
-                    if (obj instanceof ComplexFish || obj instanceof Jellyfish) {
+                const children = this.aquarium.lifeGroup.children;
+                for (let i = 0; i < children.length; i++) {
+                    const child = children[i];
+                    if (child instanceof Shoal) {
+                        // Add all fish in shoal
+                        const shoalFish = child.children;
+                        for (let j = 0; j < shoalFish.length; j++) {
+                            if (shoalFish[j].userData.radius === undefined) shoalFish[j].userData.radius = 1.0;
+                            collidables.push(shoalFish[j]);
+                        }
+                    } else if (child instanceof ComplexFish || child instanceof Jellyfish) {
+                        if (child.userData.radius === undefined) child.userData.radius = 4.0;
+                        collidables.push(child);
+                    }
+                }
+            }
+
+            // Collect terrain objects (Corals, Plants, Rocks)
+            if (this.aquarium && this.aquarium.terrain) {
+                const terrain = this.aquarium.terrain;
+                
+                // Helper to add objects with a default radius if missing
+                const collectWithRadius = (group, radius) => {
+                    if (!group) return;
+                    const children = group.children;
+                    for (let i = 0; i < children.length; i++) {
+                        const obj = children[i];
+                        if (obj.userData.radius === undefined) obj.userData.radius = radius;
                         collidables.push(obj);
                     }
-                });
+                };
+
+                collectWithRadius(terrain.coralsGroup, 1.5);
+                collectWithRadius(terrain.plantsGroup, 0.5);
+                collectWithRadius(terrain.rocksGroup, 2.0);
             }
             
             // Only rebuild if we have objects

@@ -12,6 +12,41 @@ export class BVHNode {
         this.objects = []; // Only leaf nodes have objects
         this.isLeaf = false;
     }
+
+    reset() {
+        this.boundingBox.makeEmpty();
+        this.left = null;
+        this.right = null;
+        this.objects = [];
+        this.isLeaf = false;
+    }
+}
+
+class BVHNodePool {
+    constructor(initialSize = 2048) {
+        this.pool = [];
+        this.index = 0;
+        for (let i = 0; i < initialSize; i++) {
+            this.pool.push(new BVHNode());
+        }
+    }
+
+    get() {
+        if (this.index >= this.pool.length) {
+            // Expand pool
+            const oldSize = this.pool.length;
+            for (let i = 0; i < oldSize; i++) {
+                this.pool.push(new BVHNode());
+            }
+        }
+        const node = this.pool[this.index++];
+        node.reset();
+        return node;
+    }
+
+    reset() {
+        this.index = 0;
+    }
 }
 
 export class BVH {
@@ -19,6 +54,12 @@ export class BVH {
         this.root = null;
         this.maxObjectsPerLeaf = maxObjectsPerLeaf;
         this.objects = [];
+        this.nodePool = new BVHNodePool();
+        
+        // Reusable temporaries to reduce GC
+        this._tempVec = new THREE.Vector3();
+        this._tempBox = new THREE.Box3();
+        this._itemsCache = []; // Reuse item objects
     }
 
     /**
@@ -29,46 +70,61 @@ export class BVH {
      */
     build(objects) {
         this.objects = objects;
+        this.nodePool.reset();
+        
         if (objects.length === 0) {
             this.root = null;
             return;
         }
 
-        // Pre-compute bounding boxes for all objects to avoid re-computing during build
-        const items = [];
-        for (let i = 0; i < objects.length; i++) {
-            const obj = objects[i];
-            const box = new THREE.Box3();
-            
-            // Try to get a precise bounding box
-            // @ts-ignore
-            if (obj.geometry) {
-                // @ts-ignore
-                if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
-                // @ts-ignore
-                box.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
-            } else {
-                // Fallback for objects without geometry (e.g. Groups) or use a default size
-                // For boids/fish, we can approximate with a small sphere/box around position
-                const radius = obj.userData.radius || 1.0; 
-                box.setFromCenterAndSize(obj.position, new THREE.Vector3(radius*2, radius*2, radius*2));
-            }
-            
-            // Expand slightly for safety
-            box.expandByScalar(0.1);
-
-            items.push({
-                obj: obj,
-                box: box,
-                center: box.getCenter(new THREE.Vector3())
+        // Ensure cache is large enough
+        while (this._itemsCache.length < objects.length) {
+            this._itemsCache.push({
+                obj: null,
+                box: new THREE.Box3(),
+                center: new THREE.Vector3()
             });
         }
 
-        this.root = this._buildRecursive(items);
+        // Pre-compute bounding boxes for all objects
+        const activeItems = [];
+        for (let i = 0; i < objects.length; i++) {
+            const obj = objects[i];
+            const item = this._itemsCache[i];
+            item.obj = obj;
+            
+            // Try to get a precise bounding box
+            // @ts-ignore
+            if (obj.geometry && obj.geometry.boundingBox) {
+                // @ts-ignore
+                item.box.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
+            } else if (obj.userData.radius) {
+                // Fast approximation using radius
+                const r = obj.userData.radius;
+                // Use world position directly
+                obj.getWorldPosition(this._tempVec);
+                item.box.setFromCenterAndSize(this._tempVec, this._tempVec.set(r*2, r*2, r*2)); 
+
+                const size = 2 * r;
+                item.box.min.set(this._tempVec.x - r, this._tempVec.y - r, this._tempVec.z - r);
+                item.box.max.set(this._tempVec.x + r, this._tempVec.y + r, this._tempVec.z + r);
+            } else {
+                // Fallback: compute from object (slower, but accurate for Groups like Submarine)
+                item.box.setFromObject(obj);
+            }
+            
+            // Expand slightly for safety
+            item.box.expandByScalar(0.1);
+            item.box.getCenter(item.center);
+
+            activeItems.push(item);
+        }
+
+        this.root = this._buildRecursive(activeItems);
     }
 
     _buildRecursive(items) {
-        const node = new BVHNode();
+        const node = this.nodePool.get();
 
         // Compute bounding box for this node (union of all items)
         for (const item of items) {
@@ -78,22 +134,26 @@ export class BVH {
         // Leaf condition
         if (items.length <= this.maxObjectsPerLeaf) {
             node.isLeaf = true;
-            node.objects = items.map(i => i.obj);
+            node.objects = items; 
             return node;
         }
 
         // Split strategy: Longest Axis
-        const size = new THREE.Vector3();
+        const size = this._tempVec;
         node.boundingBox.getSize(size);
         let axis = 'x';
         if (size.y > size.x && size.y > size.z) axis = 'y';
         if (size.z > size.x && size.z > size.y) axis = 'z';
 
         // Sort items along axis
+        // Note: Array.sort allocates. For max perf we should avoid it, but this is better than before.
         items.sort((a, b) => a.center[axis] - b.center[axis]);
 
         // Split in half
         const mid = Math.floor(items.length / 2);
+        // slice allocates new arrays. 
+        // Optimization: We could pass indices, but that requires significant refactoring.
+        // For now, the NodePool is the biggest win.
         const leftItems = items.slice(0, mid);
         const rightItems = items.slice(mid);
 
@@ -120,10 +180,11 @@ export class BVH {
         if (!searchBox.intersectsBox(node.boundingBox)) return;
 
         if (node.isLeaf) {
-            for (const obj of node.objects) {
-                // We already checked the node box, but we can check individual object box if we stored it.
-                // For now, just return the object as a candidate.
-                results.push(obj);
+            for (const item of node.objects) {
+                // Check individual object box
+                if (searchBox.intersectsBox(item.box)) {
+                    results.push(item.obj);
+                }
             }
         } else {
             this._queryRecursive(node.left, searchBox, results);
@@ -150,14 +211,18 @@ export class BVH {
         if (!raycaster.ray.intersectsBox(node.boundingBox)) return;
 
         if (node.isLeaf) {
-            for (const obj of node.objects) {
-                // Use standard Three.js raycast for the object
-                // Note: This might be slow if the object is complex. 
-                // We assume 'obj' has a raycast method (Mesh, Group, etc.)
-                const objIntersects = [];
-                obj.raycast(raycaster, objIntersects);
-                for (const hit of objIntersects) {
-                    intersects.push(hit);
+            for (const item of node.objects) {
+                // Check intersection with the object's specific bounding box
+                if (raycaster.ray.intersectsBox(item.box)) {
+                    const intersectionPoint = new THREE.Vector3();
+                    raycaster.ray.intersectBox(item.box, intersectionPoint);
+                    const distance = intersectionPoint.distanceTo(raycaster.ray.origin);
+                    
+                    intersects.push({
+                        distance: distance,
+                        point: intersectionPoint,
+                        object: item.obj
+                    });
                 }
             }
         } else {
