@@ -14,12 +14,17 @@ export class Submarine extends THREE.Group {
         this.includePeriscope = includePeriscope;
 
         // Movement properties
-        this.acceleration = 2;
-        this.maxSpeed = 3;
+        this.acceleration = 30;
+        this.maxSpeed = 25;
         this.currentSpeed = 0;
-        this.verticalSpeed = 2;
+        this.verticalSpeed = 6;
         this.rotationSpeed = 2;
         this.friction = 0.96; // Speed dampening when not accelerating
+
+        // Rotation limits and smoothing
+        this.maxPitch = Math.PI / 8; // Max inclination on X axis
+        this.maxRoll = Math.PI / 8;  // Max inclination on Z axis
+        this.rotationSmoothing = 3.0;
 
         // Avoidance properties
         this.avoidanceRadius = 3.7;
@@ -34,6 +39,9 @@ export class Submarine extends THREE.Group {
             p: false,
             l: false
         };
+
+        // Set rotation order to YXZ so Yaw (Y) is applied first (global), then Pitch (X), then Roll (Z)
+        this.rotation.order = 'YXZ';
 
         //this.buildSubmarine();
         this.addAvoidanceHelper();
@@ -320,11 +328,12 @@ export class Submarine extends THREE.Group {
             }
         }
 
-        // Move in the direction the submarine is pointing
+        // Move in the direction the submarine is pointing (Yaw)
+        // We use rotation.y because that's our heading
         this.position.x += Math.sin(this.rotation.y) * this.currentSpeed * deltaTime;
         this.position.z += Math.cos(this.rotation.y) * this.currentSpeed * deltaTime;
 
-        // Left/right rotation (A/D)
+        // Left/right rotation (A/D) - Yaw
         if (this.keys.a) {
             this.rotation.y += this.rotationSpeed * deltaTime;
         }
@@ -339,6 +348,44 @@ export class Submarine extends THREE.Group {
         if (this.keys.l) {
             this.position.y -= this.verticalSpeed * deltaTime;
         }
+
+        // --- Pitch and Roll Logic ---
+        
+        // Calculate target pitch (X-axis)
+        // P (Up) -> Nose Up -> Negative X rotation
+        // L (Down) -> Nose Down -> Positive X rotation
+        let targetPitch = 0;
+        if (this.keys.p) targetPitch -= this.maxPitch;
+        if (this.keys.l) targetPitch += this.maxPitch;
+
+        // Calculate target roll (Z-axis)
+        // A (Left) -> Bank Left -> Positive Z rotation (Right side up)
+        // D (Right) -> Bank Right -> Negative Z rotation (Right side down)
+        let targetRoll = 0;
+        if (this.keys.a) targetRoll -= this.maxRoll;
+        if (this.keys.d) targetRoll += this.maxRoll;
+
+        // Smoothly interpolate current rotation towards target
+        // Using a simple lerp-like approach with deltaTime
+        const factor = Math.min(1, this.rotationSmoothing * deltaTime);
+        
+        this.rotation.x += (targetPitch - this.rotation.x) * factor;
+        this.rotation.z += (targetRoll - this.rotation.z) * factor;
+
+
+        // Dynamic FOV based on speed
+        if (this.camera) {
+            const baseFov = 80;
+            const fovRange = 10; // Degrees to widen/narrow
+            // Calculate target FOV: >80 when moving forward, <80 when moving backward
+            const targetFov = baseFov + (this.currentSpeed / this.maxSpeed) * fovRange;
+            
+            // Smoothly interpolate FOV
+            const fovLerpFactor = Math.min(2, 8.0 * deltaTime);
+            this.camera.fov += (targetFov - this.camera.fov) * fovLerpFactor;
+            this.camera.updateProjectionMatrix();
+        }
+
         if (this.camera && this.cameraTarget) {
             const worldTarget = new THREE.Vector3();
             this.cameraTarget.getWorldPosition(worldTarget);

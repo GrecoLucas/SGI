@@ -98,10 +98,10 @@ class Contents {
         this.jellyfishHelperVisible = false;
 
         // Submarine
-        this.submarineAcceleration = 2;
-        this.maxSpeed = 2;
-        this.verticalSpeed = 1;
-        this.rotationSpeed = 1;
+        this.submarineAcceleration = 30;
+        this.maxSpeed = 25;
+        this.verticalSpeed = 6;
+        this.rotationSpeed = 4;
         this.friction = 0.96;
 
         // Texture helper
