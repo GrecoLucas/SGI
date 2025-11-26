@@ -29,14 +29,7 @@ class Coral2 extends THREE.Object3D {
             metalness: 0.1,
             side: THREE.DoubleSide
         });
-        if (textureHelper) {
-            textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikecoral', {
-                displacementMap: 'spikecoral',
-                displacementScale: 0.2,
-                bumpMap: 'spikecoral',
-                bumpScale: 0.6
-            });
-        }
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop');
 
         // Spike Material
         this.spikeMaterial = new THREE.MeshStandardMaterial({

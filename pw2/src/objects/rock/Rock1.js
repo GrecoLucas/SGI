@@ -15,7 +15,7 @@ export class Rock1 extends THREE.Mesh {
     super(geometry, material); 
     if (textureHelper) {
       textureHelper.applyTextureToMaterial(material, 'rock', {
-          bumpMap: 'rockBump',
+          bumpMap: 'rock',
           bumpScale: 0.3
       });
     }

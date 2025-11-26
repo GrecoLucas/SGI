@@ -60,7 +60,7 @@ class Coral1 extends THREE.Object3D {
             emissiveIntensity: 0.09,
             side: THREE.DoubleSide
         });
-        if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTubeMaterial, 'seasponge');
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTubeMaterial, 'spongeloop');
 
         this.innerTubeMaterial = new THREE.MeshStandardMaterial({
             color: innerColor,

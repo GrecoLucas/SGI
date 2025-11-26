@@ -15,6 +15,8 @@ const TEXTURE_MAP = {
     Jellyfish2: './src/assets/textures/jellyfish2.jpg',
     SkySphere: './src/assets/textures/skysphere.jpg',
     rockBump: './src/assets/textures/rockbump.jpg',
+    spongeloop: './src/assets/textures/coralloop2.mp4',
+    spikeloop: './src/assets/textures/coralloop1.mp4',
 };
 
 export class TextureHelper {
@@ -32,6 +34,21 @@ export class TextureHelper {
 
     // simple loader: sets sensible defaults and resolves when ready
     _load(id, path) {
+        if (path.endsWith('.mp4')) {
+            const video = document.createElement('video');
+            video.src = path;
+            video.loop = true;
+            video.muted = true;
+            video.play();
+                
+            const texture = new THREE.VideoTexture(video);
+            texture.minFilter = THREE.LinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.format = THREE.RGBFormat;
+                
+            this.textures[id] = texture;
+            return Promise.resolve(texture);
+        }
         const p = new Promise((resolve, reject) => {
             this.loader.load(path, (texture) => {
                 if (id === 'SkySphere') {
