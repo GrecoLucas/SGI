@@ -14,9 +14,9 @@ const TEXTURE_MAP = {
     Jellyfish: './src/assets/textures/jellyfish.jpg',
     Jellyfish2: './src/assets/textures/jellyfish2.jpg',
     SkySphere: './src/assets/textures/skysphere.jpg',
-    rockBump: './src/assets/textures/rockbump.jpg',
     spongeloop: './src/assets/textures/coralloop2.mp4',
     spikeloop: './src/assets/textures/coralloop1.mp4',
+    sand: './src/assets/textures/sand.jpg',
 };
 
 export class TextureHelper {
@@ -25,10 +25,21 @@ export class TextureHelper {
         this.loadingPromises = [];
         this._pendingApplications = {}; // { textureId: [ { material, textureId, options } ] }
         this.loader = new THREE.TextureLoader();
+        this._anisotropy = 4; 
 
         // preload all known textures
         for (const [id, path] of Object.entries(TEXTURE_MAP)) {
             this._load(id, path);
+        }
+    }
+
+    setAnisotropy(value) {
+        const v = Math.max(1, value | 0);
+        this._anisotropy = v;
+        for (const tex of Object.values(this.textures)) {
+            if (tex && 'anisotropy' in tex) {
+                tex.anisotropy = v;
+            }
         }
     }
 
@@ -62,7 +73,7 @@ export class TextureHelper {
                 texture.generateMipmaps = true;
                 texture.minFilter = THREE.LinearMipmapLinearFilter;
                 texture.magFilter = THREE.LinearFilter;
-                texture.anisotropy = 4;
+                texture.anisotropy = this._anisotropy;
 
                 this.textures[id] = texture;
                 resolve(texture);
@@ -88,9 +99,18 @@ export class TextureHelper {
 
     // central application logic kept minimal
     _applyEntry({ material, textureId, options = {} }) {
-        const { bumpMap, bumpScale, displacementMap, displacementScale, displacementBias } = /** @type {any} */ (options || {});
+        const { bumpMap, bumpScale, displacementMap, displacementScale, displacementBias, repeat, colorSpace } = /** @type {any} */ (options || {});
         const main = this.getTexture(textureId);
-        if (main) material.map = main;
+        if (main) {
+            material.map = main;
+            if (repeat) {
+                main.wrapS = main.wrapT = THREE.RepeatWrapping;
+                main.repeat.set(repeat.x, repeat.y);
+            }
+            if (colorSpace !== undefined) {
+                main.colorSpace = colorSpace;
+            }
+        }
 
         if (bumpMap) {
             const b = this.getTexture(bumpMap);

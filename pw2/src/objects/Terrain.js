@@ -41,7 +41,7 @@ class Terrain {
         this.hmH = 0;
         this.heightScale = 10;
         this.MinHeight = 0.1;
-        this.path = './src/assets/Heightmap3.png';
+        this.path = './src/assets/Heightmap1.png';
 
         this.group = new THREE.Group();
         const baseGeom = new THREE.BufferGeometry();
@@ -106,11 +106,18 @@ class Terrain {
         const posAttr = topGeometry.attributes.position;
         const topPositions = posAttr.array;
         const topIndex = topGeometry.index.array;
+        const topUVAttr = topGeometry.attributes.uv; // copy UVs from the top plane
         const N = posAttr.count;
 
         const positions = new Float32Array((N * 2) * 3);
+        const uvs = new Float32Array((N * 2) * 2);
         for (let i = 0; i < N; i++) {
             positions.set(topPositions.slice(i * 3, i * 3 + 3), i * 3);
+            if (topUVAttr) {
+                const u = topUVAttr.getX(i);
+                const v = topUVAttr.getY(i);
+                uvs.set([u, v], i * 2);
+            }
         }
         for (let i = 0; i < N; i++) {
             positions.set(
@@ -145,6 +152,7 @@ class Terrain {
 
         const solid = new THREE.BufferGeometry();
         solid.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        solid.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         solid.setIndex(new THREE.BufferAttribute(allIndices, 1));
         solid.computeVertexNormals();
         return solid;

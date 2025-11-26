@@ -107,6 +107,13 @@ class Contents {
         // Texture helper
         this.textureHelper = new TextureHelper();
 
+        // Configure anisotropy to GPU maximum for best grazing-angle quality
+        const caps = this.app?.renderer?.capabilities;
+        if (caps && typeof caps.getMaxAnisotropy === 'function') {
+            const maxAniso = caps.getMaxAnisotropy();
+            if (maxAniso && maxAniso > 1) this.textureHelper.setAnisotropy(maxAniso);
+        }
+
         // Sky sphere
         this.skySphere = null; 
     }

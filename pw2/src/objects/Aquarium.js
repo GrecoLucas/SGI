@@ -47,6 +47,17 @@ class Aquarium {
             metalness: 0.8
         });
 
+        // Apply sand texture with mipmaps and bump; anisotropy set globally in TextureHelper
+        if (this.textureHelper) {
+            this.textureHelper.applyTextureToMaterial(this.SandMaterial, 'sand', {
+            repeat: { x: 5, y: 5 },
+            colorSpace: THREE.SRGBColorSpace
+            });
+        }
+
+        // Lighter sand color
+        this.SandMaterial.color.set(0xfff8dc); 
+
         this.buildWalls();
         this.buildBottom();
         this.buildSand(this.textureHelper);
