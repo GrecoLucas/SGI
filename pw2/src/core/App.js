@@ -36,6 +36,12 @@ class App {
             controlsEnabled: true,
             underwaterFogDensity: 0.02
         }
+
+        // Picking
+        this.raycaster = new THREE.Raycaster();
+        this.mouse = new THREE.Vector2();
+        this.selectedObject = null;
+        this.selectionHelper = null;
     }
     /**
      * initializes the application
@@ -72,7 +78,102 @@ class App {
         // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this), false);
 
+        // Mouse picking
+        window.addEventListener('pointerdown', this.onPointerDown.bind(this));
+
         this.clock = new THREE.Clock();
+    }
+
+    onPointerDown(event) {
+        // Calculate mouse position in normalized device coordinates
+        this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        this.raycaster.setFromCamera(this.mouse, this.activeCamera);
+
+        let intersects = [];
+        if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+            // Use BVH for picking
+            intersects = this.contents.bvh.raycast(this.raycaster);
+        } else {
+            // Brute force picking
+            intersects = this.raycaster.intersectObjects(this.scene.children, true);
+        }
+
+        if (intersects.length > 0) {
+            // Find the first object that is a Mesh or has a Mesh child
+            // The BVH returns the object itself (which might be a Group like ComplexFish)
+            // The standard raycaster returns intersections with Meshes
+            
+            let hitObject = null;
+            
+            if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+                // BVH returns the object directly (e.g. ComplexFish instance)
+                // We take the first one because they are sorted by distance
+                if (intersects.length > 0) {
+                    hitObject = intersects[0].object;
+                }
+            } else {
+                // Standard raycaster returns { object: Mesh, ... }
+                // We want to select the top-level object (e.g. ComplexFish), not just the internal mesh
+                const hit = intersects.find(i => i.object.isMesh);
+                if (hit) {
+                    // Traverse up to find a meaningful parent if possible
+                    let obj = hit.object;
+                    while(obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
+                        // Stop if we hit a known entity type
+                        if (obj.constructor.name === 'ComplexFish' || obj.constructor.name === 'Submarine' || obj.constructor.name === 'Jellyfish') {
+                            break;
+                        }
+                        obj = obj.parent;
+                    }
+                    hitObject = obj;
+                }
+            }
+
+            if (hitObject) {
+                this.selectObject(hitObject);
+            } else {
+                this.deselectObject();
+            }
+        } else {
+            this.deselectObject();
+        }
+    }
+
+    selectObject(object) {
+        if (this.selectedObject === object) return;
+        
+        this.deselectObject();
+        
+        this.selectedObject = object;
+        console.log("Selected:", object);
+
+        // Create a visual helper
+        this.selectionHelper = new THREE.BoxHelper(object, 0xffff00);
+        this.scene.add(this.selectionHelper);
+        
+        // Optional: flash material
+        if (object.material && object.material.emissive) {
+            object.userData.originalEmissive = object.material.emissive.clone();
+            object.material.emissive.setHex(0x555555);
+        }
+    }
+
+    deselectObject() {
+        if (this.selectedObject) {
+            // Restore material
+            if (this.selectedObject.material && this.selectedObject.userData.originalEmissive) {
+                this.selectedObject.material.emissive.copy(this.selectedObject.userData.originalEmissive);
+            }
+            this.selectedObject = null;
+        }
+        
+        if (this.selectionHelper) {
+            this.scene.remove(this.selectionHelper);
+            this.selectionHelper.dispose();
+            this.selectionHelper = null;
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 import { Coral1 } from '../objects/coral/Coral1.js';
 import * as THREE from 'three';
+import { BVH } from '../utils/BVH.js';
 import { Aquarium } from '../objects/Aquarium.js';
 import { BlenderFish } from '../objects/life/BlenderFish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
@@ -48,6 +49,7 @@ class Contents {
 
         // BVH acceleration
         this.useBVH = false;
+        this.bvh = new BVH();
         
         // Light options 
         this.lightOptions = {
@@ -300,6 +302,29 @@ class Contents {
             this.submarine.update(delta);
         }
 
+        // --- BVH Build Step ---
+        let bvhTree = null;
+        if (this.useBVH) {
+            const collidables = [];
+            if (this.submarine) collidables.push(this.submarine);
+            
+            // Collect all life forms (Sharks, Boids, Jellyfish)
+            if (this.aquarium && this.aquarium.lifeGroup) {
+                this.aquarium.lifeGroup.traverse((obj) => {
+                    // We want the actual moving entities
+                    if (obj instanceof ComplexFish || obj instanceof Jellyfish) {
+                        collidables.push(obj);
+                    }
+                });
+            }
+            
+            // Only rebuild if we have objects
+            if (collidables.length > 0) {
+                this.bvh.build(collidables);
+                bvhTree = this.bvh;
+            }
+        }
+
         // 2 - collect all obstacles
         const obstacles = [];
 
@@ -347,9 +372,10 @@ class Contents {
         const lifeGroup = this.aquarium?.lifeGroup;
         if (lifeGroup) {
             for (const obj of lifeGroup.children) {
-                // Shoal: use update(delta, obstacles)
+                // Shoal: use update(delta, obstacles, bvhTree)
                 if (obj instanceof Shoal) {
-                    obj.update(delta, obstacles, this.useBVH);
+                    // Pass the global BVH tree instead of just a boolean
+                    obj.update(delta, obstacles, bvhTree);
                 for (const fish of obj.children) {
                     fish["update"](elapsedTime, obstacles);
                 }
