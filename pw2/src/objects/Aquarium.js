@@ -167,7 +167,8 @@ class Aquarium {
             uniforms: {
                 time: { value: 0.0 },
                 waterColor: { value: this._waterColor },
-                opacity: { value: this._waterOpacity },
+                opacity: { value: this._waterOpacity * 0.1 },
+                // opacity: { value: this._waterOpacity },
                 waveHeight: { value: this._waveHeight },
                 waveFrequency: { value: this._waveFrequency },
                 waveSpeed: { value: this._waveSpeed },
