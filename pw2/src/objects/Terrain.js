@@ -41,7 +41,7 @@ class Terrain {
         this.hmH = 0;
         this.heightScale = 10;
         this.MinHeight = 0.1;
-        this.path = './src/assets/Heightmap1.png';
+        this.path = './src/assets/Heightmap3.png';
 
         this.group = new THREE.Group();
         const baseGeom = new THREE.BufferGeometry();

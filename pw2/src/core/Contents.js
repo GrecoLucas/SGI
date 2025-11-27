@@ -118,6 +118,9 @@ class Contents {
 
         // Sky sphere
         this.skySphere = null; 
+
+        // enable raycasting
+        this.raycastingEnabled = false;
     }
 
     /**

@@ -85,6 +85,11 @@ class App {
     }
 
     onPointerDown(event) {
+        // If raycasting is disabled via GUI/Contents, do nothing
+        if (!this.contents || this.contents.raycastingEnabled === false) {
+            return;
+        }
+
         // Calculate mouse position in normalized device coordinates
         this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;

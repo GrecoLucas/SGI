@@ -386,6 +386,24 @@ class GuiInterface {
         accelerationFolder.close();
     }
 
+    raycastingFolder() {
+        const raycastingFolder = this.datgui.addFolder('Raycasting');
+
+        raycastingFolder.add(this.contents, 'raycastingEnabled', true)
+            .name('enabled')
+            .onChange((v) => {
+                if (this.contents) {
+                    this.contents.raycastingEnabled = !!v;
+                    // If disabling raycasting, clear any current selection for clarity
+                    if (!v && this.app && typeof this.app.deselectObject === 'function') {
+                        this.app.deselectObject();
+                    }
+                }
+            });
+
+        raycastingFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -400,6 +418,7 @@ class GuiInterface {
         this.avoidanceFolder()
         this.submarineFolder()
         this.accelerationFolder() 
+        this.raycastingFolder()
     }
 }
 export { GuiInterface };
