@@ -30,16 +30,20 @@ class Aquarium {
         this._waveFrequency = 2.0;
         this._waveSpeed = 0.9;
 
-        // Glass material - transparent and realistic
+        // Glass material - Optimized for visibility AND realism
+        // We use Standard Transparency to ensure the water is visible,
+        // but we add 'clearcoat' to simulate the polished, shiny surface of glass.
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
             transparent: true,
-            opacity: 0.2,
-            roughness: 0.05,
-            metalness: 0.0,
-            transmission: 0.9,
-            thickness: 0.5,
-            envMapIntensity: 1.0,
+            opacity: 0.06,           // Subtle base glass visibility
+            roughness: 0.0,          // Perfectly smooth surface
+            metalness: 0.1,          // Slight metallic tint for reflections
+            reflectivity: 1.0,       // Maximize reflections
+            clearcoat: 1.0,          // <--- Adds the realistic "polished shell" effect
+            clearcoatRoughness: 0.0, // The clearcoat is perfectly smooth
+            envMapIntensity: 1.5,    // Enhance environment reflections
+            side: THREE.DoubleSide
         });
 
         // Frame material - solid and sturdy
