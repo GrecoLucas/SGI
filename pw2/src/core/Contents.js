@@ -101,42 +101,8 @@ class Contents {
         this.verticalSpeed = 1;
         this.rotationSpeed = 1;
         this.friction = 0.96;
-    }
 
-    /**
-     * Apply the current Contents shoal parameters to any Shoal instances
-     * present in the aquarium.lifeGroup.
-     */
-    applyShoalSettings() {
-        if (!this.aquarium || !this.aquarium.lifeGroup) return;
-        this.aquarium.lifeGroup.traverse((obj) => {
-            if (obj instanceof Shoal) {
-                if (typeof this.shoalSeparationRadius === 'number') obj['separationRadius'] = this.shoalSeparationRadius;
-                if (typeof this.shoalMaxSpeed === 'number') obj['maxSpeed'] = this.shoalMaxSpeed;
-                if (typeof this.shoalMaxForce === 'number') obj['maxForce'] = this.shoalMaxForce;
-                if (typeof this.shoalWeightSeparation === 'number') obj['weightSeparation'] = this.shoalWeightSeparation;
-                if (typeof this.shoalWeightAlignment === 'number') obj['weightAlignment'] = this.shoalWeightAlignment;
-                if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
-                if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
-                if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
-                // Get wanderBox from Aquarium (centralized)
-                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
-                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
-                if (wanderBox) {
-                    obj.wanderBox = wanderBox;
-                    if (typeof obj.generateWanderGoalSet === 'function') obj.generateWanderGoalSet();
-                }
-            }
-            // ComplexFish also need wanderBox setup
-            if (obj instanceof ComplexFish) {
-                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
-                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
-                if (wanderBox) {
-                    obj.wanderBox = wanderBox;
-                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
-                }
-            }
-        });
+        // this.opacity = 0.5;
     }
 
     /**
@@ -189,6 +155,43 @@ class Contents {
         // this._addSkeletonHelper(this.blenderFish);
         // this.aquarium?.lifeGroup?.add(this.blenderFish);
 
+    }
+
+
+    /**
+     * Apply the current Contents shoal parameters to any Shoal instances
+     * present in the aquarium.lifeGroup.
+     */
+    applyShoalSettings() {
+        if (!this.aquarium || !this.aquarium.lifeGroup) return;
+        this.aquarium.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                if (typeof this.shoalSeparationRadius === 'number') obj['separationRadius'] = this.shoalSeparationRadius;
+                if (typeof this.shoalMaxSpeed === 'number') obj['maxSpeed'] = this.shoalMaxSpeed;
+                if (typeof this.shoalMaxForce === 'number') obj['maxForce'] = this.shoalMaxForce;
+                if (typeof this.shoalWeightSeparation === 'number') obj['weightSeparation'] = this.shoalWeightSeparation;
+                if (typeof this.shoalWeightAlignment === 'number') obj['weightAlignment'] = this.shoalWeightAlignment;
+                if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
+                if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
+                if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
+                // Get wanderBox from Aquarium (centralized)
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateWanderGoalSet === 'function') obj.generateWanderGoalSet();
+                }
+            }
+            // ComplexFish also need wanderBox setup
+            if (obj instanceof ComplexFish) {
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
+            }
+        });
     }
 
     setFishHelpersVisible(visible) {

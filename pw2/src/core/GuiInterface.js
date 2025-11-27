@@ -154,6 +154,10 @@ class GuiInterface {
             }
         });
 
+        // button that calls printCameraInfo in the App.js
+        cameraFolder.add({ printCameraInfo: () => this.app.printCameraInfo() }, 'printCameraInfo').name('Print Camera Info');
+
+
         cameraFolder.close()
     }
 
@@ -382,10 +386,23 @@ class GuiInterface {
             .onChange((v) => {
                 console.log(`BVH acceleration ${v ? 'enabled' : 'disabled'}`);
             });
-    
+
         accelerationFolder.close();
     }
 
+    waterFolder() {
+        const waterFolder = this.datgui.addFolder('Water');
+        if (this.contents.aquarium) {
+            // Bind directly to the properties we defined in Getters/Setters
+            waterFolder.addColor(this.contents.aquarium, 'waterColor').name('color');
+            waterFolder.add(this.contents.aquarium, 'opacity', 0.0, 1.0, 0.01);
+            waterFolder.add(this.contents.aquarium, 'waveHeight', 0.0, 1.0, 0.01);
+            waterFolder.add(this.contents.aquarium, 'waveFrequency', 0.0, 10.0, 0.1);
+            waterFolder.add(this.contents.aquarium, 'waveSpeed', 0.0, 5.0, 0.1);
+        }
+
+        waterFolder.close();
+    }
     /**
      * Initialize the gui interface
      */
@@ -399,7 +416,8 @@ class GuiInterface {
         this.shoalFolder()
         this.avoidanceFolder()
         this.submarineFolder()
-        this.accelerationFolder() 
+        this.accelerationFolder()
+        this.waterFolder()
     }
 }
 export { GuiInterface };

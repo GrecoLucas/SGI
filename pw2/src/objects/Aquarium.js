@@ -20,6 +20,12 @@ class Aquarium {
         this.visible = true;
         this.wallGroups = [];
 
+        this._waterColor = new THREE.Color(0x4a9dbf);
+        this._opacity = 0.4;
+        this._waveHeight = 0.15;
+        this._waveFrequency = 2.0;
+        this._waveSpeed = 0.9;
+
         // Glass material - transparent and realistic
         this.GlassMaterial = new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
@@ -55,6 +61,63 @@ class Aquarium {
     get object3D() {
         return this.group;
     }
+
+    get opacity() { return this._opacity; }
+    set opacity(val) {
+        this._opacity = val;
+        // Update the Volume (Physical Material)
+        if (this.waterVolumeMesh) {
+            this.waterVolumeMesh.material.opacity = val;
+        }
+        // Update the Surface (Shader Uniform)
+        if (this.waterMesh) {
+            this.waterMesh.material.uniforms.opacity.value = val;
+        }
+    }
+
+    get waveHeight() { return this._waveHeight; }
+    set waveHeight(val) {
+        this._waveHeight = val;
+        // Only the surface shader uses this
+        if (this.waterMesh) {
+            this.waterMesh.material.uniforms.waveHeight.value = val;
+        }
+    }
+
+    get waveFrequency() { return this._waveFrequency; }
+    set waveFrequency(val) {
+        this._waveFrequency = val;
+        if (this.waterMesh) {
+            this.waterMesh.material.uniforms.waveFrequency.value = val;
+        }
+    }
+
+    get waveSpeed() { return this._waveSpeed; }
+    set waveSpeed(val) {
+        this._waveSpeed = val;
+        if (this.waterMesh) {
+            this.waterMesh.material.uniforms.waveSpeed.value = val;
+        }
+    }
+
+    get waterColor() { return this._waterColor; }
+    set waterColor(val) {
+        // Handle incoming color (lil-gui sends hex objects or strings)
+        this._waterColor.set(val);
+
+        // Update Volume
+        if (this.waterVolumeMesh) {
+            this.waterVolumeMesh.material.color.copy(this._waterColor);
+        }
+        // Update Surface
+        if (this.waterMesh) {
+            this.waterMesh.material.uniforms.waterColor.value.copy(this._waterColor);
+        }
+    }
+
+
+
+
 
     buildWater() {
         const w = this.width;
@@ -119,11 +182,11 @@ class Aquarium {
         const surfaceMaterial = new THREE.ShaderMaterial({
             uniforms: {
                 time: { value: 0.0 },
-                waterColor: { value: new THREE.Color(0x4a9dbf) },
-                opacity: { value: 0.4 },
-                waveHeight: { value: 0.15 },      // How tall the waves are
-                waveFrequency: { value: 2.0 },    // How many waves (lower = broader waves)
-                waveSpeed: { value: 0.9 },        // How fast waves move
+                waterColor: { value: this.waterColor },
+                opacity: { value: this.opacity },
+                waveHeight: { value: this.waveHeight },      // How tall the waves are
+                waveFrequency: { value: this.waveFrequency },    // How many waves (lower = broader waves)
+                waveSpeed: { value: this.waveSpeed },        // How fast waves move
             },
             vertexShader: `
                 uniform float time;
