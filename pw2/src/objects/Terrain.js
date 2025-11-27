@@ -4,11 +4,10 @@ import { Plants } from '../objects/groups/PlantGroup.js';
 import { Rocks } from '../objects/groups/RockGroup.js';
 
 class Terrain {
-    constructor(width, depth, material, numSeafloor = 24, textureHelper = null) {
+    constructor(width, depth, material, textureHelper = null) {
         this.width = width;
         this.depth = depth;
         this.material = material;
-        this.numSeafloor = numSeafloor;
 
         this.coralsGroup = null;
         this.plantsGroup = null;
@@ -16,25 +15,6 @@ class Terrain {
 
         this.textureHelper = textureHelper;
 
-        // Configuration for object placement
-        this.thingConfig = {
-            clusterConfig: [
-                { corals: 5, plants: 4, rocks: 2 },
-                { corals: 6, plants: 6, rocks: 3 },
-                { corals: 4, plants: 6, rocks: 1 },
-                { corals: 5, plants: 3, rocks: 2 },
-                { corals: 4, plants: 5, rocks: 1 },
-                { corals: 6, plants: 4, rocks: 2 },
-                { corals: 3, plants: 4, rocks: 1 }
-            ],
-            scattered: {
-                corals: 8,
-                plants: 20,
-                rocks: 2
-            },
-            liftOffset: 0.05,
-            clusterRadiusFactor: 0.14 
-        };
 
         this.heightGrid = null;
         this.hmW = 0;
@@ -61,7 +41,7 @@ class Terrain {
             this.applyHeightmap(topGeom, imgData, w, h);
             this.hmW = w;
             this.hmH = h;
-            const solid = this.buildSolidFromTop(topGeom, w, h);
+            const solid = this.buildSolidFromTop(topGeom);
             if (this.mesh) {
                 if (this.mesh.geometry) this.mesh.geometry.dispose();
                 this.mesh.geometry = solid;
@@ -102,58 +82,33 @@ class Terrain {
         geometry.computeVertexNormals();
     }
 
-    buildSolidFromTop(topGeometry, w, h) {
+    buildSolidFromTop(topGeometry) {
         const posAttr = topGeometry.attributes.position;
         const topPositions = posAttr.array;
         const topIndex = topGeometry.index.array;
-        const topUVAttr = topGeometry.attributes.uv; // copy UVs from the top plane
+        const topUVAttr = topGeometry.attributes.uv;
         const N = posAttr.count;
 
-        const positions = new Float32Array((N * 2) * 3);
-        const uvs = new Float32Array((N * 2) * 2);
-        for (let i = 0; i < N; i++) {
-            positions.set(topPositions.slice(i * 3, i * 3 + 3), i * 3);
-            if (topUVAttr) {
+        const positions = new Float32Array(N * 3);
+        positions.set(topPositions);
+
+        let uvs = null;
+        if (topUVAttr) {
+            uvs = new Float32Array(N * 2);
+            for (let i = 0; i < N; i++) {
                 const u = topUVAttr.getX(i);
                 const v = topUVAttr.getY(i);
-                uvs.set([u, v], i * 2);
+                uvs[i * 2] = u;
+                uvs[i * 2 + 1] = v;
             }
         }
-        for (let i = 0; i < N; i++) {
-            positions.set(
-                [topPositions[i * 3], topPositions[i * 3 + 1], 0],
-                (N + i) * 3
-            );
-        }
 
-        const topIndices = Array.from(topIndex);
-        const sideIndices = [];
-
-        const push = (a, b, c, d) => {
-            sideIndices.push(a, b, d, a, d, c);
-        };
-
-        for (let x = 0; x < w - 1; x++) {
-            push(x, x + 1, N + x, N + x + 1);
-            const a = (h - 1) * w + x;
-            const b = a + 1;
-            push(b, a, N + b, N + a);
-        }
-
-        for (let y = 0; y < h - 1; y++) {
-            push((y + 1) * w, y * w, N + (y + 1) * w, N + y * w);
-            push(y * w + (w - 1), (y + 1) * w + (w - 1), N + y * w + (w - 1), N + (y + 1) * w + (w - 1));
-        }
-
-        const allIndices = new Uint32Array(topIndices.length * 2 + sideIndices.length);
-        allIndices.set(topIndices, 0);
-        allIndices.set(topIndices, topIndices.length);
-        allIndices.set(sideIndices, topIndices.length * 2);
+        const indices = new Uint32Array(topIndex);
 
         const solid = new THREE.BufferGeometry();
         solid.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        solid.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-        solid.setIndex(new THREE.BufferAttribute(allIndices, 1));
+        if (uvs) solid.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        solid.setIndex(new THREE.BufferAttribute(indices, 1));
         solid.computeVertexNormals();
         return solid;
     }
@@ -181,27 +136,11 @@ class Terrain {
         return new THREE.Vector3(-dhdx, 1, -dhdz).normalize();
     }
 
-    // Cluster distribution with collision avoidance and safety margin
-    buildThings(options = {}) {
-        const cfg = { ...this.thingConfig, ...options };
-        const clusterData = cfg.clusterConfig;
+    // Scatter-only placement with collision avoidance and 3 tries
+    buildThings() {
         const { width, depth } = this;
-
-        // Safety margin from terrain edges (percentage)
         const edgeMargin = Math.min(width, depth) * 0.02;
-
-        const clusterCenters = [
-            new THREE.Vector3(-width * 0.35, 0, -depth * 0.35),
-            new THREE.Vector3(width * 0.35, 0, -depth * 0.35),
-            new THREE.Vector3(0, 0, -depth * 0.4),
-            new THREE.Vector3(-width * 0.3, 0, depth * 0.3),
-            new THREE.Vector3(width * 0.3, 0, depth * 0.3),
-            new THREE.Vector3(0.15 * width, 0, depth * 0.4),
-            new THREE.Vector3(-width * 0.1, 0, depth * 0.05)
-        ];
-
-        const clusterRadius = Math.min(width, depth) * (cfg.clusterRadiusFactor ?? 0.14);
-        const offset = cfg.liftOffset ?? 0.05;
+        const offset = 0;
 
         if (this.coralsGroup) this.group.remove(this.coralsGroup);
         if (this.plantsGroup) this.group.remove(this.plantsGroup);
@@ -211,8 +150,21 @@ class Terrain {
         const plants = new Plants(0, width, depth, 0, this.textureHelper);
         const rocks = new Rocks(0, width, depth, 0, this.textureHelper);
 
-        // Track all placed object positions to avoid overlap
         const allPositions = [];
+
+        const isWithinBounds = (px, pz) => {
+            const halfW = width / 2 - edgeMargin;
+            const halfD = depth / 2 - edgeMargin;
+            return Math.abs(px) <= halfW && Math.abs(pz) <= halfD;
+        };
+
+        const isPositionSafe = (px, pz, minDist) => {
+            const testPos = new THREE.Vector3(px, 0, pz);
+            for (let pos of allPositions) {
+                if (pos.distanceTo(testPos) < minDist) return false;
+            }
+            return true;
+        };
 
         const alignToTerrain = (obj, px, pz) => {
             const py = this.getHeightAt(px, pz) + offset;
@@ -222,28 +174,15 @@ class Terrain {
             obj.updateMatrix();
         };
 
-        // Check if position is within safe bounds (away from edges)
-        const isWithinBounds = (px, pz) => {
-            const halfW = width / 2 - edgeMargin;
-            const halfD = depth / 2 - edgeMargin;
-            return Math.abs(px) <= halfW && Math.abs(pz) <= halfD;
-        };
+        const randomScattered = () => ({
+            px: (Math.random() - 0.5) * (width - edgeMargin * 2),
+            pz: (Math.random() - 0.5) * (depth - edgeMargin * 2)
+        });
 
-        // Check if position is far enough from all existing objects
-        const isPositionSafe = (px, pz, minDist) => {
-            const testPos = new THREE.Vector3(px, 0, pz);
-            for (let pos of allPositions) {
-                if (pos.distanceTo(testPos) < minDist) {
-                    return false;
-                }
-            }
-            return true;
-        };
-
-        const placeObjectSafely = (obj, getPosition, minDist = 0.8) => {
-            let tries = 30;
+        const placeObjectSafely = (obj, minDist) => {
+            let tries = 3;
             while (tries--) {
-                const { px, pz } = getPosition();
+                const { px, pz } = randomScattered();
                 if (isWithinBounds(px, pz) && isPositionSafe(px, pz, minDist)) {
                     alignToTerrain(obj, px, pz);
                     allPositions.push(new THREE.Vector3(px, 0, pz));
@@ -253,56 +192,24 @@ class Terrain {
             return false;
         };
 
-        const addItems = (count, GroupClass, target, randomPosFunc, minDist = 0.8) => {
+        const addItems = (count, GroupClass, target, minDist) => {
             if (!count) return;
-            const isRocks = GroupClass === Rocks;
-            const tmp = isRocks
-                ? new GroupClass(count, width, depth, 0, this.textureHelper)
-                : new GroupClass(count, width, depth, 0, this.textureHelper);
+            const tmp = new GroupClass(count, width, depth, 0, this.textureHelper);
             tmp.children.slice().forEach(child => {
-                const placed = placeObjectSafely(child, randomPosFunc, minDist);
-                if (placed) {
-                    target.add(child);
-                }
+                if (placeObjectSafely(child, minDist)) target.add(child);
             });
         };
 
-        clusterData.forEach((cCfg, idx) => {
-            const center = clusterCenters[idx];
-
-            // Place rocks first with larger minimum distance
-            addItems(cCfg.rocks, Rocks, rocks, () => ({
-                px: center.x + (Math.random() - 0.5) * clusterRadius,
-                pz: center.z + (Math.random() - 0.5) * clusterRadius
-            }), 1.2);
-
-            // Place corals with moderate spacing
-            addItems(cCfg.corals, Corals, corals, () => ({
-                px: center.x + (Math.random() - 0.5) * clusterRadius,
-                pz: center.z + (Math.random() - 0.5) * clusterRadius
-            }), 0.8);
-
-            // Place plants with tighter spacing (can be closer together)
-            addItems(cCfg.plants, Plants, plants, () => ({
-                px: center.x + (Math.random() - 0.5) * clusterRadius,
-                pz: center.z + (Math.random() - 0.5) * clusterRadius
-            }), 0.6);
-        });
-
-        // Scattered items (random across terrain)
-        const randomScattered = () => ({
-            px: (Math.random() - 0.5) * (width - edgeMargin * 2),
-            pz: (Math.random() - 0.5) * (depth - edgeMargin * 2)
-        });
-
-        addItems(cfg.scattered.rocks, Rocks, rocks, randomScattered, 1.2);
-        addItems(cfg.scattered.corals, Corals, corals, randomScattered, 0.8);
-        addItems(cfg.scattered.plants, Plants, plants, randomScattered, 0.6);
+        // Simple scattered counts
+        addItems(8, Rocks, rocks, 1.2);
+        addItems(30, Corals, corals, 0.8);
+        addItems(40, Plants, plants, 0.6);
 
         this.group.add(rocks);
         this.group.add(corals);
         this.group.add(plants);
 
+        // Correct group assignments so Contents.update can animate plants
         this.coralsGroup = corals;
         this.plantsGroup = plants;
         this.rocksGroup = rocks;

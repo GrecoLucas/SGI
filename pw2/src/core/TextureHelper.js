@@ -17,6 +17,7 @@ const TEXTURE_MAP = {
     spongeloop: './src/assets/textures/coralloop2.mp4',
     spikeloop: './src/assets/textures/coralloop1.mp4',
     sand: './src/assets/textures/sand.jpg',
+    wall: './src/assets/textures/wall.jpg',
 };
 
 export class TextureHelper {

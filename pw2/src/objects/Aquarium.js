@@ -57,7 +57,7 @@ class Aquarium {
 
         // Lighter sand color
         this.SandMaterial.color.set(0xfff8dc); 
-
+        this.buildBottomWalls();
         this.buildWalls();
         this.buildBottom();
         this.buildSand(this.textureHelper);
@@ -67,12 +67,12 @@ class Aquarium {
         return this.group;
     }
 
-    buildWall(width, height, depth, x, y, z, rotY = 0) {
+    buildWall(width, height, depth, x, y, z, rotY = 0, register = true, material = this.GlassMaterial) {
         const wallGroup = new THREE.Group();
 
         // Glass pane
         const glassGeometry = new THREE.BoxGeometry(width, height, depth);
-        const glassMesh = new THREE.Mesh(glassGeometry, this.GlassMaterial);
+        const glassMesh = new THREE.Mesh(glassGeometry, material);
         wallGroup.add(glassMesh);
 
         // Frame: 4 thin bars around the wall
@@ -95,8 +95,9 @@ class Aquarium {
 
         wallGroup.add(frameLeft, frameRight, frameTop, frameBottom);
 
-    
-        this.wallGroups.push(wallGroup);
+        if (register) {
+            this.wallGroups.push(wallGroup);
+        }
 
         wallGroup.position.set(x, y, z);
         wallGroup.rotation.y = rotY;
@@ -110,11 +111,12 @@ class Aquarium {
         const d = this.depth;
         const t = this.thickness;
 
-        this.buildWall(w, h, t, 0, h / 2, d / 2 - t / 2); // Back
-        this.buildWall(w, h, t, 0, h / 2, -d / 2 + t / 2); // Front
+        // Build four glass walls (original look preserved)
+        this.buildWall(w, h, t, 0, h / 2, d / 2 - t / 2, 0, true, this.GlassMaterial); // Back
+        this.buildWall(w, h, t, 0, h / 2, -d / 2 + t / 2, 0, true, this.GlassMaterial); // Front
 
-        this.buildWall(d, h, t, -w / 2 + t / 2, h / 2, 0, Math.PI / 2); // Left
-        this.buildWall(d, h, t, w / 2 - t / 2, h / 2, 0, Math.PI / 2);  // Right
+        this.buildWall(d, h, t, -w / 2 + t / 2, h / 2, 0, Math.PI / 2, true, this.GlassMaterial); // Left
+        this.buildWall(d, h, t, w / 2 - t / 2, h / 2, 0, Math.PI / 2, true, this.GlassMaterial);  // Right
     }
 
     buildBottom() {
@@ -130,7 +132,7 @@ class Aquarium {
         const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
         const waterHeight = Math.max(0, this.height - this.thickness - 0.2);
 
-        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals, textureHelper);
+        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, textureHelper);
         this.terrain.group.position.y = this.thickness;
         this.group.add(this.terrain.group);
 
@@ -169,6 +171,29 @@ class Aquarium {
             inner.innerDepth / 2 - margin
         );
         return { min, max };
+    }
+
+    buildBottomWalls() {
+        const w = this.width;
+        const h = 7.8; 
+        const d = this.depth;
+        const t = this.thickness;
+
+        // Use a solid black physical material for bottom walls (no texture)
+        const blackMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0x000000,
+            roughness: 0.8,
+            metalness: 0.2,
+            transmission: 0.0,
+            opacity: 1.0
+        });
+
+        // Build bottom walls but do NOT register them in wallGroups so toggle won't hide them
+        this.buildWall(w, h, t, 0, h / 2, d / 2 - t / 2, 0, false, blackMaterial); // Back
+        this.buildWall(w, h, t, 0, h / 2, -d / 2 + t / 2, 0, false, blackMaterial); // Front
+
+        this.buildWall(d, h, t, -w / 2 + t / 2, h / 2, 0, Math.PI / 2, false, blackMaterial); // Left
+        this.buildWall(d, h, t, w / 2 - t / 2, h / 2, 0, Math.PI / 2, false, blackMaterial);  // Right
     }
 
 }
