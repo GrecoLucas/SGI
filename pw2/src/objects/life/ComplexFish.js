@@ -19,6 +19,9 @@ export default class ComplexFish extends THREE.Object3D {
         this.avoidancePredictionRadius = 6.0; // distance ahead to check for obstacles (maior = antecipa mais)
         this.weightFlee = 15.0;
 
+        // Set radius for BVH optimization
+        this.userData.radius = 4.0;
+
         // internal temp vectors to avoid allocations
         this._dir = new THREE.Vector3();
         this._forward = new THREE.Vector3();

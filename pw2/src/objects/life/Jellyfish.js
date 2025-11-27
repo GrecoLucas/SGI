@@ -58,6 +58,8 @@ class Jellyfish extends THREE.Object3D {
         this.avoidanceRadius = 1.5;
         this.avoidanceHelper = null;
 
+        // Set radius for BVH optimization
+        this.userData.radius = 2.5;
 
         // build the parts
         this.buildBody();

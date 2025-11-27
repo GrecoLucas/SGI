@@ -72,6 +72,9 @@ class Coral1 extends THREE.Object3D {
         });
         if (textureHelper) textureHelper.applyTextureToMaterial(this.innerTubeMaterial, 'seasponge');
 
+        // Set radius for BVH optimization
+        this.userData.radius = 1.5;
+
         this.buildBase();
         this.buildCylinders();
     }

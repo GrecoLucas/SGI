@@ -40,6 +40,9 @@ class Coral2 extends THREE.Object3D {
         });
         if (textureHelper) textureHelper.applyTextureToMaterial(this.spikeMaterial, 'spike');
 
+        // Set radius for BVH optimization
+        this.userData.radius = 1.0;
+
         this.buildBase();
         this.buildSpikes();
     }

@@ -10,7 +10,7 @@ class Plant1 extends THREE.Object3D {
         this.baseRadius = 0.03; // base radius for branches
         this.degreeSpan = 25; 
         this.height = 0.1; // base length for F
-        this.geometry = geometry; 
+        this.radialSegments = geometry; 
         // colors 
         const greenBase = THREE.MathUtils.lerp(0.20, 0.45, randomColor);
         this.branchColor = new THREE.Color().setHSL(greenBase - 0.05, 0.45, 0.35);
@@ -29,10 +29,13 @@ class Plant1 extends THREE.Object3D {
         };
 
         // reusable geometries/materials to avoid recreating them
-        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
-        this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true, side: THREE.DoubleSide });
+        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.radialSegments, 1);
+        this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
         this._branchMat.needsUpdate = true;
         if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed');
+
+        // Set radius for BVH optimization
+        this.userData.radius = 0.5;
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);

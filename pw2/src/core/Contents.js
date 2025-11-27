@@ -1,5 +1,6 @@
 import { Coral1 } from '../objects/coral/Coral1.js';
 import * as THREE from 'three';
+import { BVH } from '../utils/BVH.js';
 import { Aquarium } from '../objects/Aquarium.js';
 import { BlenderFish } from '../objects/life/BlenderFish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
@@ -48,6 +49,7 @@ class Contents {
 
         // BVH acceleration
         this.useBVH = false;
+        this.bvh = new BVH();
         
         // Light options 
         this.lightOptions = {
@@ -98,10 +100,10 @@ class Contents {
         this.jellyfishHelperVisible = false;
 
         // Submarine
-        this.submarineAcceleration = 2;
-        this.maxSpeed = 2;
-        this.verticalSpeed = 1;
-        this.rotationSpeed = 1;
+        this.submarineAcceleration = 30;
+        this.maxSpeed = 25;
+        this.verticalSpeed = 6;
+        this.rotationSpeed = 4;
         this.friction = 0.96;
 
         // Texture helper
@@ -300,6 +302,63 @@ class Contents {
             this.submarine.update(delta);
         }
 
+        // --- BVH Build Step ---
+        let bvhTree = null;
+        if (this.useBVH) {
+            const collidables = [];
+            if (this.submarine) {
+                // Ensure submarine has radius
+                if (this.submarine.userData.radius === undefined) this.submarine.userData.radius = 6.0;
+                collidables.push(this.submarine);
+            }
+            
+            // Collect all life forms (Sharks, Boids, Jellyfish)
+            // Optimized collection: avoid traverse, iterate known groups
+            if (this.aquarium && this.aquarium.lifeGroup) {
+                const children = this.aquarium.lifeGroup.children;
+                for (let i = 0; i < children.length; i++) {
+                    const child = children[i];
+                    if (child instanceof Shoal) {
+                        // Add all fish in shoal
+                        const shoalFish = child.children;
+                        for (let j = 0; j < shoalFish.length; j++) {
+                            if (shoalFish[j].userData.radius === undefined) shoalFish[j].userData.radius = 1.0;
+                            collidables.push(shoalFish[j]);
+                        }
+                    } else if (child instanceof ComplexFish || child instanceof Jellyfish) {
+                        if (child.userData.radius === undefined) child.userData.radius = 4.0;
+                        collidables.push(child);
+                    }
+                }
+            }
+
+            // Collect terrain objects (Corals, Plants, Rocks)
+            if (this.aquarium && this.aquarium.terrain) {
+                const terrain = this.aquarium.terrain;
+                
+                // Helper to add objects with a default radius if missing
+                const collectWithRadius = (group, radius) => {
+                    if (!group) return;
+                    const children = group.children;
+                    for (let i = 0; i < children.length; i++) {
+                        const obj = children[i];
+                        if (obj.userData.radius === undefined) obj.userData.radius = radius;
+                        collidables.push(obj);
+                    }
+                };
+
+                collectWithRadius(terrain.coralsGroup, 1.5);
+                collectWithRadius(terrain.plantsGroup, 0.5);
+                collectWithRadius(terrain.rocksGroup, 2.0);
+            }
+            
+            // Only rebuild if we have objects
+            if (collidables.length > 0) {
+                this.bvh.build(collidables);
+                bvhTree = this.bvh;
+            }
+        }
+
         // 2 - collect all obstacles
         const obstacles = [];
 
@@ -347,9 +406,10 @@ class Contents {
         const lifeGroup = this.aquarium?.lifeGroup;
         if (lifeGroup) {
             for (const obj of lifeGroup.children) {
-                // Shoal: use update(delta, obstacles)
+                // Shoal: use update(delta, obstacles, bvhTree)
                 if (obj instanceof Shoal) {
-                    obj.update(delta, obstacles, this.useBVH);
+                    // Pass the global BVH tree instead of just a boolean
+                    obj.update(delta, obstacles, bvhTree);
                 for (const fish of obj.children) {
                     fish["update"](elapsedTime, obstacles);
                 }
