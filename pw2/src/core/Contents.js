@@ -304,9 +304,9 @@ class Contents {
         });
 
         // 3 - update scene objects (Lights, Bubbles)
-        if (this.aquarium) {
-            this.aquarium.visible = this.aquariumEnabled;
-        }
+        // if (this.aquarium) {
+        //     this.aquarium.visible = this.aquariumEnabled;
+        // }
         this.lights?.update(this.lightOptions);
 
         // Update bubbles via Coral1 instances

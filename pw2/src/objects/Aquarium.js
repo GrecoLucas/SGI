@@ -156,7 +156,7 @@ class Aquarium {
         this.waterVolumeMesh.visible = true;
         this.waterVolumeMesh.frustumCulled = true;
         this.waterVolumeMesh.material.side = THREE.DoubleSide;
-        this.waterVolumeMesh.renderOrder = 2;
+        this.waterVolumeMesh.renderOrder = 0;
         this.group.add(this.waterVolumeMesh);
 
         // --- 2. Water Surface (The Top) ---
@@ -216,7 +216,7 @@ class Aquarium {
         this.waterMesh = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
         this.waterMesh.rotation.x = -Math.PI / 2;
         this.waterMesh.position.y = surfaceYPos;
-        this.waterMesh.renderOrder = 3;
+        this.waterMesh.renderOrder = 1;
         this.waterMesh.name = 'WaterSurface';
 
         this.group.add(this.waterMesh);
@@ -228,7 +228,7 @@ class Aquarium {
         const wallGroup = new THREE.Group();
         const glassGeometry = new THREE.BoxGeometry(width, height, depth);
         const glassMesh = new THREE.Mesh(glassGeometry, this.GlassMaterial);
-        glassMesh.renderOrder = 1;
+        glassMesh.renderOrder = 2;
         wallGroup.add(glassMesh);
 
         const frameThickness = this.thickness * 2;
