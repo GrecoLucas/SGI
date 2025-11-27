@@ -24,7 +24,7 @@ class Contents {
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
-        this.enableWalls = false;
+        this.enableWalls = true;
 
         // Axis
         this.axisEnabled = false;

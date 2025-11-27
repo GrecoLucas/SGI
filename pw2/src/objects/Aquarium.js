@@ -11,6 +11,7 @@ class Aquarium {
         this.waterVolumeMesh = null; // Water volume cube
         this.width = width;
         this.height = height;
+        this.wallHeight = height * 1.1;
         this.depth = depth;
         this.thickness = thickness;
         this.numCorals = 24;
@@ -59,6 +60,8 @@ class Aquarium {
         this.buildBottom();
         this.buildSand();
         this.buildWater();
+
+        this.setWallsVisible(true);
     }
 
     get object3D() {
@@ -126,21 +129,18 @@ class Aquarium {
         const d = this.depth;
         const t = this.thickness;
 
-        // Calculate inner dimensions
         const innerWidth = Math.max(0, w - 2 * t);
         const innerDepth = Math.max(0, d - 2 * t);
         const waterHeight = Math.max(0, this.height - t - 0.2);
-
         const waterYPos = t + waterHeight / 2;
 
-        // --- 1. Water Volume (The Main Body) ---
+        // 1. Water Volume
+        // Uses depthWrite: false to ensure we can see the corals inside it
         const volumeGeometry = new THREE.BoxGeometry(innerWidth, waterHeight, innerDepth);
-
-        // FIX: Use this._waterColor and this._waterOpacity directly here
         const volumeMaterial = new THREE.MeshPhysicalMaterial({
-            color: this._waterColor,    // <--- Fixed: Was hardcoded 0x0077be
+            color: this._waterColor,
             transparent: true,
-            opacity: this._waterOpacity,// <--- Fixed: Was hardcoded 0.6
+            opacity: this._waterOpacity,
             metalness: 0.0,
             roughness: 0.2,
             ior: 1.33,
@@ -152,21 +152,17 @@ class Aquarium {
 
         this.waterVolumeMesh = new THREE.Mesh(volumeGeometry, volumeMaterial);
         this.waterVolumeMesh.position.set(0, waterYPos, 0);
-        this.waterVolumeMesh.name = 'WaterVolume';
-        this.waterVolumeMesh.visible = true;
-        this.waterVolumeMesh.frustumCulled = true;
-        this.waterVolumeMesh.material.side = THREE.DoubleSide;
-        this.waterVolumeMesh.renderOrder = 0;
+        this.waterVolumeMesh.renderOrder = 0; // Draw first
         this.group.add(this.waterVolumeMesh);
 
-        // --- 2. Water Surface (The Top) ---
+        // 2. Water Surface
         const surfaceYPos = t + waterHeight;
         const surfaceGeometry = new THREE.PlaneGeometry(innerWidth, innerDepth, 64 * 4, 64 * 4);
 
         const surfaceMaterial = new THREE.ShaderMaterial({
             uniforms: {
                 time: { value: 0.0 },
-                waterColor: { value: this._waterColor }, // Pass the object reference directly
+                waterColor: { value: this._waterColor },
                 opacity: { value: this._waterOpacity },
                 waveHeight: { value: this._waveHeight },
                 waveFrequency: { value: this._waveFrequency },
@@ -178,57 +174,44 @@ class Aquarium {
                 uniform float waveFrequency;
                 uniform float waveSpeed;
                 varying vec3 vPosition;
-                
                 void main() {
                     vPosition = position;
-                    
-                    // Wave moving diagonally (northeast)
                     float wave1 = sin(position.x * waveFrequency + position.y * waveFrequency * 0.7 + time * waveSpeed) * waveHeight;
-                    
-                    // Wave moving in opposite diagonal (northwest)
                     float wave2 = sin(-position.x * waveFrequency * 0.8 + position.y * waveFrequency + time * waveSpeed * 0.8) * waveHeight * 0.8;
-                    
-                    // Circular ripple from center
                     float dist = length(position.xy);
                     float wave3 = sin(dist * waveFrequency * 1.5 - time * waveSpeed * 1.2) * waveHeight * 0.6;
-                    
                     float height = wave1 + wave2 + wave3;
-                    
                     vec3 newPosition = position;
-                    newPosition.z += height; 
-                    
+                    newPosition.z += height;
                     gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
                 }
             `,
             fragmentShader: `
                 uniform vec3 waterColor;
                 uniform float opacity;
-                varying vec3 vPosition;
-                
                 void main() {
                     gl_FragColor = vec4(waterColor, opacity);
                 }
             `,
             transparent: true,
             side: THREE.DoubleSide,
+            // CRITICAL FIX: depthWrite: true ensures the glass (rendered later) 
+            // sees this surface in the depth buffer and composites correctly.
+            depthWrite: true,
         });
 
         this.waterMesh = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
         this.waterMesh.rotation.x = -Math.PI / 2;
         this.waterMesh.position.y = surfaceYPos;
-        this.waterMesh.renderOrder = 1;
-        this.waterMesh.name = 'WaterSurface';
-
+        this.waterMesh.renderOrder = 1; // Draw second
         this.group.add(this.waterMesh);
     }
-
-    // ... (Build Wall/Bottom/Sand methods remain the same) ...
 
     buildWall(width, height, depth, x, y, z, rotY = 0) {
         const wallGroup = new THREE.Group();
         const glassGeometry = new THREE.BoxGeometry(width, height, depth);
         const glassMesh = new THREE.Mesh(glassGeometry, this.GlassMaterial);
-        glassMesh.renderOrder = 2;
+        glassMesh.renderOrder = 2; // Draw last so it sees water behind it
         wallGroup.add(glassMesh);
 
         const frameThickness = this.thickness * 2;
@@ -253,7 +236,7 @@ class Aquarium {
 
     buildWalls() {
         const w = this.width;
-        const h = this.height;
+        const h = this.wallHeight;
         const d = this.depth;
         const t = this.thickness;
         this.buildWall(w, h, t, 0, h / 2, d / 2 - t / 2);
