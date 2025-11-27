@@ -216,6 +216,17 @@ class App {
         // ensure names are in sync
         Object.values(this.cameras).forEach((c) => { if (!c.name) c.name = 'camera' });
 
+
+
+
+        this.printCameraInfo();
+    }
+
+    printCameraInfo() {
+        console.log(this.cameras['FreeFly'].position.x, this.cameras['FreeFly'].position.y, this.cameras['FreeFly'].position.z);
+        console.log(this.cameras['FreeFly'].rotation.x, this.cameras['FreeFly'].rotation.y, this.cameras['FreeFly'].rotation.z);
+        console.log(this.cameras['FreeFly'].quaternion.x, this.cameras['FreeFly'].quaternion.y, this.cameras['FreeFly'].quaternion.z, this.cameras['FreeFly'].quaternion.w);
+
     }
 
     /**
@@ -245,6 +256,8 @@ class App {
             // among other things
             this.onResize()
 
+
+
             // are the controls yet?
             if (this.controls === null) {
                 // Orbit controls allow the camera to orbit around a target.
@@ -257,6 +270,9 @@ class App {
             }
 
             const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
+
+
+
             if (camType === 'underwater') {
                 // create exponential fog to simulate murkiness underwater
                 this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
@@ -330,6 +346,8 @@ class App {
 
         // required if controls.enableDamping or controls.autoRotate are set to true
         if (this.controls && this.controls.enabled) this.controls.update();
+
+        this.contents.aquarium.updateWater(elapsedTime);
 
         // clamp underwater camera to stay within aquarium bounds
         const camType = this.activeCamera && this.activeCamera.userData ? this.activeCamera.userData.type : null;

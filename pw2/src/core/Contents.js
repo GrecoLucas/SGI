@@ -1,16 +1,16 @@
-import { Coral1 } from '../objects/coral/Coral1.js';
 import * as THREE from 'three';
-import { BVH } from '../utils/BVH.js';
 import { Aquarium } from '../objects/Aquarium.js';
+import { Coral1 } from '../objects/coral/Coral1.js';
 import { BlenderFish } from '../objects/life/BlenderFish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
 import Shoal from '../objects/life/Shoal.js';
 import { Submarine } from '../objects/submarine/Submarine.js';
+import { BVH } from '../utils/BVH.js';
 import { App } from './App.js';
 import { Lights } from './Lights.js';
-import { TextureHelper } from './TextureHelper.js';
 import { SkySphere } from './SkySphere.js';
+import { TextureHelper } from './TextureHelper.js';
 
 /**
  * This class contains the contents of the scene
@@ -27,7 +27,7 @@ class Contents {
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
-        this.enableWalls = false;
+        this.enableWalls = true;
 
         // Axis
         this.axisEnabled = false;
@@ -50,7 +50,7 @@ class Contents {
         // BVH acceleration
         this.useBVH = false;
         this.bvh = new BVH();
-        
+
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
@@ -117,47 +117,14 @@ class Contents {
         }
 
         // Sky sphere
-        this.skySphere = null; 
+        this.skySphere = null;
 
         // enable raycasting
         this.raycastingEnabled = false;
     }
 
-    /**
-     * Apply the current Contents shoal parameters to any Shoal instances
-     * present in the aquarium.lifeGroup.
-     */
-    applyShoalSettings() {
-        if (!this.aquarium || !this.aquarium.lifeGroup) return;
-        this.aquarium.lifeGroup.traverse((obj) => {
-            if (obj instanceof Shoal) {
-                if (typeof this.shoalSeparationRadius === 'number') obj['separationRadius'] = this.shoalSeparationRadius;
-                if (typeof this.shoalMaxSpeed === 'number') obj['maxSpeed'] = this.shoalMaxSpeed;
-                if (typeof this.shoalMaxForce === 'number') obj['maxForce'] = this.shoalMaxForce;
-                if (typeof this.shoalWeightSeparation === 'number') obj['weightSeparation'] = this.shoalWeightSeparation;
-                if (typeof this.shoalWeightAlignment === 'number') obj['weightAlignment'] = this.shoalWeightAlignment;
-                if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
-                if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
-                if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
-                // Get wanderBox from Aquarium (centralized)
-                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
-                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
-                if (wanderBox) {
-                    obj.wanderBox = wanderBox;
-                    if (typeof obj.generateWanderGoalSet === 'function') obj.generateWanderGoalSet();
-                }
-            }
-            // ComplexFish also need wanderBox setup
-            if (obj instanceof ComplexFish) {
-                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
-                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
-                if (wanderBox) {
-                    obj.wanderBox = wanderBox;
-                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
-                }
-            }
-        });
-    }
+    // this.opacity = 0.5;
+
 
     /**
      * initializes the contents
@@ -213,6 +180,43 @@ class Contents {
         // this._addSkeletonHelper(this.blenderFish);
         // this.aquarium?.lifeGroup?.add(this.blenderFish);
 
+    }
+
+
+    /**
+     * Apply the current Contents shoal parameters to any Shoal instances
+     * present in the aquarium.lifeGroup.
+     */
+    applyShoalSettings() {
+        if (!this.aquarium || !this.aquarium.lifeGroup) return;
+        this.aquarium.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                if (typeof this.shoalSeparationRadius === 'number') obj['separationRadius'] = this.shoalSeparationRadius;
+                if (typeof this.shoalMaxSpeed === 'number') obj['maxSpeed'] = this.shoalMaxSpeed;
+                if (typeof this.shoalMaxForce === 'number') obj['maxForce'] = this.shoalMaxForce;
+                if (typeof this.shoalWeightSeparation === 'number') obj['weightSeparation'] = this.shoalWeightSeparation;
+                if (typeof this.shoalWeightAlignment === 'number') obj['weightAlignment'] = this.shoalWeightAlignment;
+                if (typeof this.shoalWeightCohesion === 'number') obj['weightCohesion'] = this.shoalWeightCohesion;
+                if (typeof this.shoalWeightGoal === 'number') obj['weightGoal'] = this.shoalWeightGoal;
+                if (typeof this.shoalArrivalRadius === 'number') obj['arrivalRadius'] = this.shoalArrivalRadius;
+                // Get wanderBox from Aquarium (centralized)
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateWanderGoalSet === 'function') obj.generateWanderGoalSet();
+                }
+            }
+            // ComplexFish also need wanderBox setup
+            if (obj instanceof ComplexFish) {
+                const wanderBox = (this.aquarium && typeof this.aquarium.getWanderBox === 'function')
+                    ? this.aquarium.getWanderBox(obj?.wanderMargin) : null;
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
+            }
+        });
     }
 
     setFishHelpersVisible(visible) {
@@ -290,7 +294,9 @@ class Contents {
     update(delta, elapsedTime = 0) {
         // Cap delta to prevent physics instability (max ~16.67ms = 60 FPS)
         delta = Math.min(delta, 1 / 60);
-        const oldDelta = 0.5;   
+        const oldDelta = 0.5;
+
+        this.aquarium.updateWater(delta);
 
         // keep skySphere centered on the active camera so camera is always inside it
         const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
@@ -314,7 +320,7 @@ class Contents {
                 if (this.submarine.userData.radius === undefined) this.submarine.userData.radius = 6.0;
                 collidables.push(this.submarine);
             }
-            
+
             // Collect all life forms (Sharks, Boids, Jellyfish)
             // Optimized collection: avoid traverse, iterate known groups
             if (this.aquarium && this.aquarium.lifeGroup) {
@@ -338,7 +344,7 @@ class Contents {
             // Collect terrain objects (Corals, Plants, Rocks)
             if (this.aquarium && this.aquarium.terrain) {
                 const terrain = this.aquarium.terrain;
-                
+
                 // Helper to add objects with a default radius if missing
                 const collectWithRadius = (group, radius) => {
                     if (!group) return;
@@ -354,7 +360,7 @@ class Contents {
                 collectWithRadius(terrain.plantsGroup, 0.5);
                 collectWithRadius(terrain.rocksGroup, 2.0);
             }
-            
+
             // Only rebuild if we have objects
             if (collidables.length > 0) {
                 this.bvh.build(collidables);
@@ -388,16 +394,16 @@ class Contents {
         });
 
         // 3 - update scene objects (Lights, Bubbles)
-        if (this.aquarium) {
-            this.aquarium.visible = this.aquariumEnabled;
-        }
+        // if (this.aquarium) {
+        //     this.aquarium.visible = this.aquariumEnabled;
+        // }
         this.lights?.update(this.lightOptions);
 
         // Update bubbles via Coral1 instances
         if (this.bubbleMachineEnabled) {
             this.aquarium?.object3D?.traverse?.((obj) => {
                 if (obj instanceof Coral1 && typeof obj.update === 'function') {
-                    try { obj._emitBubbles = true; } catch (e) {}
+                    try { obj._emitBubbles = true; } catch (e) { }
                     obj.update();
                 }
             });
@@ -413,11 +419,11 @@ class Contents {
                 if (obj instanceof Shoal) {
                     // Pass the global BVH tree instead of just a boolean
                     obj.update(delta, obstacles, bvhTree);
-                for (const fish of obj.children) {
-                    fish["update"](elapsedTime, obstacles);
+                    for (const fish of obj.children) {
+                        fish["update"](elapsedTime, obstacles);
+                    }
+                    continue;
                 }
-                continue;
-            }
                 // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
                 if (obj instanceof ComplexFish) {
                     if (typeof obj.stepMovement === 'function') {
@@ -453,7 +459,7 @@ class Contents {
                 // }
             }
         }
-            
+
         // 5 - update plants and terrain
         const terrain = this.aquarium?.terrain;
         if (terrain) {
@@ -474,7 +480,7 @@ class Contents {
                 });
             }
         }
-        }
+    }
 
     /**
      * Sets wireframe mode for all materials in the scene
