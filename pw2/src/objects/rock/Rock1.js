@@ -19,6 +19,14 @@ export class Rock1 extends THREE.Mesh {
           bumpScale: 0.3
       });
     }
+
+    this.traverse((node) => {
+        if (node instanceof THREE.Mesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+        }
+    });
+
     // Add a flat circular cap at y=0 so the bottom is closed and won't show interior
     const capGeom = new THREE.CircleGeometry(size, 16);
     capGeom.rotateX(-Math.PI / 2); // align to XZ plane

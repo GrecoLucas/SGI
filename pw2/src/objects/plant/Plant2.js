@@ -96,6 +96,8 @@ class Plant2 extends THREE.Object3D {
         // ensure matrix updates are applied
         inst.instanceMatrix.needsUpdate = true;
         if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
         this.add(inst);
     }
 

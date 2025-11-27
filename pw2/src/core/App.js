@@ -65,6 +65,9 @@ class App {
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.renderer.setClearColor("#000000");
 
+        // Enable shadows
+        this.renderer.shadowMap.enabled = true;
+
         // Configure renderer size
         this.renderer.setSize(window.innerWidth, window.innerHeight);
 

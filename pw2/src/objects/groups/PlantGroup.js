@@ -91,6 +91,14 @@ class Plants extends THREE.Object3D {
         const lowGeom = new THREE.ConeGeometry(0.12 * scale, 0.3 * scale, 3);
         const lowMat = new THREE.MeshBasicMaterial({ color: proxyColor, side: THREE.DoubleSide });
         const low = new THREE.Mesh(lowGeom, lowMat);
+
+        low.traverse((node) => {
+            if (node instanceof THREE.Mesh) {
+                node.castShadow = true;
+                node.receiveShadow = true;
+            }
+        });
+
         low.position.y = 0.15 * scale;
         low.rotation.y = high.rotation.y;
 

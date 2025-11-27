@@ -51,6 +51,8 @@ class Coral2 extends THREE.Object3D {
     buildBase() {
         const baseGeo = new THREE.SphereGeometry(this.baseRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
         const baseMesh = new THREE.Mesh(baseGeo, this.baseMaterial);
+        baseMesh.castShadow = true;
+        baseMesh.receiveShadow = true;
         baseMesh.position.y = 0; 
         this.add(baseMesh);
     }
@@ -82,6 +84,8 @@ class Coral2 extends THREE.Object3D {
                 if (y < minYThreshold) continue;
 
                 const spike = new THREE.Mesh(spikeGeo, this.spikeMaterial);
+                spike.castShadow = true;
+                spike.receiveShadow = true;
                 spike.position.set(x, y, z);
 
                 // orient the spike radially: local +Y axis points along the vector (x,y,z)

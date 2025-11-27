@@ -232,6 +232,8 @@ class Aquarium {
         const wallGroup = new THREE.Group();
         const glassGeometry = new THREE.BoxGeometry(width, height, depth);
         const glassMesh = new THREE.Mesh(glassGeometry, material);
+        glassMesh.castShadow = true;
+        glassMesh.receiveShadow = true;
         glassMesh.renderOrder = 2; // Draw last so it sees water behind it
         wallGroup.add(glassMesh);
 
@@ -240,11 +242,15 @@ class Aquarium {
         const frameVGeom = new THREE.BoxGeometry(frameThickness, height, frameDepth);
         const frameLeft = new THREE.Mesh(frameVGeom, this.FrameMaterial);
         frameLeft.position.set(-width / 2 + frameThickness / 2, 0, 0);
+        frameLeft.castShadow = true;
+        frameLeft.receiveShadow = true;
         const frameRight = frameLeft.clone();
         frameRight.position.x = width / 2 - frameThickness / 2;
         const frameHGeom = new THREE.BoxGeometry(width, frameThickness, frameDepth);
         const frameTop = new THREE.Mesh(frameHGeom, this.FrameMaterial);
         frameTop.position.set(0, height / 2 - frameThickness / 2, 0);
+        frameTop.castShadow = true;
+        frameTop.receiveShadow = true;
         const frameBottom = frameTop.clone();
         frameBottom.position.y = -height / 2 + frameThickness / 2;
 
@@ -275,6 +281,8 @@ class Aquarium {
     buildBottom() {
         const geometry = new THREE.BoxGeometry(this.width, this.thickness, this.depth);
         const mesh = new THREE.Mesh(geometry, this.FrameMaterial);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         mesh.position.set(0, this.thickness / 2, 0);
         this.group.add(mesh);
     }
