@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import { makePerlinNoiseMaterial } from '../../utils/perlinNoise.js';
 
 class Plant1 extends THREE.Object3D {
-    constructor(randomColor, geometry = 4) {
+    constructor(randomColor, geometry = 4, textureHelper = null) {
         super();
 
         // L-system parameters
         this.segments = 6; // L-system iteration depth 
-        this.baseRadius = 0.02; // base radius for branches
+        this.baseRadius = 0.03; // base radius for branches
         this.degreeSpan = 25; 
         this.height = 0.1; // base length for F
-        this.geometry = geometry; 
+        this.radialSegments = geometry; 
         // colors 
         const greenBase = THREE.MathUtils.lerp(0.20, 0.45, randomColor);
         this.branchColor = new THREE.Color().setHSL(greenBase - 0.05, 0.45, 0.35);
@@ -28,9 +29,13 @@ class Plant1 extends THREE.Object3D {
         };
 
         // reusable geometries/materials to avoid recreating them
-        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
+        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.radialSegments, 1);
         this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
         this._branchMat.needsUpdate = true;
+        if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed');
+
+        // Set radius for BVH optimization
+        this.userData.radius = 0.5;
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);
@@ -82,8 +87,6 @@ class Plant1 extends THREE.Object3D {
 
     renderPlant(sentence) {
         // Merge all branch geometries into a single BufferGeometry so we can
-        // deform vertices on the CPU per-frame. This is less efficient than
-        // GPU vertex-shader animation but matches the behavior you requested.
         const branchMatrices = this.stateMachine(sentence);
         const instanceCount = branchMatrices.length;
         if (instanceCount === 0) return;
@@ -123,7 +126,18 @@ class Plant1 extends THREE.Object3D {
         mergedGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
         if (indices.length > 0) mergedGeometry.setIndex(indices);
 
-        const mesh = new THREE.Mesh(mergedGeometry, this._branchMat);
+        // Create Perlin-noise shader material combining texture + strong noise tint
+        this._noiseMat = makePerlinNoiseMaterial({
+            // vivid green palette so the noise is clearly visible
+            colorA: new THREE.Color().setHSL(0.33, 0.75, 0.30),  // dark green
+            colorB: new THREE.Color().setHSL(0.28, 0.55, 0.65),  // yellow-green
+            amp: 0.06,        // gentle vertex ripple
+            noiseScale: 0.8,  // denser pattern for thin leaves
+            noiseStrength: 0.75, // how much the noise tint overrides the base texture
+            noiseContrast: 0.18  // smaller = more contrasty bands around 0.5
+        });
+
+        const mesh = new THREE.Mesh(mergedGeometry, this._noiseMat);
         mesh.castShadow = false;
         mesh.receiveShadow = true;
 
@@ -261,10 +275,15 @@ class Plant1 extends THREE.Object3D {
         const pos = this.mesh.geometry.attributes.position;
         const arr = pos.array;
 
-        // wave parameters
+        // Update shader time uniform (for animated noise)
+        if (this.mesh && this.mesh.material && this.mesh.material.userData && this.mesh.material.userData.isNoiseShader) {
+            this.mesh.material.uniforms.uTime.value = this.time;
+        }
+
+        // wave parameters (CPU sway retained for gentle plant motion)
         const baseAmplitude = 0.12 * (this.height / 2.0); // max sideways displacement
-        const frequency = 1.5; // how many waves along the height
-        const speed = 0.8; // internal speed multiplier
+        const frequency = 0.7; // how many waves along the height
+        const speed = 0.6; // internal speed multiplier
 
         for (let i = 0; i < arr.length; i += 3) {
             // original position

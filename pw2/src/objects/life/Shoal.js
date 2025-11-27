@@ -1,15 +1,8 @@
 import * as THREE from 'three';
 import BlenderFish from './BlenderFish.js';
 import ComplexFish from './ComplexFish.js';
-import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
-
-// Apply BVH patches to THREE prototypes (cast to any to avoid TS/CheckJS errors)
-/** @type {any} */ (THREE.BufferGeometry.prototype).computeBoundsTree = computeBoundsTree;
-/** @type {any} */ (THREE.BufferGeometry.prototype).disposeBoundsTree = disposeBoundsTree;
-/** @type {any} */ (THREE.Mesh.prototype).raycast = acceleratedRaycast;
-
 export default class Shoal extends THREE.Object3D {
-    constructor(color, shoalSize = 80, scale = 0.3, lowpoly = false) {
+    constructor(color, shoalSize = 80, scale = 0.3, textureHelper = null, lowpoly = false) {
         super();
         this.shoalSize = shoalSize;
         this.spread = 9;
@@ -49,29 +42,10 @@ export default class Shoal extends THREE.Object3D {
         this.generateWanderGoalSet();
         this.path = [];
 
-        // BVH geometry: create one small triangle per fish so three-mesh-bvh
-        this.bvhTriCount = this.shoalSize;
-        this.bvhGeometry = new THREE.BufferGeometry();
-        // positions: triCount * 3 vertices * 3 coords
-        const triPositions = new Float32Array(this.bvhTriCount * 3 * 3);
-        // indices: triCount * 3 indices
-        const IndexArray = (this.bvhTriCount * 3 > 65535) ? Uint32Array : Uint16Array;
-        const triIndices = new IndexArray(this.bvhTriCount * 3);
-        for (let t = 0; t < this.bvhTriCount; t++) {
-            const v = t * 3;
-            triIndices[3 * t + 0] = v + 0;
-            triIndices[3 * t + 1] = v + 1;
-            triIndices[3 * t + 2] = v + 2;
-        }
-        this.bvhGeometry.setAttribute('position', new THREE.BufferAttribute(triPositions, 3));
-        this.bvhGeometry.setIndex(new THREE.BufferAttribute(triIndices, 1));
-        // mapping triangle index -> fish index (identity by construction)
-        this._triToFish = new Uint32Array(this.bvhTriCount);
-        for (let t = 0; t < this.bvhTriCount; t++) this._triToFish[t] = t;
-
         // create fishes around origin
         for (let i = 0; i < this.shoalSize; i++) {
-            const f = new ComplexFish();
+            // debug/info to help trace texture application
+            const f = new ComplexFish(textureHelper);
             // apply color if possible
             if (f.mesh && f.mesh.material && color) {
                 try { f.mesh.material.color = color.clone(); } catch (e) { }
@@ -161,7 +135,7 @@ export default class Shoal extends THREE.Object3D {
         this._currentGoal.copy(this.path[this.pathIndex]);
     }
 
-    update(delta = 0.016, obstacles = [], useBVH = false) {
+    update(delta = 0.016, obstacles = [], bvhTree = null) {
         const dt = Math.min(Math.max(delta, 0.005), 0.03);
         const centroidLocal = this.computeLocalCentroid();
 
@@ -182,17 +156,6 @@ export default class Shoal extends THREE.Object3D {
         const positions = fishes.map(f => f.position);
         const velocities = fishes.map(f => f.userData.velocity || new THREE.Vector3());
 
-        // Update BVH geometry if enabled
-        if (useBVH) {
-            const posAttr = this.bvhGeometry.attributes.position;
-            for (let i = 0; i < fishes.length; i++) {
-                posAttr.setXYZ(i, positions[i].x, positions[i].y, positions[i].z);
-            }
-            posAttr.needsUpdate = true;
-            // cast to any to avoid TS/CheckJS errors
-            /** @type {any} */ (this.bvhGeometry).computeBoundsTree();
-        }
-
         for (let i = 0; i < fishes.length; i++) {
 
             const f = fishes[i];
@@ -205,38 +168,44 @@ export default class Shoal extends THREE.Object3D {
             const coh = new THREE.Vector3();
             const sep = new THREE.Vector3();
 
-            const bvh = /** @type {any} */ (this.bvhGeometry);
-            if (useBVH && bvh && bvh.boundsTree) {
+            if (bvhTree) {
                 // BVH-accelerated neighbor search
-                const sphere = new THREE.Sphere(pos, this.neighborRadius);
+                const worldPos = new THREE.Vector3();
+                f.getWorldPosition(worldPos);
+                
+                const r = this.neighborRadius;
+                const searchBox = new THREE.Box3().setFromCenterAndSize(
+                    worldPos, 
+                    new THREE.Vector3(r*2, r*2, r*2)
+                );
+                
                 const neighbors = [];
-
-                bvh.boundsTree.shapecast({
-                    intersectsBounds: (box) => box.intersectsSphere(sphere),
-                    intersectsTriangle: (tri, triangleIndex) => {
-                        // triangleIndex maps to fish index by our _triToFish mapping
-                        const neighborIdx = this._triToFish[triangleIndex] || triangleIndex;
-                        if (neighborIdx !== i && neighborIdx < fishes.length) {
-                            neighbors.push(neighborIdx);
-                        }
-                        return false; // continue searching
-                    }
-                });
-
-                // Process neighbors found by BVH
-                for (const j of neighbors) {
-                    const otherPos = positions[j];
-                    const to = new THREE.Vector3().subVectors(otherPos, pos);
-                    const d2 = to.lengthSq();
+                bvhTree.query(searchBox, neighbors);
+                
+                for (const neighbor of neighbors) {
+                    if (neighbor === f) continue;
                     
-                    if (d2 < neighborRadiusSq) {
-                        count++;
-                        align.add(velocities[j]);
-                        coh.add(otherPos);
+                    // Only flock with other ComplexFish (boids)
+                    if (neighbor instanceof ComplexFish) {
+                        // Convert neighbor world position to local space of this Shoal
+                        const nWorldPos = new THREE.Vector3();
+                        neighbor.getWorldPosition(nWorldPos);
+                        const nLocalPos = this.worldToLocal(nWorldPos.clone());
                         
-                        if (d2 > 0 && d2 < separationRadiusSq) {
-                            const inv = 1 / Math.sqrt(d2);
-                            sep.addScaledVector(to, -inv);
+                        const to = new THREE.Vector3().subVectors(nLocalPos, pos);
+                        const d2 = to.lengthSq();
+                        
+                        if (d2 < neighborRadiusSq) {
+                            count++;
+                            // Use neighbor velocity (assuming it's stored in userData)
+                            const nVel = neighbor.userData.velocity || new THREE.Vector3();
+                            align.add(nVel);
+                            coh.add(nLocalPos);
+                            
+                            if (d2 > 0 && d2 < separationRadiusSq) {
+                                const inv = 1 / Math.sqrt(d2);
+                                sep.addScaledVector(to, -inv);
+                            }
                         }
                     }
                 }
@@ -278,6 +247,7 @@ export default class Shoal extends THREE.Object3D {
                     .addScaledVector(align, this.weightAlignment)
                     .addScaledVector(cohesionSteer, this.weightCohesion);
             }
+
 
             // goal seeking towards current target in local space
             if (goalLocal) {

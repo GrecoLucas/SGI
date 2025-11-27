@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 class Coral2 extends THREE.Object3D {
-    constructor(RandomColor) {
+    constructor(RandomColor, textureHelper = null) {
         super();
 
         // Defaults with small random variation to add variety
@@ -27,14 +27,21 @@ class Coral2 extends THREE.Object3D {
             color: baseColor, 
             roughness: 0.05,
             metalness: 0.1,
+            side: THREE.DoubleSide
         });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop');
 
         // Spike Material
         this.spikeMaterial = new THREE.MeshStandardMaterial({
             color: spikeColor,
             roughness: 0.85,
             metalness: 0.1,
+            side: THREE.DoubleSide
         });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.spikeMaterial, 'spike');
+
+        // Set radius for BVH optimization
+        this.userData.radius = 1.0;
 
         this.buildBase();
         this.buildSpikes();

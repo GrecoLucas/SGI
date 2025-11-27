@@ -4,7 +4,7 @@ import { Plants } from '../objects/groups/PlantGroup.js';
 import { Rocks } from '../objects/groups/RockGroup.js';
 
 class Terrain {
-    constructor(width, depth, material, numSeafloor = 24) {
+    constructor(width, depth, material, numSeafloor = 24, textureHelper = null) {
         this.width = width;
         this.depth = depth;
         this.material = material;
@@ -13,6 +13,8 @@ class Terrain {
         this.coralsGroup = null;
         this.plantsGroup = null;
         this.rocksGroup = null;
+
+        this.textureHelper = textureHelper;
 
         // Configuration for object placement
         this.thingConfig = {
@@ -104,11 +106,18 @@ class Terrain {
         const posAttr = topGeometry.attributes.position;
         const topPositions = posAttr.array;
         const topIndex = topGeometry.index.array;
+        const topUVAttr = topGeometry.attributes.uv; // copy UVs from the top plane
         const N = posAttr.count;
 
         const positions = new Float32Array((N * 2) * 3);
+        const uvs = new Float32Array((N * 2) * 2);
         for (let i = 0; i < N; i++) {
             positions.set(topPositions.slice(i * 3, i * 3 + 3), i * 3);
+            if (topUVAttr) {
+                const u = topUVAttr.getX(i);
+                const v = topUVAttr.getY(i);
+                uvs.set([u, v], i * 2);
+            }
         }
         for (let i = 0; i < N; i++) {
             positions.set(
@@ -143,6 +152,7 @@ class Terrain {
 
         const solid = new THREE.BufferGeometry();
         solid.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        solid.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         solid.setIndex(new THREE.BufferAttribute(allIndices, 1));
         solid.computeVertexNormals();
         return solid;
@@ -197,9 +207,9 @@ class Terrain {
         if (this.plantsGroup) this.group.remove(this.plantsGroup);
         if (this.rocksGroup) this.group.remove(this.rocksGroup);
 
-        const corals = new Corals(0, width, depth, 0);
-        const plants = new Plants(0, width, depth, 0);
-        const rocks = new Rocks(0, width, depth, 0);
+        const corals = new Corals(0, width, depth, 0, this.textureHelper);
+        const plants = new Plants(0, width, depth, 0, this.textureHelper);
+        const rocks = new Rocks(0, width, depth, 0, this.textureHelper);
 
         // Track all placed object positions to avoid overlap
         const allPositions = [];
@@ -245,7 +255,10 @@ class Terrain {
 
         const addItems = (count, GroupClass, target, randomPosFunc, minDist = 0.8) => {
             if (!count) return;
-            const tmp = new GroupClass(count, width, depth, 0);
+            const isRocks = GroupClass === Rocks;
+            const tmp = isRocks
+                ? new GroupClass(count, width, depth, 0, this.textureHelper)
+                : new GroupClass(count, width, depth, 0, this.textureHelper);
             tmp.children.slice().forEach(child => {
                 const placed = placeObjectSafely(child, randomPosFunc, minDist);
                 if (placed) {

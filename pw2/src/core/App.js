@@ -36,6 +36,12 @@ class App {
             controlsEnabled: true,
             underwaterFogDensity: 0.02
         }
+
+        // Picking
+        this.raycaster = new THREE.Raycaster();
+        this.mouse = new THREE.Vector2();
+        this.selectedObject = null;
+        this.selectionHelper = null;
     }
     /**
      * initializes the application
@@ -72,7 +78,128 @@ class App {
         // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this), false);
 
+        // Mouse picking
+        window.addEventListener('pointerdown', this.onPointerDown.bind(this));
+
         this.clock = new THREE.Clock();
+    }
+
+    onPointerDown(event) {
+        // If raycasting is disabled via GUI/Contents, do nothing
+        if (!this.contents || this.contents.raycastingEnabled === false) {
+            return;
+        }
+
+        // Calculate mouse position in normalized device coordinates
+        this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        this.raycaster.setFromCamera(this.mouse, this.activeCamera);
+
+        let intersects = [];
+        if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+            // Use BVH for picking
+            intersects = this.contents.bvh.raycast(this.raycaster);
+        } else {
+            // Brute force picking
+            intersects = this.raycaster.intersectObjects(this.scene.children, true);
+        }
+
+        if (intersects.length > 0) {
+            // Find the first object that is a Mesh or has a Mesh child
+            // The BVH returns the object itself (which might be a Group like ComplexFish)
+            // The standard raycaster returns intersections with Meshes
+            
+            let hitObject = null;
+            
+            if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+                // BVH returns the object directly (e.g. ComplexFish instance)
+                if (intersects.length > 0) {
+                    hitObject = intersects[0].object;
+                }
+            } else {
+                // Standard raycaster returns { object: Mesh, ... }
+                const hit = intersects.find(i => i.object.isMesh);
+                if (hit) {
+                    // Traverse up to find a meaningful parent
+                    let obj = hit.object;
+                    while(obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
+                        // FIX: Check for userData.radius (our collision flag) OR specific class names
+                        // This ensures Rocks, Corals, Plants are also selectable
+                        if (obj.userData.radius !== undefined || 
+                            ['ComplexFish', 'Submarine', 'Jellyfish', 'Coral1', 'Coral2', 'Plant1', 'Plant2', 'Rock1', 'Rock2'].includes(obj.constructor.name)) {
+                            break;
+                        }
+                        obj = obj.parent;
+                    }
+                    hitObject = obj;
+                }
+            }
+
+            if (hitObject) {
+                this.selectObject(hitObject);
+            } else {
+                this.deselectObject();
+            }
+        } else {
+            this.deselectObject();
+        }
+    }
+
+    selectObject(object) {
+        if (this.selectedObject === object) return;
+        
+        this.deselectObject();
+        
+        this.selectedObject = object;
+        console.log("Selected:", object);
+
+        // Create a visual helper
+        this.selectionHelper = new THREE.BoxHelper(object, 0xffff00);
+        this.scene.add(this.selectionHelper);
+        
+        // Recursive highlight for all child meshes
+        object.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach(mat => {
+                    if (mat.emissive) {
+                        // Handle shared materials safely
+                        mat.userData = mat.userData || {};
+                        if (!mat.userData.isHighlighted) {
+                            mat.userData.originalEmissive = mat.emissive.clone();
+                            mat.userData.isHighlighted = true;
+                            mat.emissive.setHex(0x555555);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    deselectObject() {
+        if (this.selectedObject) {
+            // Restore material recursively
+            this.selectedObject.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    const materials = Array.isArray(child.material) ? child.material : [child.material];
+                    materials.forEach(mat => {
+                        if (mat.userData && mat.userData.isHighlighted) {
+                            mat.emissive.copy(mat.userData.originalEmissive);
+                            mat.userData.isHighlighted = false;
+                            delete mat.userData.originalEmissive;
+                        }
+                    });
+                }
+            });
+            this.selectedObject = null;
+        }
+        
+        if (this.selectionHelper) {
+            this.scene.remove(this.selectionHelper);
+            this.selectionHelper.dispose();
+            this.selectionHelper = null;
+        }
     }
 
     /**

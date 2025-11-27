@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 class Plant2 extends THREE.Object3D {
-    constructor(randomColor, gemometry = 4) {
+    constructor(randomColor, gemometry = 4, textureHelper = null) {
         super();
 
     // L-system parameters and scale
@@ -9,7 +9,7 @@ class Plant2 extends THREE.Object3D {
     this.baseRadius = 0.025;
     this.degreeSpan = 34;
     this.height = 0.4; // base length for segments
-    this.geometry = gemometry; // number of radial segments for branch geometry
+    this.radialSegments = gemometry; // number of radial segments for branch geometry
 
     // Palette: coral/orange tones. `randomColor` tweaks HSL within the range.
     const hue = THREE.MathUtils.lerp(0.01, 0.09, randomColor); 
@@ -34,8 +34,12 @@ class Plant2 extends THREE.Object3D {
         };
 
         // reusable geometries/materials to avoid recreating them
-        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
+        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.radialSegments, 1);
         this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed2');
+
+        // Set radius for BVH optimization
+        this.userData.radius = 0.5;
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);

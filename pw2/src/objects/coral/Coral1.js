@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Bubble } from '../Bubble.js';
 
 class Coral1 extends THREE.Object3D {
-    constructor(RandomColor) {
+    constructor(RandomColor, textureHelper = null) {
         super();
         this.segments = 16;
         this.branchCount = 6;
@@ -24,7 +24,6 @@ class Coral1 extends THREE.Object3D {
         this.add(this._bubblesGroup);
         this.createBubbles(this._bubbleMax);  // create bubble instances
 
-
         // derive colors from RandomColor 
         const jitter = (RandomColor - 0.5) * 0.08; 
         const baseHue = THREE.MathUtils.lerp(330 / 360, 12 / 360, RandomColor);
@@ -42,8 +41,16 @@ class Coral1 extends THREE.Object3D {
             metalness: 0.0,
             emissive: baseColor.clone().multiplyScalar(0.06),
             emissiveIntensity: 0.08,
+            side: THREE.DoubleSide
         });
-
+        if (textureHelper) {
+            textureHelper.applyTextureToMaterial(this.baseMaterial, 'coralbase', {
+                displacementMap: 'coralbase',
+                displacementScale: 0.15,
+                bumpMap: 'coralbase',
+                bumpScale: 0.2
+            });
+        }
         // tube materials (outer/inner) kept separate so each coral has consistent but distinct tube colors
         this.outerTubeMaterial = new THREE.MeshStandardMaterial({
             color: outerColor,
@@ -53,6 +60,7 @@ class Coral1 extends THREE.Object3D {
             emissiveIntensity: 0.09,
             side: THREE.DoubleSide
         });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTubeMaterial, 'spongeloop');
 
         this.innerTubeMaterial = new THREE.MeshStandardMaterial({
             color: innerColor,
@@ -62,6 +70,10 @@ class Coral1 extends THREE.Object3D {
             emissiveIntensity: 0.06,
             side: THREE.DoubleSide
         });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.innerTubeMaterial, 'seasponge');
+
+        // Set radius for BVH optimization
+        this.userData.radius = 1.5;
 
         this.buildBase();
         this.buildCylinders();
@@ -193,7 +205,7 @@ class Coral1 extends THREE.Object3D {
 
     buildBase() {
         // Create an irregular, organic base for the coral
-        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 16, 12);
+        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 64, 48); 
         
         // Flatten the sphere to create a base shape
         const positions = baseGeometry.attributes.position;
@@ -216,9 +228,10 @@ class Coral1 extends THREE.Object3D {
         
         baseGeometry.attributes.position.needsUpdate = true;
         baseGeometry.computeVertexNormals();
-                
+
         const base = new THREE.Mesh(baseGeometry, this.baseMaterial);
         base.position.y = 0.08;
+        
         this.add(base);
     }
 

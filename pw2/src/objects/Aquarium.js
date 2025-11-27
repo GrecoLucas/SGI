@@ -3,7 +3,7 @@ import { Terrain } from './Terrain.js';
 import { LifeGroup } from './groups/LifeGroup.js';
 
 class Aquarium {
-    constructor(width, height, depth, thickness) {
+    constructor(width, height, depth, thickness, textureHelper = null) {
 
         this.group = new THREE.Group();
 
@@ -16,10 +16,13 @@ class Aquarium {
         this.thickness = thickness;
         this.numCorals = 24;
         this.numBubbles = 10;
-        this.numLifes = 10;
+        this.numLifes = 18;
         this.terrain = null;
         this.visible = true;
         this.wallGroups = [];
+
+        // texture helper
+        this.textureHelper = textureHelper;
 
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
@@ -60,9 +63,20 @@ class Aquarium {
             metalness: 0.8
         });
 
+        // Apply sand texture with mipmaps and bump; anisotropy set globally in TextureHelper
+        if (this.textureHelper) {
+            this.textureHelper.applyTextureToMaterial(this.SandMaterial, 'sand', {
+                repeat: { x: 5, y: 5 },
+                colorSpace: THREE.SRGBColorSpace
+            });
+        }
+
+        // Lighter sand color
+        this.SandMaterial.color.set(0xfff8dc);
+
         this.buildWalls();
         this.buildBottom();
-        this.buildSand();
+        this.buildSand(this.textureHelper);
         this.buildWater();
 
         this.setWallsVisible(true);
@@ -257,16 +271,17 @@ class Aquarium {
         this.group.add(mesh);
     }
 
-    buildSand() {
+    buildSand(textureHelper) {
+        // thin sand layer sitting on top of the bottom, inside the frame
         const innerWidth = Math.max(0, this.width - 2 * this.thickness - 0.02);
         const innerDepth = Math.max(0, this.depth - 2 * this.thickness - 0.02);
         const waterHeight = Math.max(0, this.height - this.thickness - 0.2);
 
-        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals);
+        this.terrain = new Terrain(innerWidth, innerDepth, this.SandMaterial, this.numCorals, textureHelper);
         this.terrain.group.position.y = this.thickness;
         this.group.add(this.terrain.group);
 
-        this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05);
+        this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05, textureHelper);
         this.lifeGroup.position.y = this.thickness;
         this.group.add(this.lifeGroup);
     }
