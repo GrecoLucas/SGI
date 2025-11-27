@@ -112,7 +112,8 @@ class Aquarium {
         const surfaceYPos = t + waterHeight;
 
         // Use higher segment count for smooth ripple animation
-        const surfaceGeometry = new THREE.PlaneGeometry(innerWidth, innerDepth, 64, 64);
+        // const surfaceGeometry = new THREE.PlaneGeometry(innerWidth, innerDepth, 64, 64);
+        const surfaceGeometry = new THREE.PlaneGeometry(innerWidth, innerDepth, 64 * 4, 64 * 4);
 
         // Create a simple ripple shader material
         const surfaceMaterial = new THREE.ShaderMaterial({
@@ -120,31 +121,36 @@ class Aquarium {
                 time: { value: 0.0 },
                 waterColor: { value: new THREE.Color(0x4a9dbf) },
                 opacity: { value: 0.4 },
-                waveAmplitude: { value: 0.02 }, // Small ripples
-                waveFrequency: { value: 3.0 },
-                waveSpeed: { value: 0.8 },
+                waveHeight: { value: 0.15 },      // How tall the waves are
+                waveFrequency: { value: 2.0 },    // How many waves (lower = broader waves)
+                waveSpeed: { value: 0.9 },        // How fast waves move
             },
             vertexShader: `
                 uniform float time;
-                uniform float waveAmplitude;
+                uniform float waveHeight;
                 uniform float waveFrequency;
                 uniform float waveSpeed;
-                
                 varying vec3 vPosition;
                 
                 void main() {
                     vPosition = position;
                     
-                    // Create ripple effect using sine waves
-                    float wave1 = sin(position.x * waveFrequency + time * waveSpeed) * waveAmplitude;
-                    float wave2 = sin(position.y * waveFrequency * 0.8 + time * waveSpeed * 0.7) * waveAmplitude * 0.6;
-                    float wave3 = cos(position.x * waveFrequency * 0.5 + position.y * waveFrequency * 0.5 + time * waveSpeed * 0.5) * waveAmplitude * 0.4;
+                    // Create smooth, multi-directional waves
+                    // Wave moving diagonally (northeast direction)
+                    float wave1 = sin(position.x * waveFrequency + position.y * waveFrequency * 0.7 + time * waveSpeed) * waveHeight;
                     
-                    // Combine waves for natural look
-                    float displacement = wave1 + wave2 + wave3;
+                    // Wave moving in opposite diagonal (northwest direction)
+                    float wave2 = sin(-position.x * waveFrequency * 0.8 + position.y * waveFrequency + time * waveSpeed * 0.8) * waveHeight * 0.8;
+                    
+                    // Circular ripple from center
+                    float dist = length(position.xy);
+                    float wave3 = sin(dist * waveFrequency * 1.5 - time * waveSpeed * 1.2) * waveHeight * 0.6;
+                    
+                    // Combine all waves
+                    float height = wave1 + wave2 + wave3;
                     
                     vec3 newPosition = position;
-                    newPosition.z += displacement; // Z is up after rotation
+                    newPosition.z += height; // Z is up after rotation
                     
                     gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
                 }
@@ -152,15 +158,10 @@ class Aquarium {
             fragmentShader: `
                 uniform vec3 waterColor;
                 uniform float opacity;
-                
                 varying vec3 vPosition;
                 
                 void main() {
-                    // Subtle color variation based on position
-                    float colorVariation = sin(vPosition.x * 0.5) * 0.1 + sin(vPosition.y * 0.5) * 0.1;
-                    vec3 finalColor = waterColor + vec3(colorVariation);
-                    
-                    gl_FragColor = vec4(finalColor, opacity);
+                    gl_FragColor = vec4(waterColor, opacity);
                 }
             `,
             transparent: true,

@@ -1,6 +1,6 @@
-import { Coral1 } from '../objects/coral/Coral1.js';
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
+import { Coral1 } from '../objects/coral/Coral1.js';
 import { BlenderFish } from '../objects/life/BlenderFish.js';
 import { ComplexFish } from '../objects/life/ComplexFish.js';
 import { Jellyfish } from '../objects/life/Jellyfish.js';
@@ -46,7 +46,7 @@ class Contents {
 
         // BVH acceleration
         this.useBVH = false;
-        
+
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
@@ -268,6 +268,8 @@ class Contents {
         delta = Math.min(delta, 1 / 60);
         const oldDelta = 0.5;
 
+        this.aquarium.updateWater(delta);
+
         // 1 - update submarine first
         if (this.submarine && typeof this.submarine.update === 'function') {
             this.submarine.update(delta);
@@ -308,7 +310,7 @@ class Contents {
         if (this.bubbleMachineEnabled) {
             this.aquarium?.object3D?.traverse?.((obj) => {
                 if (obj instanceof Coral1 && typeof obj.update === 'function') {
-                    try { obj._emitBubbles = true; } catch (e) {}
+                    try { obj._emitBubbles = true; } catch (e) { }
                     obj.update();
                 }
             });
@@ -323,11 +325,11 @@ class Contents {
                 // Shoal: use update(delta, obstacles)
                 if (obj instanceof Shoal) {
                     obj.update(delta, obstacles, this.useBVH);
-                for (const fish of obj.children) {
-                    fish["update"](elapsedTime, obstacles);
+                    for (const fish of obj.children) {
+                        fish["update"](elapsedTime, obstacles);
+                    }
+                    continue;
                 }
-                continue;
-            }
                 // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
                 if (obj instanceof ComplexFish) {
                     if (typeof obj.stepMovement === 'function') {
@@ -363,7 +365,7 @@ class Contents {
                 // }
             }
         }
-            
+
         // 5 - update plants and terrain
         const terrain = this.aquarium?.terrain;
         if (terrain) {
@@ -384,7 +386,7 @@ class Contents {
                 });
             }
         }
-        }
+    }
 
     /**
      * Sets wireframe mode for all materials in the scene
