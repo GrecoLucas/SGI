@@ -114,26 +114,23 @@ class Terrain {
     }
 
     getHeightAt(x, z) {
-        if (!this.heightGrid) return this.MinHeight;
-        let u = (x + this.width / 2) / this.width * (this.hmW - 1);
-        let v = (z + this.depth / 2) / this.depth * (this.hmH - 1);
-        u = Math.max(0, Math.min(this.hmW - 1, u));
-        v = Math.max(0, Math.min(this.hmH - 1, v));
-        const i0 = Math.floor(u), j0 = Math.floor(v);
-        const i1 = Math.min(i0 + 1, this.hmW - 1), j1 = Math.min(j0 + 1, this.hmH - 1);
-        const s = u - i0, t = v - j0;
-        const g = this.heightGrid;
-        return (1 - t) * ((1 - s) * g[j0 * this.hmW + i0] + s * g[j0 * this.hmW + i1])
-            + t * ((1 - s) * g[j1 * this.hmW + i0] + s * g[j1 * this.hmW + i1]);
+        // Convert world position to grid index
+        const ix = Math.round((x + this.width / 2) / this.width * (this.hmW - 1));
+        const iz = Math.round((z + this.depth / 2) / this.depth * (this.hmH - 1));
+
+        // Return minimum height if out of bounds
+        if (ix < 0 || ix >= this.hmW || iz < 0 || iz >= this.hmH) return this.MinHeight;
+        
+        return this.heightGrid[iz * this.hmW + ix];
     }
 
     getNormalAt(x, z) {
-        if (!this.heightGrid) return new THREE.Vector3(0, 1, 0);
-        const dx = this.width / (this.hmW - 1);
-        const dz = this.depth / (this.hmH - 1);
-        const dhdx = (this.getHeightAt(x + dx, z) - this.getHeightAt(x - dx, z)) / (2 * dx);
-        const dhdz = (this.getHeightAt(x, z + dz) - this.getHeightAt(x, z - dz)) / (2 * dz);
-        return new THREE.Vector3(-dhdx, 1, -dhdz).normalize();
+        const step = 0.5;
+        // Estimate normal using finite differences
+        const slopeX = this.getHeightAt(x - step, z) - this.getHeightAt(x + step, z);
+        const slopeZ = this.getHeightAt(x, z - step) - this.getHeightAt(x, z + step);
+
+        return new THREE.Vector3(slopeX, 2 * step, slopeZ).normalize();
     }
 
     // Scatter-only placement with collision avoidance and 3 tries
