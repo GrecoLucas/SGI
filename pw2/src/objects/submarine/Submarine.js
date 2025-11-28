@@ -72,6 +72,13 @@ export class Submarine extends THREE.Group {
                 this._loadedModel = gltf.scene;
                 this._loadedModel.scale.set(2.5, 2.5, 2.5);
                 this._loadedModel.position.set(0, 0, 0);
+
+                gltf.scene.traverse( function( node ) {
+
+                    if (node instanceof THREE.Mesh) { node.castShadow = true; node.receiveShadow = true; }
+
+                } );
+
                 this.add(this._loadedModel);
 
                 // If there are animations, set up the mixer
@@ -193,79 +200,6 @@ export class Submarine extends THREE.Group {
         backHemisphere.position.z = -bodyLength / 2;
         backHemisphere.rotation.x = -Math.PI / 2;
         this.add(backHemisphere);
-    }
-
-    createHatch(material) {
-        // Vertical cylinder for the hatch
-        const hatchHeight = 0.4;
-        const hatchRadius = 0.2;
-
-        const hatchGeometry = new THREE.CylinderGeometry(
-            hatchRadius,
-            hatchRadius,
-            hatchHeight,
-            32
-        );
-        const hatch = new THREE.Mesh(hatchGeometry, material);
-        // Position on top of the submarine body
-        hatch.position.y = 0.5 + hatchHeight / 2;
-        hatch.position.z = -0.5; // Slightly towards the back
-        this.add(hatch);
-
-        // Add a small cap on top of the hatch
-        const capGeometry = new THREE.CylinderGeometry(
-            hatchRadius * 1.2,
-            hatchRadius * 1.2,
-            0.05,
-            32
-        );
-        const cap = new THREE.Mesh(capGeometry, material);
-        cap.position.y = 0.5 + hatchHeight + 0.025;
-        cap.position.z = -0.5;
-        this.add(cap);
-    }
-
-    createPeriscope(material) {
-        // L-shaped periscope tube
-        const tubeRadius = 0.05;
-
-        // Vertical part of the periscope
-        const verticalHeight = 0.8;
-        const verticalGeometry = new THREE.CylinderGeometry(
-            tubeRadius,
-            tubeRadius,
-            verticalHeight,
-            16
-        );
-        const verticalTube = new THREE.Mesh(verticalGeometry, material);
-        verticalTube.position.y = 0.5 + verticalHeight / 2;
-        verticalTube.position.z = 0.8; // Towards the front
-        this.add(verticalTube);
-
-        // Horizontal part of the periscope (at the top)
-        const horizontalLength = 0.3;
-        const horizontalGeometry = new THREE.CylinderGeometry(
-            tubeRadius,
-            tubeRadius,
-            horizontalLength,
-            16
-        );
-        const horizontalTube = new THREE.Mesh(horizontalGeometry, material);
-        horizontalTube.rotation.x = Math.PI / 2;
-        horizontalTube.position.y = 0.5 + verticalHeight;
-        horizontalTube.position.z = 0.8 + horizontalLength / 2;
-        this.add(horizontalTube);
-
-        // Small periscope lens/cap at the end
-        const lensGeometry = new THREE.SphereGeometry(tubeRadius * 1.5, 16, 16);
-        const lensMaterial = new THREE.MeshPhongMaterial({
-            color: 0x333333,
-            shininess: 80
-        });
-        const lens = new THREE.Mesh(lensGeometry, lensMaterial);
-        lens.position.y = 0.5 + verticalHeight;
-        lens.position.z = 0.8 + horizontalLength;
-        this.add(lens);
     }
 
     /**

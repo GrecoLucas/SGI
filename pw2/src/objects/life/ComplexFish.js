@@ -196,6 +196,8 @@ export default class ComplexFish extends THREE.Object3D {
 
         // Use SkinnedMesh instead of regular Mesh
         this.mesh = new THREE.SkinnedMesh(this.geometry, this.material);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
         const x = getRandomBetweenInclusive(1, 3)
         if (textureHelper) textureHelper.applyTextureToMaterial(this.material, `fish${x}`);        
         this.add(this.mesh);

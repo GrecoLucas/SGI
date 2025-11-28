@@ -31,6 +31,7 @@ class Plant1 extends THREE.Object3D {
         // reusable geometries/materials to avoid recreating them
         this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.radialSegments, 1);
         this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
+            
         this._branchMat.needsUpdate = true;
         if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed');
 
@@ -138,7 +139,7 @@ class Plant1 extends THREE.Object3D {
         });
 
         const mesh = new THREE.Mesh(mergedGeometry, this._noiseMat);
-        mesh.castShadow = false;
+        mesh.castShadow = true;
         mesh.receiveShadow = true;
 
         // store mesh and original positions for CPU deformation

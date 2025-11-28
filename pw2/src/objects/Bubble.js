@@ -26,6 +26,8 @@ class Bubble extends THREE.Object3D {
         });
 
         this.mesh = new THREE.Mesh(geometry, material);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
         this.add(this.mesh);
 
     // Upward speed

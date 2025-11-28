@@ -26,6 +26,7 @@ class Terrain {
         this.group = new THREE.Group();
         const baseGeom = new THREE.BufferGeometry();
         this.mesh = new THREE.Mesh(baseGeom, this.material);
+        this.mesh.receiveShadow = true;
         this.mesh.rotation.x = -Math.PI / 2;
         this.mesh.receiveShadow = true;
         this.group.add(this.mesh);
