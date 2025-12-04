@@ -14,8 +14,6 @@ class Aquarium {
         this.wallHeight = height * 1.1;
         this.depth = depth;
         this.thickness = thickness;
-        this.numCorals = 24;
-        this.numBubbles = 10;
         this.numLifes = 18;
         this.terrain = null;
         this.visible = true;

@@ -121,6 +121,17 @@ class Contents {
 
         // enable raycasting
         this.raycastingEnabled = false;
+
+        // Terrain item counts
+        this.rocksCount = 8;
+        this.coralsCount = 20;
+        this.plantsCount = 12;
+    }
+
+    updateTerrainItems() {
+        if (this.aquarium && this.aquarium.terrain) {
+            this.aquarium.terrain.updateCounts(this.rocksCount, this.coralsCount, this.plantsCount);
+        }
     }
 
     // this.opacity = 0.5;

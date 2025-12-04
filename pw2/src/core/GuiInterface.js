@@ -421,6 +421,22 @@ class GuiInterface {
         waterFolder.close();
     }
 
+    terrainFolder() {
+        const terrainFolder = this.datgui.addFolder('Terrain');
+
+        const updateTerrain = () => {
+            if (this.contents && typeof this.contents.updateTerrainItems === 'function') {
+                this.contents.updateTerrainItems();
+            }
+        };
+
+        terrainFolder.add(this.contents, 'rocksCount', 0, 80, 1).name('Rocks').onChange(updateTerrain);
+        terrainFolder.add(this.contents, 'coralsCount', 0, 80, 1).name('Corals').onChange(updateTerrain);
+        terrainFolder.add(this.contents, 'plantsCount', 0, 80, 1).name('Plants').onChange(updateTerrain);
+
+        terrainFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -428,6 +444,7 @@ class GuiInterface {
         this.axisFolder()
         this.cameraFolder()
         this.aquariumFolder()
+        this.terrainFolder()
         this.lightFolder()
         this.renderingFolder()
         this.fishFolder()
