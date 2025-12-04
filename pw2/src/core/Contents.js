@@ -1,3 +1,5 @@
+
+
 import * as THREE from 'three';
 import { Aquarium } from '../objects/Aquarium.js';
 import { Coral1 } from '../objects/coral/Coral1.js';
@@ -27,7 +29,6 @@ class Contents {
         this.aquariumEnabled = true;
         this.aquariumScale = 1.0;
         this.aquarium = null;
-        this.enableWalls = true;
 
         // Axis
         this.axisEnabled = false;
@@ -65,9 +66,6 @@ class Contents {
         };
 
         this.lights = null;
-
-        // Bubble machine enabled
-        this.bubbleMachineEnabled = true;
 
         // Complex fish parameters
         this.headLength = 1.0;
@@ -121,6 +119,18 @@ class Contents {
 
         // enable raycasting
         this.raycastingEnabled = false;
+
+        // Visibility toggles for different object types
+        this.fishVisible = true;
+        this.submarineVisible = true;
+        this.waterVisible = true;
+        this.jellyfishVisible = true;
+        this.plantsVisible = true;
+        this.bubblesVisible = true;
+        this.groundVisible = true;
+        this.rocksVisible = true;
+        this.coralVisible = true;
+        this.wallsVisible = true;
     }
 
     // this.opacity = 0.5;
@@ -148,7 +158,7 @@ class Contents {
         this.app.scene.add(this.skySphere.object3D);
 
         if (typeof this.aquarium.setWallsVisible === 'function') {
-            this.aquarium.setWallsVisible(this.enableWalls);
+            this.aquarium.setWallsVisible(this.wallsVisible);
         }
 
         this._registerFishHelpers(this.aquarium?.lifeGroup);
@@ -298,6 +308,41 @@ class Contents {
 
         this.aquarium.updateWater(delta);
 
+        // Apply visibility settings
+        if (this.submarine) {
+            this.submarine.visible = this.submarineVisible;
+        }
+
+        // Apply water visibility
+        if (this.aquarium && typeof this.aquarium.setWaterVisible === 'function') {
+            this.aquarium.setWaterVisible(this.waterVisible);
+        }
+
+        // Apply walls visibility
+        if (this.aquarium && typeof this.aquarium.setWallsVisible === 'function') {
+            this.aquarium.setWallsVisible(this.wallsVisible);
+        }
+
+        // Apply terrain components visibility
+        if (this.aquarium && this.aquarium.terrain) {
+            const terrain = this.aquarium.terrain;
+
+            // Ground (terrain mesh)
+            if (terrain.mesh) {
+                terrain.mesh.visible = this.groundVisible;
+            }
+
+            // Rocks
+            if (terrain.rocksGroup) {
+                terrain.rocksGroup.visible = this.rocksVisible;
+            }
+
+            // Coral
+            if (terrain.coralsGroup) {
+                terrain.coralsGroup.visible = this.coralVisible;
+            }
+        }
+
         // keep skySphere centered on the active camera so camera is always inside it
         const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
         if (this.skySphere && cam) {
@@ -400,7 +445,7 @@ class Contents {
         this.lights?.update(this.lightOptions);
 
         // Update bubbles via Coral1 instances
-        if (this.bubbleMachineEnabled) {
+        if (this.bubblesVisible) {
             this.aquarium?.object3D?.traverse?.((obj) => {
                 if (obj instanceof Coral1 && typeof obj.update === 'function') {
                     try { obj._emitBubbles = true; } catch (e) { }
@@ -417,6 +462,7 @@ class Contents {
             for (const obj of lifeGroup.children) {
                 // Shoal: use update(delta, obstacles, bvhTree)
                 if (obj instanceof Shoal) {
+                    obj.visible = this.fishVisible;
                     // Pass the global BVH tree instead of just a boolean
                     obj.update(delta, obstacles, bvhTree);
                     for (const fish of obj.children) {
@@ -426,6 +472,7 @@ class Contents {
                 }
                 // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
                 if (obj instanceof ComplexFish) {
+                    obj.visible = this.fishVisible;
                     if (typeof obj.stepMovement === 'function') {
                         obj.stepMovement(delta, obstacles);
                     }
@@ -437,6 +484,7 @@ class Contents {
                 }
                 // Jellyfish: specific update
                 if (obj instanceof Jellyfish) {
+                    obj.visible = this.jellyfishVisible;
                     obj.update(oldDelta, {
                         spinEnabled: this.jellyTentacleSpinEnabled,
                         spinSpeed: this.jellyTentacleSpinSpeed
@@ -444,14 +492,14 @@ class Contents {
                     continue;
                 }
                 if (obj instanceof BlenderFish) {
+                    obj.visible = this.fishVisible;
                     obj.update(elapsedTime);
                     continue;
                 }
                 // if (obj instanceof BlenderFish) {
                 //     // if (typeof obj.stepMovement === 'function') {
                 //     //     obj.stepMovement(delta, obstacles);
-                //     // }
-                //     // also updates internal bone animation
+                //     // }\n                //     // also updates internal bone animation
                 //     if (typeof obj.update === 'function') {
                 //         obj.update(elapsedTime);
                 //     }
@@ -463,6 +511,11 @@ class Contents {
         // 5 - update plants and terrain
         const terrain = this.aquarium?.terrain;
         if (terrain) {
+            // Apply plants visibility
+            if (terrain.plantsGroup) {
+                terrain.plantsGroup.visible = this.plantsVisible;
+            }
+
             if (this.plantSwayEnabled && terrain.plantsGroup) {
                 terrain.plantsGroup.children.forEach((child) => {
                     if (child instanceof THREE.LOD) {

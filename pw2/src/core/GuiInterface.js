@@ -98,20 +98,6 @@ class GuiInterface {
             }
         });
 
-        aquariumFolder.add(this.contents, 'bubbleMachineEnabled', true).name('bubbles enabled').onChange((v) => {
-            // Contents.update() will apply visibility on next frame, but we can apply immediately
-            if (this.contents && this.contents.aquarium && this.contents.aquarium.bubbleMachine) {
-                this.contents.aquarium.bubbleMachine.visible = !!v;
-            }
-        });
-
-        // Enable/disable aquarium walls (glass + frame)
-        aquariumFolder.add(this.contents, 'enableWalls', true).name('walls enabled').onChange((v) => {
-            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.setWallsVisible === 'function') {
-                this.contents.aquarium.setWallsVisible(!!v);
-            }
-        });
-
         aquariumFolder.close();
     }
 
@@ -421,6 +407,82 @@ class GuiInterface {
         waterFolder.close();
     }
 
+    visibilityFolder() {
+        const visibilityFolder = this.datgui.addFolder('Visibility');
+
+        // Fish visibility toggle
+        visibilityFolder.add(this.contents, 'fishVisible')
+            .name('fish')
+            .onChange((v) => {
+                console.log(`Fish visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Submarine visibility toggle
+        visibilityFolder.add(this.contents, 'submarineVisible')
+            .name('submarine')
+            .onChange((v) => {
+                console.log(`Submarine visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Water visibility toggle
+        visibilityFolder.add(this.contents, 'waterVisible')
+            .name('water')
+            .onChange((v) => {
+                console.log(`Water visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Jellyfish visibility toggle
+        visibilityFolder.add(this.contents, 'jellyfishVisible')
+            .name('jellyfish')
+            .onChange((v) => {
+                console.log(`Jellyfish visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Plants visibility toggle
+        visibilityFolder.add(this.contents, 'plantsVisible')
+            .name('plants')
+            .onChange((v) => {
+                console.log(`Plants visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Bubbles visibility toggle
+        visibilityFolder.add(this.contents, 'bubblesVisible')
+            .name('bubbles')
+            .onChange((v) => {
+                console.log(`Bubbles visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Walls visibility toggle
+        visibilityFolder.add(this.contents, 'wallsVisible')
+            .name('walls')
+            .onChange((v) => {
+                console.log(`Walls visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Ground visibility toggle
+        visibilityFolder.add(this.contents, 'groundVisible')
+            .name('ground')
+            .onChange((v) => {
+                console.log(`Ground visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Rocks visibility toggle
+        visibilityFolder.add(this.contents, 'rocksVisible')
+            .name('rocks')
+            .onChange((v) => {
+                console.log(`Rocks visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        // Coral visibility toggle
+        visibilityFolder.add(this.contents, 'coralVisible')
+            .name('coral')
+            .onChange((v) => {
+                console.log(`Coral visibility: ${v ? 'visible' : 'hidden'}`);
+            });
+
+        visibilityFolder.open();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -437,6 +499,7 @@ class GuiInterface {
         this.accelerationFolder()
         this.raycastingFolder()
         this.waterFolder()
+        this.visibilityFolder()
     }
 }
 export { GuiInterface };
