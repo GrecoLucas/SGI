@@ -483,12 +483,23 @@ class GuiInterface {
         visibilityFolder.open();
     }
 
+    depthOfFieldFolder() {
+        const dofFolder = this.datgui.addFolder('Depth of Field (FreeFly)');
+
+        dofFolder.add(this.app.dofParams, 'focus', 0.0, 100.0, 0.1).name('focus distance');
+        dofFolder.add(this.app.dofParams, 'aperture', 0, 0.01, 0.00001).name('aperture');
+        dofFolder.add(this.app.dofParams, 'maxblur', 0.0, 0.1, 0.001).name('max blur');
+
+        dofFolder.open();
+    }
+
     /**
      * Initialize the gui interface
      */
     init() {
         this.axisFolder()
         this.cameraFolder()
+        this.depthOfFieldFolder()
         this.aquariumFolder()
         this.lightFolder()
         this.renderingFolder()

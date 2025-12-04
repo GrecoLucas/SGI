@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Stats from 'three/addons/libs/stats.module.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
@@ -41,7 +44,18 @@ class App {
         this.raycaster = new THREE.Raycaster();
         this.mouse = new THREE.Vector2();
         this.selectedObject = null;
+        this.selectedObject = null;
         this.selectionHelper = null;
+
+        // DoF params
+        this.dofParams = {
+            focus: 10.0,
+            aperture: 0.0001,
+            maxblur: 0.01
+        };
+        this.composer = null;
+        this.renderPass = null;
+        this.bokehPass = null;
     }
     /**
      * initializes the application
@@ -85,6 +99,18 @@ class App {
         window.addEventListener('pointerdown', this.onPointerDown.bind(this));
 
         this.clock = new THREE.Clock();
+
+        // Initialize EffectComposer for DoF
+        this.composer = new EffectComposer(this.renderer);
+        this.renderPass = new RenderPass(this.scene, this.cameras['FreeFly']);
+        this.composer.addPass(this.renderPass);
+
+        this.bokehPass = new BokehPass(this.scene, this.cameras['FreeFly'], {
+            focus: this.dofParams.focus,
+            aperture: this.dofParams.aperture,
+            maxblur: this.dofParams.maxblur
+        });
+        this.composer.addPass(this.bokehPass);
     }
 
     onPointerDown(event) {
@@ -112,9 +138,9 @@ class App {
             // Find the first object that is a Mesh or has a Mesh child
             // The BVH returns the object itself (which might be a Group like ComplexFish)
             // The standard raycaster returns intersections with Meshes
-            
+
             let hitObject = null;
-            
+
             if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
                 // BVH returns the object directly (e.g. ComplexFish instance)
                 if (intersects.length > 0) {
@@ -126,10 +152,10 @@ class App {
                 if (hit) {
                     // Traverse up to find a meaningful parent
                     let obj = hit.object;
-                    while(obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
+                    while (obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
                         // FIX: Check for userData.radius (our collision flag) OR specific class names
                         // This ensures Rocks, Corals, Plants are also selectable
-                        if (obj.userData.radius !== undefined || 
+                        if (obj.userData.radius !== undefined ||
                             ['ComplexFish', 'Submarine', 'Jellyfish', 'Coral1', 'Coral2', 'Plant1', 'Plant2', 'Rock1', 'Rock2'].includes(obj.constructor.name)) {
                             break;
                         }
@@ -151,16 +177,16 @@ class App {
 
     selectObject(object) {
         if (this.selectedObject === object) return;
-        
+
         this.deselectObject();
-        
+
         this.selectedObject = object;
         console.log("Selected:", object);
 
         // Create a visual helper
         this.selectionHelper = new THREE.BoxHelper(object, 0xffff00);
         this.scene.add(this.selectionHelper);
-        
+
         // Recursive highlight for all child meshes
         object.traverse((child) => {
             if (child.isMesh && child.material) {
@@ -197,7 +223,7 @@ class App {
             });
             this.selectedObject = null;
         }
-        
+
         if (this.selectionHelper) {
             this.scene.remove(this.selectionHelper);
             this.selectionHelper.dispose();
@@ -320,6 +346,9 @@ class App {
             this.activeCamera.aspect = window.innerWidth / window.innerHeight;
             this.activeCamera.updateProjectionMatrix();
             this.renderer.setSize(window.innerWidth, window.innerHeight);
+            if (this.composer) {
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            }
         }
     }
 
@@ -394,7 +423,14 @@ class App {
             }
         }
 
-        this.renderer.render(this.scene, this.activeCamera);
+        if (this.activeCameraName === 'FreeFly' && this.composer) {
+            this.bokehPass.uniforms['focus'].value = this.dofParams.focus;
+            this.bokehPass.uniforms['aperture'].value = this.dofParams.aperture;
+            this.bokehPass.uniforms['maxblur'].value = this.dofParams.maxblur;
+            this.composer.render();
+        } else {
+            this.renderer.render(this.scene, this.activeCamera);
+        }
 
         this.scene.traverse(obj => {
             if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
