@@ -12,6 +12,8 @@ class Aquarium {
         this.width = width;
         this.height = height;
         this.wallHeight = height * 1.1;
+        this.bottomWallHeight = 7.8;
+
         this.depth = depth;
         this.thickness = thickness;
         this.numCorals = 24;
@@ -72,7 +74,7 @@ class Aquarium {
         }
 
         // Lighter sand color
-        this.SandMaterial.color.set(0xfff8dc); 
+        this.SandMaterial.color.set(0xfff8dc);
         this.buildBottomWalls();
         this.SandMaterial.color.set(0xfff8dc);
 
@@ -266,16 +268,24 @@ class Aquarium {
 
     buildWalls() {
         const w = this.width;
-        const h = this.wallHeight;
+
         const d = this.depth;
         const t = this.thickness;
 
-        // Build four glass walls (original look preserved)
-        this.buildWall(w, h, t, 0, h / 2, d / 2 - t / 2, 0, true, this.GlassMaterial); // Back
-        this.buildWall(w, h, t, 0, h / 2, -d / 2 + t / 2, 0, true, this.GlassMaterial); // Front
+        // 1. Calculate remaining height for the glass
+        const bottomH = this.bottomWallHeight;
+        const glassH = Math.max(0.1, this.wallHeight - bottomH);
 
-        this.buildWall(d, h, t, -w / 2 + t / 2, h / 2, 0, Math.PI / 2, true, this.GlassMaterial); // Left
-        this.buildWall(d, h, t, w / 2 - t / 2, h / 2, 0, Math.PI / 2, true, this.GlassMaterial);  // Right
+        // 2. Calculate new Y position (stacked on top of bottomH)
+        // Center of glass = bottomHeight + (half of glassHeight)
+        const glassY = bottomH + (glassH / 2);
+
+        // Build four glass walls
+        this.buildWall(w, glassH, t, 0, glassY, d / 2 - t / 2, 0, true, this.GlassMaterial); // Back
+        this.buildWall(w, glassH, t, 0, glassY, -d / 2 + t / 2, 0, true, this.GlassMaterial); // Front
+
+        this.buildWall(d, glassH, t, -w / 2 + t / 2, glassY, 0, Math.PI / 2, true, this.GlassMaterial); // Left
+        this.buildWall(d, glassH, t, w / 2 - t / 2, glassY, 0, Math.PI / 2, true, this.GlassMaterial);  // Right
     }
 
     buildBottom() {
@@ -354,7 +364,7 @@ class Aquarium {
 
     buildBottomWalls() {
         const w = this.width;
-        const h = 7.8; 
+        const h = 7.8;
         const d = this.depth;
         const t = this.thickness;
 
