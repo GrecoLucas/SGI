@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Stats from 'three/addons/libs/stats.module.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 import { Contents } from './Contents.js';
@@ -111,6 +112,9 @@ class App {
             maxblur: this.dofParams.maxblur
         });
         this.composer.addPass(this.bokehPass);
+
+        const outputPass = new OutputPass();
+        this.composer.addPass(outputPass);
     }
 
     onPointerDown(event) {
