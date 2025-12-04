@@ -4,6 +4,7 @@ const vertexShader = `
 varying vec2 vUv;
 varying float vN;
 uniform float uTime, uAmp, uNoiseScale;
+uniform float uSwayStrength, uSwaySpeed, uSwayFrequency;
 
 // Hash simples para gerar aleatoriedade
 float hash(vec3 p) {
@@ -43,6 +44,15 @@ void main() {
     
     // Deslocamento dos vértices (Mantendo funcionalidade original)
     vec3 displaced = position + normal * ((vN - 0.5) * uAmp);
+
+    // Sway Animation (Wind)
+    if (uSwayStrength > 0.0) {
+        float y = max(0.0, position.y);
+        float sway = sin(y * uSwayFrequency + uTime * uSwaySpeed) * uSwayStrength * y;
+        displaced.x += sway;
+        displaced.z += sway * 0.5; // Add some depth to the sway
+    }
+
     gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
 }
 `;
@@ -85,7 +95,10 @@ export function makePerlinNoiseMaterial({
   noiseScale = 0.5,
   map = null,
   noiseStrength = 0.7,
-  noiseContrast = 0.9
+  noiseContrast = 0.9,
+  swayStrength = 0.0,
+  swaySpeed = 0.0,
+  swayFrequency = 0.0
 } = {}) {
   const mat = new THREE.ShaderMaterial({
     vertexShader,
@@ -99,7 +112,10 @@ export function makePerlinNoiseMaterial({
       uMap: { value: map },
       uUseMap: { value: map ? 1.0 : 0.0 },
       uNoiseStrength: { value: noiseStrength },
-      uNoiseContrast: { value: noiseContrast }
+      uNoiseContrast: { value: noiseContrast },
+      uSwayStrength: { value: swayStrength },
+      uSwaySpeed: { value: swaySpeed },
+      uSwayFrequency: { value: swayFrequency }
     }
   });
 

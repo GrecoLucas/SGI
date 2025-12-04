@@ -393,21 +393,7 @@ class Contents {
             }
         });
 
-        // 3 - update scene objects (Lights, Bubbles)
-        // if (this.aquarium) {
-        //     this.aquarium.visible = this.aquariumEnabled;
-        // }
         this.lights?.update(this.lightOptions);
-
-        // Update bubbles via Coral1 instances
-        if (this.bubbleMachineEnabled) {
-            this.aquarium?.object3D?.traverse?.((obj) => {
-                if (obj instanceof Coral1 && typeof obj.update === 'function') {
-                    try { obj._emitBubbles = true; } catch (e) { }
-                    obj.update();
-                }
-            });
-        }
 
         // this.blenderFish.update(elapsedTime);
 
@@ -461,25 +447,37 @@ class Contents {
         }
 
         // 5 - update plants and terrain
-        const terrain = this.aquarium?.terrain;
-        if (terrain) {
-            if (this.plantSwayEnabled && terrain.plantsGroup) {
-                terrain.plantsGroup.children.forEach((child) => {
-                    if (child instanceof THREE.LOD) {
-                        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
-                        if (cam) child.update(cam);
-                        if (child.levels && child.levels.length > 0) {
-                            const highObj = child.levels[0].object;
-                            if (highObj && typeof highObj['update'] === 'function') {
-                                highObj['update'](oldDelta, this.plantSwaySpeed);
+        if (elapsedTime % 0.05 < delta) {
+            const terrain = this.aquarium?.terrain;
+            if (terrain) {
+                if (this.plantSwayEnabled && terrain.plantsGroup) {
+                    terrain.plantsGroup.children.forEach((child) => {
+                        if (child instanceof THREE.LOD) {
+                            const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+                            if (cam) child.update(cam);
+                            if (child.levels && child.levels.length > 0) {
+                                const highObj = child.levels[0].object;
+                                if (highObj && typeof highObj['update'] === 'function') {
+                                    highObj['update'](oldDelta, this.plantSwaySpeed);
+                                }
                             }
+                        } else if (typeof child['update'] === 'function') {
+                            child['update'](oldDelta, this.plantSwaySpeed);
                         }
-                    } else if (typeof child['update'] === 'function') {
-                        child['update'](oldDelta, this.plantSwaySpeed);
+                    });
+                }
+            }
+            // Update bubbles via Coral1 instances
+            if (this.bubbleMachineEnabled) {
+                this.aquarium?.object3D?.traverse?.((obj) => {
+                    if (obj instanceof Coral1 && typeof obj.update === 'function') {
+                        try { obj._emitBubbles = true; } catch (e) { }
+                        obj.update();
                     }
                 });
             }
         }
+
     }
 
     /**
