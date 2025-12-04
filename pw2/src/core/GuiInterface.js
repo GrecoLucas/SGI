@@ -119,20 +119,20 @@ class GuiInterface {
         // camera selection
         const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine'];
         // create a proxy object so changing the dropdown triggers app logic
-        const cameraProxy = { activeCamera: this.app.activeCameraName || 'FreeFly' };
+        const cameraProxy = { activeCamera: this.app.cameraManager.activeCameraName || 'FreeFly' };
         cameraFolder.add(cameraProxy, 'activeCamera', cameraNames).name('active camera').onChange((val) => {
-            this.app.setActiveCamera(val);
+            this.app.cameraManager.setActiveCamera(val);
         });
 
         // controls enable/disable
-        cameraFolder.add(this.app.cameraOptions, 'controlsEnabled').name('controls enabled').onChange((v) => {
-            if (this.app.controls) this.app.controls.enabled = !!v;
+        cameraFolder.add(this.app.cameraManager.options, 'controlsEnabled').name('controls enabled').onChange((v) => {
+            if (this.app.cameraManager.controls) this.app.cameraManager.controls.enabled = !!v;
         });
 
         // underwater fog density 
-        cameraFolder.add(this.app.cameraOptions, 'underwaterFogDensity', 0.0, 0.2, 0.005).name('underwater fog').onChange((v) => {
+        cameraFolder.add(this.app.cameraManager.options, 'underwaterFogDensity', 0.0, 0.2, 0.005).name('underwater fog').onChange((v) => {
             // update scene fog if underwater is active
-            const cam = this.app.activeCamera;
+            const cam = this.app.cameraManager.activeCamera;
             if (cam && cam.userData && cam.userData.type === 'underwater') {
                 const fog = this.app.scene.fog;
                 // only FogExp2 has density — use bracket access to avoid static type errors
@@ -141,7 +141,7 @@ class GuiInterface {
         });
 
         // button that calls printCameraInfo in the App.js
-        cameraFolder.add({ printCameraInfo: () => this.app.printCameraInfo() }, 'printCameraInfo').name('Print Camera Info');
+        cameraFolder.add({ printCameraInfo: () => this.app.cameraManager.printCameraInfo() }, 'printCameraInfo').name('Print Camera Info');
 
 
         cameraFolder.close()
@@ -486,9 +486,9 @@ class GuiInterface {
     depthOfFieldFolder() {
         const dofFolder = this.datgui.addFolder('Depth of Field (FreeFly)');
 
-        dofFolder.add(this.app.dofParams, 'focus', 0.0, 100.0, 0.1).name('focus distance');
-        dofFolder.add(this.app.dofParams, 'aperture', 0, 0.01, 0.00001).name('aperture');
-        dofFolder.add(this.app.dofParams, 'maxblur', 0.0, 0.1, 0.001).name('max blur');
+        dofFolder.add(this.app.cameraManager.dofParams, 'focus', 0.0, 100.0, 0.1).name('focus distance');
+        dofFolder.add(this.app.cameraManager.dofParams, 'aperture', 0, 0.01, 0.00001).name('aperture');
+        dofFolder.add(this.app.cameraManager.dofParams, 'maxblur', 0.0, 0.1, 0.001).name('max blur');
 
         dofFolder.open();
     }

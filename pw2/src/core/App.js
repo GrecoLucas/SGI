@@ -1,11 +1,6 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Stats from 'three/addons/libs/stats.module.js';
-import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
+import { CameraManager } from './CameraManager.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
 
@@ -20,26 +15,15 @@ class App {
         this.scene = null
         this.stats = null
 
-        // camera related attributes
-        this.activeCamera = null
-        this.activeCameraName = null
-        this.lastCameraName = null
-        this.cameras = []
-        this.frustumSize = 20
+        // Camera Manager
+        this.cameraManager = null
 
         // other attributes
         this.renderer = null
-        this.controls = null
         this.gui = null
         this.axis = null
         this._lastTime = null
         this.contents = null
-
-        // options that the GUI can control
-        this.cameraOptions = {
-            controlsEnabled: true,
-            underwaterFogDensity: 0.02
-        }
 
         // Picking
         this.raycaster = new THREE.Raycaster();
@@ -47,16 +31,6 @@ class App {
         this.selectedObject = null;
         this.selectedObject = null;
         this.selectionHelper = null;
-
-        // DoF params
-        this.dofParams = {
-            focus: 10.0,
-            aperture: 0.0001,
-            maxblur: 0.01
-        };
-        this.composer = null;
-        this.renderPass = null;
-        this.bokehPass = null;
     }
     /**
      * initializes the application
@@ -70,10 +44,6 @@ class App {
         this.stats = new Stats()
         this.stats.showPanel(1) // 0: fps, 1: ms, 2: mb, 3+: custom
         document.body.appendChild(this.stats.dom)
-
-        this.initCameras();
-        // default active camera
-        this.setActiveCamera('FreeFly')
 
         // Create a renderer with Antialiasing
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -89,9 +59,18 @@ class App {
         // Append Renderer to DOM
         document.getElementById("canvas").appendChild(this.renderer.domElement);
 
+        // Initialize Camera Manager
+        this.cameraManager = new CameraManager(this.scene, this.renderer);
+        this.cameraManager.init();
+
         // Create and initialize contents
         this.contents = new Contents(this);
         this.contents.init();
+
+        // Pass aquarium to camera manager for underwater checks
+        if (this.contents.aquarium) {
+            this.cameraManager.setAquarium(this.contents.aquarium);
+        }
 
         // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this), false);
@@ -100,21 +79,6 @@ class App {
         window.addEventListener('pointerdown', this.onPointerDown.bind(this));
 
         this.clock = new THREE.Clock();
-
-        // Initialize EffectComposer for DoF
-        this.composer = new EffectComposer(this.renderer);
-        this.renderPass = new RenderPass(this.scene, this.cameras['FreeFly']);
-        this.composer.addPass(this.renderPass);
-
-        this.bokehPass = new BokehPass(this.scene, this.cameras['FreeFly'], {
-            focus: this.dofParams.focus,
-            aperture: this.dofParams.aperture,
-            maxblur: this.dofParams.maxblur
-        });
-        this.composer.addPass(this.bokehPass);
-
-        const outputPass = new OutputPass();
-        this.composer.addPass(outputPass);
     }
 
     onPointerDown(event) {
@@ -127,7 +91,7 @@ class App {
         this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
-        this.raycaster.setFromCamera(this.mouse, this.activeCamera);
+        this.raycaster.setFromCamera(this.mouse, this.cameraManager.activeCamera);
 
         let intersects = [];
         if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
@@ -235,105 +199,7 @@ class App {
         }
     }
 
-    /**
-     * initializes all the cameras
-     */
-    initCameras() {
-        const aspect = window.innerWidth / window.innerHeight;
 
-        // Create specialized cameras using the camera factory helpers
-        this.cameras['FreeFly'] = createFreeFlyCamera(aspect);
-        this.cameras['Underwater'] = createUnderwaterCamera(aspect);
-        this.cameras['Aquarium'] = createAquariumCamera(aspect);
-
-        // ensure names are in sync
-        Object.values(this.cameras).forEach((c) => { if (!c.name) c.name = 'camera' });
-
-
-
-
-        this.printCameraInfo();
-    }
-
-    printCameraInfo() {
-        console.log(this.cameras['FreeFly'].position.x, this.cameras['FreeFly'].position.y, this.cameras['FreeFly'].position.z);
-        console.log(this.cameras['FreeFly'].rotation.x, this.cameras['FreeFly'].rotation.y, this.cameras['FreeFly'].rotation.z);
-        console.log(this.cameras['FreeFly'].quaternion.x, this.cameras['FreeFly'].quaternion.y, this.cameras['FreeFly'].quaternion.z, this.cameras['FreeFly'].quaternion.w);
-
-    }
-
-    /**
-     * sets the active camera by name
-     * @param {String} cameraName 
-     */
-    setActiveCamera(cameraName) {
-        this.activeCameraName = cameraName
-        this.activeCamera = this.cameras[this.activeCameraName]
-    }
-
-    /**
-     * updates the active camera if required
-     * this function is called in the render loop
-     * when the active camera name changes
-     * it updates the active camera and the controls
-     */
-    updateCameraIfRequired() {
-
-        // camera changed?
-        if (this.lastCameraName !== this.activeCameraName) {
-            this.lastCameraName = this.activeCameraName;
-            this.activeCamera = this.cameras[this.activeCameraName]
-            document.getElementById("camera").innerHTML = this.activeCameraName
-
-            // call on resize to update the camera aspect ratio
-            // among other things
-            this.onResize()
-
-
-
-            // are the controls yet?
-            if (this.controls === null) {
-                // Orbit controls allow the camera to orbit around a target.
-                this.controls = new OrbitControls(this.activeCamera, this.renderer.domElement);
-                this.controls.enableZoom = true;
-                this.controls.update();
-            }
-            else {
-                this.controls.object = this.activeCamera
-            }
-
-            const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
-
-
-
-            if (camType === 'underwater') {
-                // create exponential fog to simulate murkiness underwater
-                this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
-                // slightly bluish background while underwater
-                this.scene.background = new THREE.Color(0x041630);
-                // if we have an aquarium, try to look at its center
-                const aqGroup = this.contents?.aquarium?.group;
-                if (aqGroup) {
-                    aqGroup.updateMatrixWorld(true);
-                    // Compute bounding box safely — some objects may have undefined geometry
-                    let target = aqGroup.position.clone();
-                    this.activeCamera.userData = this.activeCamera.userData || {};
-                    this.activeCamera.userData.target = target.clone();
-                    this.activeCamera.lookAt(target);
-                    if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
-                }
-            } else {
-                // clear fog for other cameras
-                this.scene.fog = null;
-                this.scene.background = new THREE.Color(0x101010);
-            }
-
-            // enable/disable controls depending on camera and user option
-            const fixed = this.activeCamera.userData && this.activeCamera.userData.fixed;
-            const controlsEnabled = !!this.cameraOptions.controlsEnabled && !fixed;
-            if (this.controls) this.controls.enabled = controlsEnabled;
-        }
-    }
 
     updateFishGeometry() {
         if (this.contents) {
@@ -345,14 +211,12 @@ class App {
     /**
      * the window resize handler
      */
+    /**
+     * the window resize handler
+     */
     onResize() {
-        if (this.activeCamera !== undefined && this.activeCamera !== null) {
-            this.activeCamera.aspect = window.innerWidth / window.innerHeight;
-            this.activeCamera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
-            if (this.composer) {
-                this.composer.setSize(window.innerWidth, window.innerHeight);
-            }
+        if (this.cameraManager) {
+            this.cameraManager.onResize();
         }
     }
 
@@ -369,7 +233,10 @@ class App {
     */
     render() {
         this.stats.begin()
-        this.updateCameraIfRequired()
+
+        if (this.cameraManager) {
+            this.cameraManager.update();
+        }
 
         // Get delta time (time since last frame) and elapsed time (total time)
         const delta = this.clock.getDelta();
@@ -380,33 +247,8 @@ class App {
             this.contents.update(delta, elapsedTime);
         }
 
-        // required if controls.enableDamping or controls.autoRotate are set to true
-        if (this.controls && this.controls.enabled) this.controls.update();
-
         this.contents.aquarium.updateWater(elapsedTime);
 
-        // clamp underwater camera to stay within aquarium bounds
-        const camType = this.activeCamera && this.activeCamera.userData ? this.activeCamera.userData.type : null;
-        if (camType === 'underwater' && this.contents && this.contents.aquarium) {
-            const aquarium = this.contents.aquarium;
-            const apos = aquarium.group.position;
-            // account for aquarium group scale (may be uniform or non-uniform)
-            const scale = aquarium.group.scale || { x: 1, y: 1, z: 1 };
-            const halfW = (aquarium.width * scale.x) / 2;
-            const halfD = (aquarium.depth * scale.z) / 2;
-            const thickness = aquarium.thickness * ((scale.x + scale.y + scale.z) / 3);
-
-            const minX = apos.x - halfW + thickness;
-            const maxX = apos.x + halfW - thickness;
-            const minY = apos.y + thickness;
-            const maxY = apos.y + (aquarium.height * scale.y) - thickness;
-            const minZ = apos.z - halfD + thickness;
-            const maxZ = apos.z + halfD - thickness;
-
-            this.activeCamera.position.x = Math.max(minX, Math.min(maxX, this.activeCamera.position.x));
-            this.activeCamera.position.y = Math.max(minY, Math.min(maxY, this.activeCamera.position.y));
-            this.activeCamera.position.z = Math.max(minZ, Math.min(maxZ, this.activeCamera.position.z));
-        }
         // Update SubmarineInfo DOM with submarine world coordinates (if available)
         const subInfoEl = document.getElementById('SubmarineInfo');
         if (subInfoEl) {
@@ -427,23 +269,19 @@ class App {
             }
         }
 
-        if (this.activeCameraName === 'FreeFly' && this.composer) {
-            this.bokehPass.uniforms['focus'].value = this.dofParams.focus;
-            this.bokehPass.uniforms['aperture'].value = this.dofParams.aperture;
-            this.bokehPass.uniforms['maxblur'].value = this.dofParams.maxblur;
-            this.composer.render();
-        } else {
-            this.renderer.render(this.scene, this.activeCamera);
+        if (this.cameraManager) {
+            this.cameraManager.render();
         }
 
         this.scene.traverse(obj => {
-            if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
+            if (obj instanceof THREE.LOD && this.cameraManager && this.cameraManager.activeCamera) {
+                obj.update(this.cameraManager.activeCamera);
+            }
         });
 
         // subsequent async calls to the render loop
         requestAnimationFrame(this.render.bind(this));
 
-        this.lastCameraName = this.activeCameraName
         this.stats.end()
     }
 }

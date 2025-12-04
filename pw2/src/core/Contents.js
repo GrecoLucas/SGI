@@ -182,7 +182,7 @@ class Contents {
         this.submarine.position.set(-7.5, 22, -28.5);
         this.submarine.rotation.y = Math.PI;
         this.app.scene.add(this.submarine);
-        this.app.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
+        this.app.cameraManager.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
 
         // this.blenderFish = new BlenderFish(5.5);
         // this.blenderFish.position.set(2, 6, 2);
@@ -344,7 +344,7 @@ class Contents {
         }
 
         // keep skySphere centered on the active camera so camera is always inside it
-        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+        const cam = this.app && this.app.cameraManager && this.app.cameraManager.activeCamera ? this.app.cameraManager.activeCamera : null;
         if (this.skySphere && cam) {
             const camPos = new THREE.Vector3();
             cam.getWorldPosition(camPos);
@@ -519,7 +519,7 @@ class Contents {
             if (this.plantSwayEnabled && terrain.plantsGroup) {
                 terrain.plantsGroup.children.forEach((child) => {
                     if (child instanceof THREE.LOD) {
-                        const cam = this.app && this.app.activeCamera ? this.app.activeCamera : null;
+                        const cam = this.app && this.app.cameraManager && this.app.cameraManager.activeCamera ? this.app.cameraManager.activeCamera : null;
                         if (cam) child.update(cam);
                         if (child.levels && child.levels.length > 0) {
                             const highObj = child.levels[0].object;
