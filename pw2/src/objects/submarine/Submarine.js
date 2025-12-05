@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createShieldMaterial } from '../../utils/shieldEffect.js';
 
 /**
  * Simple submarine class
@@ -74,6 +75,16 @@ export class Submarine extends THREE.Group {
         this.warningLightTimer = 0;
 
         this.createLights();
+
+        // 8. Shield state
+        this.shieldVisible = true;
+    }
+
+    setShieldVisible(visible) {
+        this.shieldVisible = visible;
+        if (this.shield) {
+            this.shield.visible = visible;
+        }
     }
 
     loadModel(url) {
@@ -100,6 +111,9 @@ export class Submarine extends THREE.Group {
                         this.mixer.clipAction(clip).play();
                     });
                 }
+
+                // Create conformal shield after model is loaded
+                this.createShield();
             },
             undefined,
             (error) => {
@@ -179,7 +193,7 @@ export class Submarine extends THREE.Group {
 
         // Warning Light (PointLight on Periscope)
         this.warningLight = new THREE.PointLight(this.warningLightColor, this.warningLightIntensity, 5, 2);
-        this.warningLight.position.set(0, 1.2, -0.5); // Approximate periscope position
+        this.warningLight.position.set(0, 1.2, -0.5);
         this.add(this.warningLight);
 
         // Optional: Add a small emissive mesh to represent the bulb
@@ -190,11 +204,47 @@ export class Submarine extends THREE.Group {
         this.add(this.warningBulb);
     }
 
-    updateAvoidanceHelper() {
-        if (this.avoidanceHelper) {
-            this.avoidanceHelper.geometry.dispose();
-            this.avoidanceHelper.geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
-        }
+    createShield() {
+        if (!this._loadedModel) return;
+
+        // 1. Calculate the bounding box of the loaded model to estimate size and center
+        const box = new THREE.Box3().setFromObject(this._loadedModel);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+
+        // Convert center to local space 
+        this.worldToLocal(center);
+
+        // 2. Create a simple proxy geometry (Sphere)
+        const geometry = new THREE.SphereGeometry(1, 32, 32);
+
+        // 3. Create the shield material
+        const material = createShieldMaterial(new THREE.Color(0x00ffff));
+
+        const shieldMesh = new THREE.Mesh(geometry, material);
+
+        // 4. Scale the sphere to wrap the object
+        const margin = 0.53;
+        shieldMesh.scale.set(
+            size.x / 2 + margin,
+            size.y / 2 + margin,
+            size.z / 2 + margin
+        );
+
+        // 5. Position the shield at the visual center of the model
+        shieldMesh.position.copy(center);
+
+        // Disable shadows for the shield itself
+        shieldMesh.castShadow = false;
+        shieldMesh.receiveShadow = false;
+
+        // Respect initial visibility state
+        shieldMesh.visible = this.shieldVisible;
+
+        this.add(shieldMesh);
+        this.shield = shieldMesh;
     }
 
     createBody(material) {

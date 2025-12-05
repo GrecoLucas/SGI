@@ -367,13 +367,21 @@ class GuiInterface {
         });
 
         // friction
-        submarineFolder.add(this.contents, 'friction', 0.8, 0.999, 0.001).name('friction').onChange((v) => {
+        if (typeof this.contents.friction === 'undefined') this.contents.friction = 0.96;
+        submarineFolder.add(this.contents, 'friction', 0.90, 0.999, 0.001).name('friction').onChange((v) => {
             if (this.contents.submarine) {
                 console.log("Setting submarine friction to ", v);
                 this.contents.submarine.friction = v;
             }
         });
 
+        // Shield Toggle
+        if (typeof this.contents.submarineShieldVisible === 'undefined') this.contents.submarineShieldVisible = true;
+        submarineFolder.add(this.contents, 'submarineShieldVisible').name('shields enabled').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setShieldVisible(!!v);
+            }
+        });
 
         submarineFolder.close();
     }
