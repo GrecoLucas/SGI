@@ -62,6 +62,18 @@ export class Submarine extends THREE.Group {
         this._loadedModel = null;
         this.loadModel('./src/assets/Seamoth.glb');
 
+        // Lights configuration
+        this.frontLightColor = 0xffffaa;
+        this.frontLightIntensity = 10.0;
+        this.frontLightDistance = 20.0;
+        this.frontLightDecay = 2.0;
+
+        this.warningLightColor = 0xff0000;
+        this.warningLightIntensity = 2.0;
+        this.warningFlashFrequency = 2.0; // Flashes per second
+        this.warningLightTimer = 0;
+
+        this.createLights();
     }
 
     loadModel(url) {
@@ -73,11 +85,11 @@ export class Submarine extends THREE.Group {
                 this._loadedModel.scale.set(2.5, 2.5, 2.5);
                 this._loadedModel.position.set(0, 0, 0);
 
-                gltf.scene.traverse( function( node ) {
+                gltf.scene.traverse(function (node) {
 
                     if (node instanceof THREE.Mesh) { node.castShadow = true; node.receiveShadow = true; }
 
-                } );
+                });
 
                 this.add(this._loadedModel);
 
@@ -145,6 +157,37 @@ export class Submarine extends THREE.Group {
         helper.visible = false;
         this.avoidanceHelper = helper;
         this.add(helper);
+    }
+
+    createLights() {
+        // Front Light (SpotLight)
+        this.frontLight = new THREE.SpotLight(this.frontLightColor, this.frontLightIntensity);
+        this.frontLight.position.set(0, 0, 1.5); // Adjust based on model
+        this.frontLight.target.position.set(0, -1, 5); // Pointing forward and down
+        this.frontLight.angle = Math.PI / 6;
+        this.frontLight.penumbra = 0.2;
+        this.frontLight.decay = this.frontLightDecay;
+        this.frontLight.distance = this.frontLightDistance;
+        this.frontLight.castShadow = true;
+        this.frontLight.shadow.mapSize.width = 1024;
+        this.frontLight.shadow.mapSize.height = 1024;
+        this.frontLight.shadow.camera.near = 0.5;
+        this.frontLight.shadow.camera.far = 20;
+
+        this.add(this.frontLight);
+        this.add(this.frontLight.target);
+
+        // Warning Light (PointLight on Periscope)
+        this.warningLight = new THREE.PointLight(this.warningLightColor, this.warningLightIntensity, 5, 2);
+        this.warningLight.position.set(0, 1.2, -0.5); // Approximate periscope position
+        this.add(this.warningLight);
+
+        // Optional: Add a small emissive mesh to represent the bulb
+        const bulbGeo = new THREE.SphereGeometry(0.05, 8, 8);
+        const bulbMat = new THREE.MeshBasicMaterial({ color: this.warningLightColor });
+        this.warningBulb = new THREE.Mesh(bulbGeo, bulbMat);
+        this.warningBulb.position.copy(this.warningLight.position);
+        this.add(this.warningBulb);
     }
 
     updateAvoidanceHelper() {
@@ -287,7 +330,7 @@ export class Submarine extends THREE.Group {
         }
 
         // --- Pitch and Roll Logic ---
-        
+
         // Calculate target pitch (X-axis)
         // P (Up) -> Nose Up -> Negative X rotation
         // L (Down) -> Nose Down -> Positive X rotation
@@ -305,7 +348,7 @@ export class Submarine extends THREE.Group {
         // Smoothly interpolate current rotation towards target
         // Using a simple lerp-like approach with deltaTime
         const factor = Math.min(1, this.rotationSmoothing * deltaTime);
-        
+
         this.rotation.x += (targetPitch - this.rotation.x) * factor;
         this.rotation.z += (targetRoll - this.rotation.z) * factor;
 
@@ -316,7 +359,7 @@ export class Submarine extends THREE.Group {
             const fovRange = 10; // Degrees to widen/narrow
             // Calculate target FOV: >80 when moving forward, <80 when moving backward
             const targetFov = baseFov + (this.currentSpeed / this.maxSpeed) * fovRange;
-            
+
             // Smoothly interpolate FOV
             const fovLerpFactor = Math.min(2, 8.0 * deltaTime);
             this.camera.fov += (targetFov - this.camera.fov) * fovLerpFactor;
@@ -327,6 +370,19 @@ export class Submarine extends THREE.Group {
             const worldTarget = new THREE.Vector3();
             this.cameraTarget.getWorldPosition(worldTarget);
             this.camera.lookAt(worldTarget);
+        }
+
+        // Update Warning Light Flashing
+        this.warningLightTimer += deltaTime;
+        if (this.warningLight) {
+            const period = 1.0 / this.warningFlashFrequency;
+            const phase = (this.warningLightTimer % period) / period;
+            // Square wave flashing
+            const isOn = phase < 0.5;
+            this.warningLight.intensity = isOn ? this.warningLightIntensity : 0;
+            if (this.warningBulb) {
+                this.warningBulb.material.color.setHex(isOn ? this.warningLightColor : 0x330000);
+            }
         }
     }
 }

@@ -112,9 +112,9 @@ class App {
             // Find the first object that is a Mesh or has a Mesh child
             // The BVH returns the object itself (which might be a Group like ComplexFish)
             // The standard raycaster returns intersections with Meshes
-            
+
             let hitObject = null;
-            
+
             if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
                 // BVH returns the object directly (e.g. ComplexFish instance)
                 if (intersects.length > 0) {
@@ -126,10 +126,10 @@ class App {
                 if (hit) {
                     // Traverse up to find a meaningful parent
                     let obj = hit.object;
-                    while(obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
+                    while (obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
                         // FIX: Check for userData.radius (our collision flag) OR specific class names
                         // This ensures Rocks, Corals, Plants are also selectable
-                        if (obj.userData.radius !== undefined || 
+                        if (obj.userData.radius !== undefined ||
                             ['ComplexFish', 'Submarine', 'Jellyfish', 'Coral1', 'Coral2', 'Plant1', 'Plant2', 'Rock1', 'Rock2'].includes(obj.constructor.name)) {
                             break;
                         }
@@ -151,16 +151,16 @@ class App {
 
     selectObject(object) {
         if (this.selectedObject === object) return;
-        
+
         this.deselectObject();
-        
+
         this.selectedObject = object;
         console.log("Selected:", object);
 
         // Create a visual helper
         this.selectionHelper = new THREE.BoxHelper(object, 0xffff00);
         this.scene.add(this.selectionHelper);
-        
+
         // Recursive highlight for all child meshes
         object.traverse((child) => {
             if (child.isMesh && child.material) {
@@ -197,7 +197,7 @@ class App {
             });
             this.selectedObject = null;
         }
-        
+
         if (this.selectionHelper) {
             this.scene.remove(this.selectionHelper);
             this.selectionHelper.dispose();
