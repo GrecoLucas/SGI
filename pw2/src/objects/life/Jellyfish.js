@@ -92,17 +92,17 @@ class Jellyfish extends THREE.Object3D {
 
     // Build the dome
     buildBody() {
-        const radialSegments = this.segments;
-        
+        const radialSegments = 16; // Reduced from this.segments (32)
+
         // Dome
-        const domeGeo = new THREE.SphereGeometry(this.baseRadius * 0.95, radialSegments, Math.max(6, radialSegments / 2), 0, Math.PI * 2, 0, Math.PI / 2);
+        const domeGeo = new THREE.SphereGeometry(this.baseRadius * 0.95, radialSegments, Math.max(4, radialSegments / 2), 0, Math.PI * 2, 0, Math.PI / 2);
         const dome = new THREE.Mesh(domeGeo, this.domeMaterial);
 
         // Bottom dome part (ondulado / wavy skirt)
         const skirtHeight = this.height * 0.28; // height of the wavy skirt
-        const skirtRadialSegs = Math.max(16, radialSegments * 2);
-        const skirtHeightSegs = 6;
-        
+        const skirtRadialSegs = Math.max(12, radialSegments * 1.5);
+        const skirtHeightSegs = 3;
+
         // openEnded = true to avoid caps
         const skirtGeo = new THREE.CylinderGeometry(
             this.baseRadius * 0.95 * 0.98, // top radius (attach to rim)
@@ -132,7 +132,7 @@ class Jellyfish extends THREE.Object3D {
 
             // radial displacement (move vertices in/out along radius)
             const r = Math.sqrt(x * x + z * z) || 1;
-            const radialOffset = radialAmp * w * (0.5 + 0.5 * (1 - v)); 
+            const radialOffset = radialAmp * w * (0.5 + 0.5 * (1 - v));
             const nx = x + (x / r) * radialOffset;
             const nz = z + (z / r) * radialOffset;
 
@@ -168,13 +168,13 @@ class Jellyfish extends THREE.Object3D {
             const angle = i * step + (Math.random() - 0.5) * 0.35;
             const segs = Math.max(4, this.innerTentacleSegments);
             const pts = this.makeTentaclePoints({ angle, segs, startR: this.baseRadius * (0.06 + Math.random() * 0.06), endR: this.baseRadius * (0.35 + Math.random() * 0.5), length: this.innerTentacleLength * (0.9 + Math.random() * 0.3), phaseMult: 0.6, wobbleBase: 0.06, lateralBias: (Math.random() - 0.5) * 0.12 });
-            const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, segs * 2), 0.012 + Math.random() * 0.02, 8, false), this.innerTentacleMaterial);
+            const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(4, segs), 0.012 + Math.random() * 0.02, 4, false), this.innerTentacleMaterial);
             mesh.castShadow = mesh.receiveShadow = false;
             g.add(mesh);
         }
         g.position.y = -this.height * 0.12; this.add(g); this.innerTentacles = g;
     }
-    
+
     // Build a set of tentacles as simple tube geometries emanating from the bottom rim
     buildOutterTentacles() {
         const g = new THREE.Group();
@@ -183,7 +183,7 @@ class Jellyfish extends THREE.Object3D {
             const angle = i * step + (Math.random() - 0.5) * 0.4;
             const segs = Math.max(6, this.outerTentacleSegments);
             const pts = this.makeTentaclePoints({ angle, segs, startR: this.baseRadius * (0.33 + Math.random() * 0.2), endR: this.baseRadius * (0.6 + Math.random() * 0.5), length: this.outerTentacleLength * (0.85 + Math.random() * 0.35), phaseMult: 0.8, wobbleBase: 0.12, lateralBias: (Math.random() - 0.5) * 0.18 });
-            const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, segs * 2), 0.015 + Math.random() * 0.025, 8, false), this.outerTentacleMaterial);
+            const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(4, segs), 0.015 + Math.random() * 0.025, 4, false), this.outerTentacleMaterial);
             mesh.position.y = 0; g.add(mesh);
         }
         g.position.y = -this.height * 0.2; this.add(g); this.tentacles = g;

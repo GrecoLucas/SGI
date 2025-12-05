@@ -33,6 +33,16 @@ export default class Shoal extends THREE.Object3D {
             goalLocal: new THREE.Vector3(),
             worldV: new THREE.Vector3(),
             fwd: new THREE.Vector3(),
+            align: new THREE.Vector3(),
+            coh: new THREE.Vector3(),
+            sep: new THREE.Vector3(),
+            diff: new THREE.Vector3(),
+            worldPos: new THREE.Vector3(),
+            nWorldPos: new THREE.Vector3(),
+            toObWorld: new THREE.Vector3(),
+            awayDirWorld: new THREE.Vector3(),
+            awayDirLocal: new THREE.Vector3(),
+            localSteer: new THREE.Vector3(),
         };
 
         // Path wandering
@@ -139,11 +149,11 @@ export default class Shoal extends THREE.Object3D {
     update(delta = 0.016, obstacles = [], bvhTree = null) {
         const dt = Math.min(Math.max(delta, 0.005), 0.03);
         const centroidLocal = this.computeLocalCentroid();
-    
+
         // Track progress towards the current goal
         if (!this._lastGoalDistance) this._lastGoalDistance = centroidLocal.distanceTo(this._currentGoal);
         const currentGoalDistance = centroidLocal.distanceTo(this._currentGoal);
-    
+
         // If the Shoal is stuck (distance to goal not decreasing significantly), skip to the next goal
         if (Math.abs(currentGoalDistance - this._lastGoalDistance) < 0.1) {
             this._stuckTimer = (this._stuckTimer || 0) + dt;
@@ -155,7 +165,7 @@ export default class Shoal extends THREE.Object3D {
             this._stuckTimer = 0; // Reset timer if progress is made
         }
         this._lastGoalDistance = currentGoalDistance;
-    
+
         if (currentGoalDistance <= this.arrivalRadius) {
             this.getPath(); // If arrived, get next goal
         }
@@ -180,44 +190,44 @@ export default class Shoal extends THREE.Object3D {
 
             // neighborhood accumulators
             let count = 0;
-            const align = new THREE.Vector3();
-            const coh = new THREE.Vector3();
-            const sep = new THREE.Vector3();
+            const align = this._tmp.align.set(0, 0, 0);
+            const coh = this._tmp.coh.set(0, 0, 0);
+            const sep = this._tmp.sep.set(0, 0, 0);
 
             if (bvhTree) {
                 // BVH-accelerated neighbor search
                 const worldPos = new THREE.Vector3();
                 f.getWorldPosition(worldPos);
-                
+
                 const r = this.neighborRadius;
                 const searchBox = new THREE.Box3().setFromCenterAndSize(
-                    worldPos, 
-                    new THREE.Vector3(r*2, r*2, r*2)
+                    worldPos,
+                    new THREE.Vector3(r * 2, r * 2, r * 2)
                 );
-                
+
                 const neighbors = [];
                 bvhTree.query(searchBox, neighbors);
-                
+
                 for (const neighbor of neighbors) {
                     if (neighbor === f) continue;
-                    
+
                     // Only flock with other ComplexFish (boids)
                     if (neighbor instanceof ComplexFish) {
                         // Convert neighbor world position to local space of this Shoal
                         const nWorldPos = new THREE.Vector3();
                         neighbor.getWorldPosition(nWorldPos);
                         const nLocalPos = this.worldToLocal(nWorldPos.clone());
-                        
+
                         const to = new THREE.Vector3().subVectors(nLocalPos, pos);
                         const d2 = to.lengthSq();
-                        
+
                         if (d2 < neighborRadiusSq) {
                             count++;
                             // Use neighbor velocity (assuming it's stored in userData)
                             const nVel = neighbor.userData.velocity || new THREE.Vector3();
                             align.add(nVel);
                             coh.add(nLocalPos);
-                            
+
                             if (d2 > 0 && d2 < separationRadiusSq) {
                                 const inv = 1 / Math.sqrt(d2);
                                 sep.addScaledVector(to, -inv);
@@ -243,7 +253,7 @@ export default class Shoal extends THREE.Object3D {
                     }
                 }
             }
-    
+
             const steer = new THREE.Vector3();
             if (count > 0) {
                 // alignment
@@ -251,36 +261,36 @@ export default class Shoal extends THREE.Object3D {
                 align.normalize().multiplyScalar(this.maxSpeed);
                 align.sub(vel);
                 this.limitVector(align, this.maxForce);
-    
+
                 // cohesion
                 coh.multiplyScalar(1 / count);
                 const cohesionSteer = this.seek(pos, coh, vel, this.neighborRadius);
-    
+
                 // separation already points away; scale to maxForce
                 this.limitVector(sep, this.maxForce);
-    
+
                 steer.addScaledVector(sep, this.weightSeparation)
                     .addScaledVector(align, this.weightAlignment)
                     .addScaledVector(cohesionSteer, this.weightCohesion);
             }
-    
+
             // goal seeking towards current target in local space
             if (goalLocal) {
                 const goalSteer = this.seek(pos, this._tmp.goalLocal, vel, this.arrivalRadius);
                 steer.addScaledVector(goalSteer, this.weightWander);
             }
-    
+
             // dynamic obstacle avoidance 
             if (Array.isArray(obstacles) && obstacles.length > 0) {
                 const fleeSteer = this.calculateFleeSteer(f, vel, obstacles);
                 steer.addScaledVector(fleeSteer, this.weightFlee);
             }
-    
+
             // integrate velocity and position
             vel.addScaledVector(steer, dt);
             this.limitVector(vel, this.maxSpeed);
             pos.addScaledVector(vel, dt);
-    
+
             // face velocity direction smoothly (align model +X to velocity)
             if (vel.lengthSq() > 1e-6) {
                 this._tmp.fwd.copy(vel).normalize();
@@ -293,7 +303,7 @@ export default class Shoal extends THREE.Object3D {
             // persist velocity
             f.userData.velocity = vel;
         }
-    }  
+    }
 
     // Flee steering behavior away from obstacles (Fast)
     calculateFleeSteer(fish, currentVel, obstacles) {
