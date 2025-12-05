@@ -98,8 +98,18 @@ export class Submarine extends THREE.Group {
 
                 gltf.scene.traverse(function (node) {
 
-                    if (node instanceof THREE.Mesh) { node.castShadow = true; node.receiveShadow = true; }
-
+                    if (node instanceof THREE.Mesh) { 
+                        node.castShadow = true;
+                        node.receiveShadow = true; 
+                        
+                        if (node.material) {
+                            if (Array.isArray(node.material)) {
+                                node.material.forEach(mat => mat.fog = true);
+                            } else {
+                                node.material.fog = true;
+                            }
+                        }
+                    }
                 });
 
                 this.add(this._loadedModel);
@@ -193,7 +203,7 @@ export class Submarine extends THREE.Group {
 
         // Warning Light (PointLight on Periscope)
         this.warningLight = new THREE.PointLight(this.warningLightColor, this.warningLightIntensity, 5, 2);
-        this.warningLight.position.set(0, 1.2, -0.5);
+        this.warningLight.position.set(0, 2.6, -0.5);
         this.add(this.warningLight);
 
         // Optional: Add a small emissive mesh to represent the bulb
@@ -434,5 +444,19 @@ export class Submarine extends THREE.Group {
                 this.warningBulb.material.color.setHex(isOn ? this.warningLightColor : 0x330000);
             }
         }
+    }
+
+    setMaterialFog(enabled) {
+        if (!this._loadedModel) return;
+        
+        this._loadedModel.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.material) {
+                if (Array.isArray(node.material)) {
+                    node.material.forEach(mat => mat.fog = enabled);
+                } else {
+                    node.material.fog = enabled;
+                }
+            }
+        });
     }
 }

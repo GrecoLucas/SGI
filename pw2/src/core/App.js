@@ -67,6 +67,7 @@ class App {
 
         // Enable shadows
         this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         // Configure renderer size
         this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -239,6 +240,24 @@ class App {
     setActiveCamera(cameraName) {
         this.activeCameraName = cameraName
         this.activeCamera = this.cameras[this.activeCameraName]
+
+        const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
+
+        if (this.contents && this.contents.submarine) {
+
+            const submarineFogEnabled = (camType !== 'submarine');
+            this.contents.submarine.setMaterialFog(submarineFogEnabled);
+        }
+
+        if (camType === 'underwater' || camType === 'submarine') {
+            this.scene.fog = new THREE.FogExp2(0x0a2e3d, this.cameraOptions.underwaterFogDensity);
+        } else {
+            this.scene.fog = null;
+        }
+
+        if (this.controls) {
+            this.controls.update();
+        }
     }
 
     /**
@@ -276,7 +295,7 @@ class App {
 
 
 
-            if (camType === 'underwater') {
+            if (camType === 'underwater' || camType === 'submarine') {
                 // create exponential fog to simulate murkiness underwater
                 this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
                 // slightly bluish background while underwater
@@ -335,7 +354,8 @@ class App {
     * the main render function. Called in a requestAnimationFrame loop
     */
     render() {
-        this.stats.begin()
+        this.stats.begin();
+
         this.updateCameraIfRequired()
 
         // Get delta time (time since last frame) and elapsed time (total time)
@@ -391,6 +411,22 @@ class App {
                 subInfoEl.innerText = `Submarine (${x}, ${y}, ${z})`;
             } else {
                 subInfoEl.innerText = '';
+            }
+        }
+
+        // Dynamic fog control for submarine camera based on water level
+        if (this.activeCamera && this.activeCamera.userData?.type === 'submarine') {
+            const submarine = this.contents?.submarine;
+            if (submarine) {
+                const waterLevel = 50;
+                const submarineY = submarine.position.y;
+
+                // Disable fog above water, enable below water
+                if (submarineY > waterLevel && this.scene.fog) {
+                    this.scene.fog = null;
+                } else if (submarineY <= waterLevel && !this.scene.fog) {
+                    this.scene.fog = new THREE.FogExp2(0x0a2e3d, this.cameraOptions.underwaterFogDensity);
+                }
             }
         }
 

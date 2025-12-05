@@ -147,7 +147,7 @@ class GuiInterface {
         cameraFolder.add(this.app.cameraOptions, 'underwaterFogDensity', 0.0, 0.2, 0.005).name('underwater fog').onChange((v) => {
             // update scene fog if underwater is active
             const cam = this.app.activeCamera;
-            if (cam && cam.userData && cam.userData.type === 'underwater') {
+            if (cam && cam.userData && (cam.userData.type === 'underwater' || cam.userData.type === 'submarine')) {
                 const fog = this.app.scene.fog;
                 // only FogExp2 has density — use bracket access to avoid static type errors
                 if (fog && typeof fog['density'] !== 'undefined') fog['density'] = v;
@@ -382,6 +382,45 @@ class GuiInterface {
                 this.contents.submarine.setShieldVisible(!!v);
             }
         });
+
+        // Submarine Lights
+        const lightsFolder = submarineFolder.addFolder('Lights');
+        
+        // Front Light Intensity
+        if (typeof this.contents.submarineFrontLightIntensity === 'undefined') this.contents.submarineFrontLightIntensity = 10.0;
+        lightsFolder.add(this.contents, 'submarineFrontLightIntensity', 0, 50, 0.5).name('front light intensity').onChange((v) => {
+            if (this.contents.submarine && this.contents.submarine.frontLight) {
+                this.contents.submarine.frontLightIntensity = v;
+                this.contents.submarine.frontLight.intensity = v;
+            }
+        });
+
+        // Front Light Distance
+        if (typeof this.contents.submarineFrontLightDistance === 'undefined') this.contents.submarineFrontLightDistance = 20.0;
+        lightsFolder.add(this.contents, 'submarineFrontLightDistance', 5, 50, 1).name('front light distance').onChange((v) => {
+            if (this.contents.submarine && this.contents.submarine.frontLight) {
+                this.contents.submarine.frontLightDistance = v;
+                this.contents.submarine.frontLight.distance = v;
+            }
+        });
+
+        // Warning Light Intensity
+        if (typeof this.contents.submarineWarningLightIntensity === 'undefined') this.contents.submarineWarningLightIntensity = 2.0;
+        lightsFolder.add(this.contents, 'submarineWarningLightIntensity', 0, 10, 0.1).name('warning light intensity').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.warningLightIntensity = v;
+            }
+        });
+
+        // Warning Light Flash Frequency
+        if (typeof this.contents.submarineWarningFlashFreq === 'undefined') this.contents.submarineWarningFlashFreq = 2.0;
+        lightsFolder.add(this.contents, 'submarineWarningFlashFreq', 0.5, 10, 0.1).name('warning flash freq (Hz)').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.warningFlashFrequency = v;
+            }
+        });
+
+        lightsFolder.close();
 
         submarineFolder.close();
     }
