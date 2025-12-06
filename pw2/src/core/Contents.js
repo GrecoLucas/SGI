@@ -44,7 +44,6 @@ class Contents {
         // Random effect
         this.randomEffectValue = 0;
 
-        // Wireframe mode
         this.wireframeMode = false;
 
         // BVH acceleration
@@ -65,7 +64,7 @@ class Contents {
         };
 
         this.lights = null;
-
+        
         // Bubble machine enabled
         this.bubbleMachineEnabled = true;
 
@@ -183,8 +182,8 @@ class Contents {
         this.submarine.position.set(-7.5, 22, -28.5);
         this.submarine.rotation.y = Math.PI;
         this.app.scene.add(this.submarine);
-        this.app.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
-
+        this.app.cameras['Submarine'] = this.submarine.camera;
+        this.app.cameras['Periscope'] = this.submarine.periscopeCamera;
         // this.blenderFish = new BlenderFish(5.5);
         // this.blenderFish.position.set(2, 6, 2);
         // this.app.scene.add(this.blenderFish);

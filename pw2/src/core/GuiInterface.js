@@ -131,7 +131,7 @@ class GuiInterface {
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
-        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine'];
+        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine', 'Periscope'];
         // create a proxy object so changing the dropdown triggers app logic
         const cameraProxy = { activeCamera: this.app.activeCameraName || 'FreeFly' };
         cameraFolder.add(cameraProxy, 'activeCamera', cameraNames).name('active camera').onChange((val) => {
@@ -376,51 +376,12 @@ class GuiInterface {
         });
 
         // Shield Toggle
-        if (typeof this.contents.submarineShieldVisible === 'undefined') this.contents.submarineShieldVisible = true;
+        if (typeof this.contents.submarineShieldVisible === 'undefined') this.contents.submarineShieldVisible = false;
         submarineFolder.add(this.contents, 'submarineShieldVisible').name('shields enabled').onChange((v) => {
             if (this.contents.submarine) {
                 this.contents.submarine.setShieldVisible(!!v);
             }
-        });
-
-        // Submarine Lights
-        const lightsFolder = submarineFolder.addFolder('Lights');
-        
-        // Front Light Intensity
-        if (typeof this.contents.submarineFrontLightIntensity === 'undefined') this.contents.submarineFrontLightIntensity = 10.0;
-        lightsFolder.add(this.contents, 'submarineFrontLightIntensity', 0, 50, 0.5).name('front light intensity').onChange((v) => {
-            if (this.contents.submarine && this.contents.submarine.frontLight) {
-                this.contents.submarine.frontLightIntensity = v;
-                this.contents.submarine.frontLight.intensity = v;
-            }
-        });
-
-        // Front Light Distance
-        if (typeof this.contents.submarineFrontLightDistance === 'undefined') this.contents.submarineFrontLightDistance = 20.0;
-        lightsFolder.add(this.contents, 'submarineFrontLightDistance', 5, 50, 1).name('front light distance').onChange((v) => {
-            if (this.contents.submarine && this.contents.submarine.frontLight) {
-                this.contents.submarine.frontLightDistance = v;
-                this.contents.submarine.frontLight.distance = v;
-            }
-        });
-
-        // Warning Light Intensity
-        if (typeof this.contents.submarineWarningLightIntensity === 'undefined') this.contents.submarineWarningLightIntensity = 2.0;
-        lightsFolder.add(this.contents, 'submarineWarningLightIntensity', 0, 10, 0.1).name('warning light intensity').onChange((v) => {
-            if (this.contents.submarine) {
-                this.contents.submarine.warningLightIntensity = v;
-            }
-        });
-
-        // Warning Light Flash Frequency
-        if (typeof this.contents.submarineWarningFlashFreq === 'undefined') this.contents.submarineWarningFlashFreq = 2.0;
-        lightsFolder.add(this.contents, 'submarineWarningFlashFreq', 0.5, 10, 0.1).name('warning flash freq (Hz)').onChange((v) => {
-            if (this.contents.submarine) {
-                this.contents.submarine.warningFlashFrequency = v;
-            }
-        });
-
-        lightsFolder.close();
+        })
 
         submarineFolder.close();
     }

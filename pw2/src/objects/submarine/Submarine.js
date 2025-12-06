@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createShieldMaterial } from '../../utils/shieldEffect.js';
+import { Periscope } from './periscope.js';
 
 /**
  * Simple submarine class
@@ -77,7 +78,9 @@ export class Submarine extends THREE.Group {
         this.createLights();
 
         // 8. Shield state
-        this.shieldVisible = true;
+        this.shieldVisible = false;
+
+        this.createPeriscope();
     }
 
     setShieldVisible(visible) {
@@ -98,10 +101,10 @@ export class Submarine extends THREE.Group {
 
                 gltf.scene.traverse(function (node) {
 
-                    if (node instanceof THREE.Mesh) { 
+                    if (node instanceof THREE.Mesh) {
                         node.castShadow = true;
-                        node.receiveShadow = true; 
-                        
+                        node.receiveShadow = true;
+
                         if (node.material) {
                             if (Array.isArray(node.material)) {
                                 node.material.forEach(mat => mat.fog = true);
@@ -201,17 +204,6 @@ export class Submarine extends THREE.Group {
         this.add(this.frontLight);
         this.add(this.frontLight.target);
 
-        // Warning Light (PointLight on Periscope)
-        this.warningLight = new THREE.PointLight(this.warningLightColor, this.warningLightIntensity, 5, 2);
-        this.warningLight.position.set(0, 2.6, -0.5);
-        this.add(this.warningLight);
-
-        // Optional: Add a small emissive mesh to represent the bulb
-        const bulbGeo = new THREE.SphereGeometry(0.05, 8, 8);
-        const bulbMat = new THREE.MeshBasicMaterial({ color: this.warningLightColor });
-        this.warningBulb = new THREE.Mesh(bulbGeo, bulbMat);
-        this.warningBulb.position.copy(this.warningLight.position);
-        this.add(this.warningBulb);
     }
 
     createShield() {
@@ -255,6 +247,28 @@ export class Submarine extends THREE.Group {
 
         this.add(shieldMesh);
         this.shield = shieldMesh;
+    }
+
+    createPeriscope() {
+        if (!this.includePeriscope) return;
+        this.periscope = new Periscope();
+        this.periscope.position.set(0, 1, -2.5);
+        this.add(this.periscope);
+
+        // Create periscope camera
+        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16 / 9;
+        this.periscopeCamera = new THREE.PerspectiveCamera(80, aspect, 0.1, 1000);
+        this.periscopeCamera.name = 'Periscope';
+        this.periscopeCamera.userData = { type: 'submarine', fixed: true }; // Re-use submarine logic (fog code, etc)
+
+        this.periscopeCamera.position.set(0, 2.0, 0.6); // Position slightly in front of the lens (scopeLen=0.4)
+
+        // Create target for periscope camera
+        this.periscopeTarget = new THREE.Object3D();
+        this.periscopeTarget.position.set(0, 2.0, 50); // Look far forward (Z+) relative to periscope
+        this.periscope.add(this.periscopeTarget);
+
+        this.periscope.add(this.periscopeCamera);
     }
 
     createBody(material) {
@@ -432,18 +446,14 @@ export class Submarine extends THREE.Group {
             this.camera.lookAt(worldTarget);
         }
 
+        if (this.periscopeCamera && this.periscopeTarget) {
+            const periscopeTargetWorld = new THREE.Vector3();
+            this.periscopeTarget.getWorldPosition(periscopeTargetWorld);
+            this.periscopeCamera.lookAt(periscopeTargetWorld);
+        }
+
         // Update Warning Light Flashing
         this.warningLightTimer += deltaTime;
-        if (this.warningLight) {
-            const period = 1.0 / this.warningFlashFrequency;
-            const phase = (this.warningLightTimer % period) / period;
-            // Square wave flashing
-            const isOn = phase < 0.5;
-            this.warningLight.intensity = isOn ? this.warningLightIntensity : 0;
-            if (this.warningBulb) {
-                this.warningBulb.material.color.setHex(isOn ? this.warningLightColor : 0x330000);
-            }
-        }
     }
 
     setMaterialFog(enabled) {
