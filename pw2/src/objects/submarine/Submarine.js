@@ -70,10 +70,6 @@ export class Submarine extends THREE.Group {
         this.frontLightDistance = 20.0;
         this.frontLightDecay = 2.0;
 
-        this.warningLightColor = 0xff0000;
-        this.warningLightIntensity = 2.0;
-        this.warningFlashFrequency = 2.0; // Flashes per second
-        this.warningLightTimer = 0;
 
         this.createLights();
 
@@ -452,13 +448,15 @@ export class Submarine extends THREE.Group {
             this.periscopeCamera.lookAt(periscopeTargetWorld);
         }
 
-        // Update Warning Light Flashing
-        this.warningLightTimer += deltaTime;
+        // Update Warning Light Flashing (delegated to Periscope)
+        if (this.periscope && typeof this.periscope.update === 'function') {
+            this.periscope.update(deltaTime);
+        }
     }
 
     setMaterialFog(enabled) {
         if (!this._loadedModel) return;
-        
+
         this._loadedModel.traverse((node) => {
             if (node instanceof THREE.Mesh && node.material) {
                 if (Array.isArray(node.material)) {

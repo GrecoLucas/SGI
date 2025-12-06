@@ -64,7 +64,12 @@ class Contents {
         };
 
         this.lights = null;
-        
+
+        // Warning Light Params (Red, Flashing)
+        this.warningLightColor = 0xff0000;
+        this.warningLightIntensity = 5.0;
+        this.warningFlashFrequency = 2.0;
+
         // Bubble machine enabled
         this.bubbleMachineEnabled = true;
 

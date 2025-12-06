@@ -334,6 +334,37 @@ class GuiInterface {
     submarineFolder() {
         const submarineFolder = this.datgui.addFolder('Submarine');
 
+        // Submarine Lights
+        const lightsFolder = submarineFolder.addFolder('Lights');
+        const warningLightFolder = lightsFolder.addFolder('Warning Light');
+        // Warning Light Frequency (On Periscope)
+        if (typeof this.contents.warningFlashFrequency === 'undefined') this.contents.warningFlashFrequency = 2.0;
+        warningLightFolder.add(this.contents, 'warningFlashFrequency', 0.1, 10, 0.1).name('warning freq (Hz)').onChange((v) => {
+            if (this.contents.submarine && this.contents.submarine.periscope) {
+                this.contents.submarine.periscope.flashFrequency = v;
+            }
+        });
+
+        // Warning Light Intensity
+        if (typeof this.contents.warningLightIntensity === 'undefined') this.contents.warningLightIntensity = 5.0;
+        warningLightFolder.add(this.contents, 'warningLightIntensity', 0, 10, 0.1).name('warning intensity').onChange((v) => {
+            if (this.contents.submarine && this.contents.submarine.periscope) {
+                this.contents.submarine.periscope.lightIntensity = v;
+            }
+        });
+
+        // Warning Light Color
+        const warnLightConf = { color: this.contents.warningLightColor || 0xff0000 };
+        warningLightFolder.addColor(warnLightConf, 'color').name('warning color').onChange((v) => {
+            this.contents.warningLightColor = v;
+            if (this.contents.submarine && this.contents.submarine.periscope) {
+                this.contents.submarine.periscope.lightColor = v;
+            }
+        });
+
+        warningLightFolder.close();
+        lightsFolder.close();
+
         // acceleration
         submarineFolder.add(this.contents, 'submarineAcceleration', 0, 500, 0.1).name('acceleration').onChange((v) => {
             if (this.contents.submarine) {

@@ -7,9 +7,51 @@ class Periscope extends THREE.Object3D {
         this.tubeHeight = 2.0;
         this.tubeRadius = 0.1;
 
+        this.warningLight = null;
+
         this.buildPeriscope();
+        this.createWarningLight();
     }
 
+    createWarningLight() {
+        this.lightColor = 0xff0000;
+        this.lightIntensity = 5.0;
+        this.flashFrequency = 2.0; // Hz
+        this.timer = 0;
+
+        // PointLight
+        this.warningLight = new THREE.PointLight(this.lightColor, this.lightIntensity, 5, 2);
+        // Position on top of the joint (y=2.0 + ~0.15)
+        this.warningLight.position.set(0, 2.2, 0);
+        this.add(this.warningLight);
+
+        // Bulb Mesh
+        const bulbGeo = new THREE.SphereGeometry(0.05, 8, 8);
+        this.bulbMat = new THREE.MeshStandardMaterial({
+            color: 0x330000,
+            emissive: 0x330000,
+            emissiveIntensity: 1.0
+        });
+        this.warningBulb = new THREE.Mesh(bulbGeo, this.bulbMat);
+        this.warningBulb.position.copy(this.warningLight.position);
+        this.add(this.warningBulb);
+    }
+
+    update(dt) {
+        if (!this.warningLight) return;
+
+        this.timer += dt;
+        const period = 1.0 / this.flashFrequency;
+        const phase = (this.timer % period) / period;
+        // Square wave flashing
+        const isOn = phase < 0.5;
+
+        this.warningLight.intensity = isOn ? this.lightIntensity : 0;
+
+        // Update bulb emissive color
+        const color = isOn ? this.lightColor : 0x330000;
+        this.bulbMat.emissive.setHex(color);
+    }
     buildPeriscope() {
         // Material: Bluish-grey to match submarine hull
         const material = new THREE.MeshStandardMaterial({
