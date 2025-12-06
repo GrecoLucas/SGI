@@ -130,6 +130,10 @@ class Contents {
         this.rocksCount = 8;
         this.coralsCount = 25;
         this.plantsCount = 20;
+
+        // Front Light Params (Spotlights)
+        this.frontLightIntensity = 10.0;
+        this.frontLightColor = 0xffffaa;
     }
 
     updateTerrainItems() {

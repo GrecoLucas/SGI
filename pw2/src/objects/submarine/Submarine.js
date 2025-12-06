@@ -2,13 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createShieldMaterial } from '../../utils/shieldEffect.js';
 import { Periscope } from './periscope.js';
+import { SubmarineFrontLight } from './SubmarineFrontLight.js';
 
-/**
- * Simple submarine class
- * - Horizontal capsule body
- * - Vertical cylinder hatch on top
- * - Optional L-shaped periscope
- */
 export class Submarine extends THREE.Group {
     constructor(includePeriscope = true) {
         super();
@@ -66,8 +61,8 @@ export class Submarine extends THREE.Group {
 
         // Lights configuration
         this.frontLightColor = 0xffffaa;
-        this.frontLightIntensity = 10.0;
-        this.frontLightDistance = 20.0;
+        this.frontLightIntensity = 40.0;
+        this.frontLightDistance = 80.0;
         this.frontLightDecay = 2.0;
 
 
@@ -183,23 +178,41 @@ export class Submarine extends THREE.Group {
     }
 
     createLights() {
-        // Front Light (SpotLight)
-        this.frontLight = new THREE.SpotLight(this.frontLightColor, this.frontLightIntensity);
-        this.frontLight.position.set(0, 0, 1.5); // Adjust based on model
-        this.frontLight.target.position.set(0, -1, 5); // Pointing forward and down
-        this.frontLight.angle = Math.PI / 6;
-        this.frontLight.penumbra = 0.2;
-        this.frontLight.decay = this.frontLightDecay;
-        this.frontLight.distance = this.frontLightDistance;
-        this.frontLight.castShadow = true;
-        this.frontLight.shadow.mapSize.width = 1024;
-        this.frontLight.shadow.mapSize.height = 1024;
-        this.frontLight.shadow.camera.near = 0.5;
-        this.frontLight.shadow.camera.far = 20;
+        // Left Spotlight
+        this.leftFrontLight = new SubmarineFrontLight(
+            this.frontLightColor,
+            this.frontLightIntensity,
+            this.frontLightDistance,
+            this.frontLightDecay
+        );
+        // Position: X offset (left), Y offset (slightly down), Z offset (forward)
+        this.leftFrontLight.position.set(-1.15, -0.6, 4);
+        this.add(this.leftFrontLight);
 
-        this.add(this.frontLight);
-        this.add(this.frontLight.target);
+        // Right Spotlight
+        this.rightFrontLight = new SubmarineFrontLight(
+            this.frontLightColor,
+            this.frontLightIntensity,
+            this.frontLightDistance,
+            this.frontLightDecay
+        );
+        this.rightFrontLight.position.set(1.15, -0.6, 4);
+        this.add(this.rightFrontLight);
+    }
 
+    updateFrontLights() {
+        if (this.leftFrontLight && this.rightFrontLight) {
+            this.leftFrontLight.light.intensity = this.frontLightIntensity;
+            this.leftFrontLight.light.color.setHex(this.frontLightColor);
+
+            this.rightFrontLight.light.intensity = this.frontLightIntensity;
+            this.rightFrontLight.light.color.setHex(this.frontLightColor);
+        }
+    }
+
+    setFrontLightHelpersVisible(visible) {
+        if (this.leftFrontLight) this.leftFrontLight.setHelperVisible(visible);
+        if (this.rightFrontLight) this.rightFrontLight.setHelperVisible(visible);
     }
 
     createShield() {

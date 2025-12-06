@@ -363,6 +363,34 @@ class GuiInterface {
         });
 
         warningLightFolder.close();
+
+        const spotLightFolder = lightsFolder.addFolder('Spotlights');
+
+        spotLightFolder.add(this.contents, 'frontLightIntensity', 0, 50, 0.1).name('intensity').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.frontLightIntensity = v;
+                this.contents.submarine.updateFrontLights();
+            }
+        });
+
+        const spotLightConf = { color: this.contents.frontLightColor || 0xffffaa };
+        spotLightFolder.addColor(spotLightConf, 'color').name('color').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.frontLightColor = v;
+                this.contents.submarine.updateFrontLights();
+            }
+        });
+
+        // Helper boolean (not stored in submarine permanently, or can use a dummy object)
+        const helperConf = { visible: false };
+        spotLightFolder.add(helperConf, 'visible').name('show helper').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setFrontLightHelpersVisible(v);
+            }
+        });
+
+        spotLightFolder.close();
+
         lightsFolder.close();
 
         // acceleration
