@@ -5,6 +5,9 @@ class Plant1 extends THREE.Object3D {
     constructor(randomColor, geometry = 4, textureHelper = null) {
         super();
 
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (randomColor === undefined) return;
+
         // L-system parameters
         this.segments = 4; // L-system iteration depth 
         this.baseRadius = 0.03; // base radius for branches
@@ -148,17 +151,6 @@ class Plant1 extends THREE.Object3D {
         // store mesh
         this.mesh = mesh;
         this.add(mesh);
-
-        // compute height bounds for normalization (kept for reference if needed, but not used for CPU anim anymore)
-        const posAttr = this.mesh.geometry.attributes.position;
-        let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
-        for (let i = 1; i < posAttr.array.length; i += 3) {
-            const y = posAttr.array[i];
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-        }
-        if (minY === Number.POSITIVE_INFINITY) { minY = 0; maxY = 1; }
-        this.height = Math.max(0.001, maxY - minY);
     }
 
     // stateMachine: interprets the L-system sentence and returns branch transformation matrices
@@ -261,8 +253,19 @@ class Plant1 extends THREE.Object3D {
     }
 
     // Animation with sin wave vertex displacement
-    update(delta = 0.016, swaySpeed = 0.3, swayAmplitude = 0.4) {
-        if (!this.mesh || !this._noiseMat) return;
+    update(delta = 0.016, swaySpeed = 0.05, swayAmplitude = 0.4) {
+        if (!this._noiseMat) {
+            this.traverse(child => {
+                // @ts-ignore
+                if (child.isMesh && child.material && child.material.uniforms && child.material.uniforms.uTime) {
+                    this.mesh = child;
+                    // @ts-ignore
+                    this._noiseMat = child.material;
+                }
+            });
+        }
+
+        if (!this._noiseMat) return;
 
         // Update time uniform (accumulate based on external swaySpeed)
         this._noiseMat.uniforms.uTime.value += delta * swaySpeed;
@@ -272,5 +275,17 @@ class Plant1 extends THREE.Object3D {
     }
 
 }
+
+
+// Expose creation parameters
+Plant1.prototype.getParameters = function () {
+    return {
+        geometry: this.radialSegments,
+        colors: {
+            branch: this.branchColor ? this.branchColor.getHex() : 0x2ea043
+        },
+        height: this.height || 0.1
+    };
+};
 
 export { Plant1 };

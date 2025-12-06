@@ -4,6 +4,9 @@ class Coral2 extends THREE.Object3D {
     constructor(RandomColor, textureHelper = null) {
         super();
 
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (RandomColor === undefined) return;
+
         // Defaults with small random variation to add variety
         const rnd = Math.random();
         this.lineCount = 3 + Math.floor(rnd * 4); // 3..6

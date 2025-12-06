@@ -4,6 +4,10 @@ import { Bubble } from '../Bubble.js';
 class Coral1 extends THREE.Object3D {
     constructor(RandomColor, textureHelper = null) {
         super();
+
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (RandomColor === undefined) return;
+
         this.segments = 8;
         this.branchCount = 4;
         this.baseRadius = 0.6;
@@ -66,6 +70,44 @@ class Coral1 extends THREE.Object3D {
         this.buildBase();
         this.buildCylinders();
     }
+
+    // Custom copy to handle bubbles logic after cloning
+    copy(source) {
+        super.copy(source, true);
+
+        this.segments = source.segments;
+        this.branchCount = source.branchCount;
+        this.baseRadius = source.baseRadius;
+        this.degreeSpan = source.degreeSpan;
+        this.height = source.height;
+
+        this._emitBubbles = source._emitBubbles;
+        this._bubbleMax = source._bubbleMax;
+        this._bubbleSizeMin = source._bubbleSizeMin;
+        this._bubbleSizeMax = source._bubbleSizeMax;
+        this._bubbleMaxHeight = source._bubbleMaxHeight;
+
+        // Copy material references
+        this.baseMaterial = source.baseMaterial;
+        this.outerTubeMaterial = source.outerTubeMaterial;
+
+        // Reconstruct references
+        this.bubbles = [];
+
+        // @ts-ignore
+        this._bubblesGroup = this.getObjectByName('Coral1_Bubbles');
+
+        if (this._bubblesGroup) {
+            // Re-populate bubbles array from the cloned children of _bubblesGroup
+            this._bubblesGroup.children.forEach(child => {
+                this.bubbles.push(child);
+                // Ensure bubble physics props are initialized
+            });
+        }
+
+        return this;
+    }
+
 
     // Create a clustered set of hollow, flared tubes with subtle bumps
     buildCylinders() {
@@ -156,7 +198,7 @@ class Coral1 extends THREE.Object3D {
 
     buildBase() {
         // Create an irregular, organic base for the coral
-        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 32, 24); 
+        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 32, 24);
 
         // Flatten the sphere to create a base shape
         const positions = baseGeometry.attributes.position;
@@ -210,10 +252,21 @@ class Coral1 extends THREE.Object3D {
         for (let i = 0; i < len; i++) {
             const b = this.bubbles[i];
             if (b.update) b.update();
-            if (b.position.y <= 0.0001) {
-                b.position.y = this.baseRadius * 0.4 + this.height * 0.9;
-                b.position.x = (Math.random() * 0.12) - 0.06;
-                b.position.z = (Math.random() * 0.12) - 0.06;
+            else {
+                // manual update if method missing on clone
+                b.position.y += b.speed || 0.01;
+                const maxH = b.maxHeight || this._bubbleMaxHeight;
+                if (b.position.y > maxH) {
+                    b.position.y = 0;
+                }
+            }
+
+            if (b.position.y <= 0.0001 || b.position.y > (b.maxHeight || this._bubbleMaxHeight)) {
+                if (b.position.y > (b.maxHeight || this._bubbleMaxHeight)) {
+                    b.position.y = this.baseRadius * 0.4 + this.height * 0.9;
+                    b.position.x = (Math.random() * 0.12) - 0.06;
+                    b.position.z = (Math.random() * 0.12) - 0.06;
+                }
             }
         }
     }

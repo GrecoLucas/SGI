@@ -26,8 +26,8 @@ class Lights {
         this.dirLight.castShadow = true;
 
         // Shadow configuration
-        this.dirLight.shadow.mapSize.width = 4096;
-        this.dirLight.shadow.mapSize.height = 4096;
+        this.dirLight.shadow.mapSize.width = 1024;
+        this.dirLight.shadow.mapSize.height = 1024;
         this.dirLight.shadow.camera.near = 0.5;
         this.dirLight.shadow.camera.far = 100;
         this.dirLight.shadow.camera.left = -50;

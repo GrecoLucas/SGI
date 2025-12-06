@@ -14,8 +14,8 @@ class Terrain {
         this.rocksGroup = null;
 
         this.rocksCount = 8;
-        this.coralsCount = 8;
-        this.plantsCount = 8;
+        this.coralsCount = 12;
+        this.plantsCount = 12;
 
         this.textureHelper = textureHelper;
 

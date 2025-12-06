@@ -5,8 +5,11 @@ class Plant2 extends THREE.Object3D {
     constructor(randomColor, gemometry = 3, textureHelper = null) {
         super();
 
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (randomColor === undefined) return;
+
         // L-system parameters and scale
-    this.segments = getRandomIntInclusive(3, 4); // iteration depth 
+        this.segments = getRandomIntInclusive(3, 4); // iteration depth 
         this.baseRadius = 0.025;
         this.degreeSpan = 34;
         this.height = getRandomIntInclusive(0.005, 0.007); // base length for segments
@@ -53,7 +56,7 @@ class Plant2 extends THREE.Object3D {
         let current = axiom;
 
         // cap instances to avoid runaway growth 
-    const maxInstances = 1000;
+        const maxInstances = 1000;
 
         for (let iter = 0; iter < iterations; iter++) {
             let next = '';
@@ -229,5 +232,17 @@ class Plant2 extends THREE.Object3D {
     }
 
 }
+
+
+// Expose creation parameters
+Plant2.prototype.getParameters = function () {
+    return {
+        geometry: this.radialSegments,
+        colors: {
+            branch: this.branchColor ? this.branchColor.getHex() : 0xff8a33
+        },
+        height: this.height || 0.006 // Approx default
+    };
+};
 
 export { Plant2 };

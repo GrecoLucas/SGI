@@ -124,8 +124,8 @@ class Contents {
 
         // Terrain item counts
         this.rocksCount = 8;
-        this.coralsCount = 20;
-        this.plantsCount = 12;
+        this.coralsCount = 25;
+        this.plantsCount = 20;
     }
 
     updateTerrainItems() {
