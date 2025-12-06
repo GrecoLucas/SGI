@@ -12,6 +12,7 @@ class SubmarineFrontLight extends THREE.Group {
 
         this.helper = null;
         this.light = null;
+        this.enabled = true;
 
         this.buildSpotLight();
         this.createLight();
@@ -46,9 +47,7 @@ class SubmarineFrontLight extends THREE.Group {
     createLight() {
         this.light = new THREE.SpotLight(this.lightColor, this.lightIntensity);
         this.light.distance = this.lightDistance;
-        this.light.decay = this.lightDecay;
-        this.light.angle = Math.PI / 6;
-        this.light.penumbra = 0.2;
+        this.light.angle = Math.PI / 5;
         this.light.castShadow = true;
 
         this.light.shadow.mapSize.width = 1024;
@@ -77,6 +76,9 @@ class SubmarineFrontLight extends THREE.Group {
             // Update the helper to match the light's current state
             this.helper.update();
         }
+    }
+    setSpotLightEnabled(enabled) {
+        if (this.light) this.light.visible = enabled;
     }
 }
 

@@ -389,6 +389,12 @@ class GuiInterface {
             }
         });
 
+        spotLightFolder.add(this.contents, 'submarineSpotLightEnabled').name('spotlight enabled').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setSpotLightEnabled(v);
+            }
+        });
+
         spotLightFolder.close();
 
         lightsFolder.close();
@@ -504,6 +510,22 @@ class GuiInterface {
         terrainFolder.close();
     }
 
+    darkFolder() {
+        const darkFolder = this.datgui.addFolder('Dark');
+        darkFolder.add(this.contents, 'darkEnabled').name('dark enabled').onChange((v) => {
+            if (v) {
+                this.contents.lightOptions.ambientIntensity = 0.02;
+                this.contents.lightOptions.directionalIntensity = 0.0;
+            } else {
+                this.contents.lightOptions.ambientIntensity = this.contents.originalAmbientIntensity;
+                this.contents.lightOptions.directionalIntensity = this.contents.originalDirectionalIntensity;
+            }
+            if (this.contents.lights) {
+                this.contents.lights.update(this.contents.lightOptions);
+            }
+        });
+        darkFolder.close();
+    }
     /**
      * Initialize the gui interface
      */
@@ -521,6 +543,7 @@ class GuiInterface {
         this.accelerationFolder()
         this.raycastingFolder()
         this.waterFolder()
+        this.darkFolder()
     }
 }
 export { GuiInterface };

@@ -53,7 +53,7 @@ class Contents {
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
-            ambientIntensity: 0.8,
+            ambientIntensity: 0.4,
             ambientColor: 0xffffff,
             directionalEnabled: true,
             directionalIntensity: 1.0,
@@ -132,8 +132,15 @@ class Contents {
         this.plantsCount = 20;
 
         // Front Light Params (Spotlights)
-        this.frontLightIntensity = 10.0;
+        this.frontLightIntensity = 1000.0;
         this.frontLightColor = 0xffffaa;
+        this.submarineSpotLightEnabled = true;
+
+        // Dark Mode
+        this.darkEnabled = false;
+        // Store initial values to restore later
+        this.originalAmbientIntensity = this.lightOptions.ambientIntensity;
+        this.originalDirectionalIntensity = this.lightOptions.directionalIntensity;
     }
 
     updateTerrainItems() {

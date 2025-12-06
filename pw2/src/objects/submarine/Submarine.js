@@ -61,7 +61,7 @@ export class Submarine extends THREE.Group {
 
         // Lights configuration
         this.frontLightColor = 0xffffaa;
-        this.frontLightIntensity = 40.0;
+        this.frontLightIntensity = 100.0;
         this.frontLightDistance = 80.0;
         this.frontLightDecay = 2.0;
 
@@ -213,6 +213,11 @@ export class Submarine extends THREE.Group {
     setFrontLightHelpersVisible(visible) {
         if (this.leftFrontLight) this.leftFrontLight.setHelperVisible(visible);
         if (this.rightFrontLight) this.rightFrontLight.setHelperVisible(visible);
+    }
+
+    setSpotLightEnabled(enabled) {
+        if (this.leftFrontLight) this.leftFrontLight.setSpotLightEnabled(enabled);
+        if (this.rightFrontLight) this.rightFrontLight.setSpotLightEnabled(enabled);
     }
 
     createShield() {
