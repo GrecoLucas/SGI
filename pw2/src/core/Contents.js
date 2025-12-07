@@ -53,10 +53,10 @@ class Contents {
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
-            ambientIntensity: 0.4,
+            ambientIntensity: 0.6,
             ambientColor: 0xffffff,
             directionalEnabled: true,
-            directionalIntensity: 1.0,
+            directionalIntensity: 2.0,
             directionalColor: 0xffffff,
             directionalX: 5,
             directionalY: 10,

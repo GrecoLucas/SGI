@@ -4,6 +4,7 @@ import Stats from 'three/addons/libs/stats.module.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
+import { PeriscopeHUD } from '../objects/submarine/PeriscopeHUD.js';
 
 /**
  * This class contains the application object
@@ -31,10 +32,13 @@ class App {
         this._lastTime = null
         this.contents = null
 
+        // Periscope HUD
+        this.periscopeHUD = null
+
         // options that the GUI can control
         this.cameraOptions = {
             controlsEnabled: true,
-            underwaterFogDensity: 0.02
+            underwaterFogDensity: 0.005
         }
 
         // Picking
@@ -274,6 +278,12 @@ class App {
             this.activeCamera = this.cameras[this.activeCameraName]
             document.getElementById("camera").innerHTML = this.activeCameraName
 
+            // Dispose old periscope HUD if switching away from periscope camera
+            if (this.periscopeHUD && this.activeCamera?.userData?.useHUD !== true) {
+                this.periscopeHUD.dispose();
+                this.periscopeHUD = null;
+            }
+
             // call on resize to update the camera aspect ratio
             // among other things
             this.onResize()
@@ -339,6 +349,11 @@ class App {
             this.activeCamera.aspect = window.innerWidth / window.innerHeight;
             this.activeCamera.updateProjectionMatrix();
             this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+            // Update periscope HUD if it exists
+            if (this.periscopeHUD) {
+                this.periscopeHUD.setSize(window.innerWidth, window.innerHeight);
+            }
         }
     }
 
@@ -431,6 +446,25 @@ class App {
         }
 
         this.renderer.render(this.scene, this.activeCamera);
+
+        // Check if we should use the periscope HUD
+        const useHUD = this.activeCamera?.userData?.useHUD === true;
+
+        if (useHUD) {
+            // Initialize periscope HUD if needed
+            if (!this.periscopeHUD) {
+                this.periscopeHUD = new PeriscopeHUD(
+                    this.renderer,
+                    this.scene,
+                    this.activeCamera                
+                );  
+            }
+            // Render with HUD shader
+            this.periscopeHUD.render();
+        } else {
+            // Normal rendering
+            this.renderer.render(this.scene, this.activeCamera);
+        }
 
         this.scene.traverse(obj => {
             if (obj instanceof THREE.LOD) obj.update(this.activeCamera);

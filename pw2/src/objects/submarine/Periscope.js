@@ -8,9 +8,35 @@ class Periscope extends THREE.Object3D {
         this.tubeRadius = 0.1;
 
         this.warningLight = null;
+        this.camera = null;
+        this.cameraTarget = null;
 
         this.buildPeriscope();
         this.createWarningLight();
+        this.createCamera();
+    }
+
+    createCamera() {
+        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16 / 9;
+        this.camera = new THREE.PerspectiveCamera(80, aspect, 0.1, 1000);
+        this.camera.name = 'Periscope';
+        this.camera.userData = { type: 'submarine', fixed: true, useHUD: true };
+
+        this.camera.position.set(0, 2.0, 0.6); // Position slightly in front of the lens
+
+        // Create target for periscope camera
+        this.cameraTarget = new THREE.Object3D();
+        this.cameraTarget.position.set(0, 2.0, 50); // Look far forward (Z+)
+        this.add(this.cameraTarget);
+
+        this.add(this.camera);
+    }
+
+    setCameraAspect(aspectVal) {
+        if (this.camera && typeof aspectVal === 'number') {
+            this.camera.aspect = aspectVal;
+            this.camera.updateProjectionMatrix();
+        }
     }
 
     createWarningLight() {
@@ -51,7 +77,15 @@ class Periscope extends THREE.Object3D {
         // Update bulb emissive color
         const color = isOn ? this.lightColor : 0x330000;
         this.bulbMat.emissive.setHex(color);
+
+        // Update camera lookAt
+        if (this.camera && this.cameraTarget) {
+            const targetWorld = new THREE.Vector3();
+            this.cameraTarget.getWorldPosition(targetWorld);
+            this.camera.lookAt(targetWorld);
+        }
     }
+
     buildPeriscope() {
         // Material: Bluish-grey to match submarine hull
         const material = new THREE.MeshStandardMaterial({

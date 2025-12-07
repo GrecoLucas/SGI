@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createShieldMaterial } from '../../utils/shieldEffect.js';
-import { Periscope } from './periscope.js';
+import { Periscope } from './Periscope.js';
 import { SubmarineFrontLight } from './SubmarineFrontLight.js';
 
 export class Submarine extends THREE.Group {
@@ -269,20 +269,8 @@ export class Submarine extends THREE.Group {
         this.periscope.position.set(0, 1, -2.5);
         this.add(this.periscope);
 
-        // Create periscope camera
-        const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16 / 9;
-        this.periscopeCamera = new THREE.PerspectiveCamera(80, aspect, 0.1, 1000);
-        this.periscopeCamera.name = 'Periscope';
-        this.periscopeCamera.userData = { type: 'submarine', fixed: true }; // Re-use submarine logic (fog code, etc)
-
-        this.periscopeCamera.position.set(0, 2.0, 0.6); // Position slightly in front of the lens (scopeLen=0.4)
-
-        // Create target for periscope camera
-        this.periscopeTarget = new THREE.Object3D();
-        this.periscopeTarget.position.set(0, 2.0, 50); // Look far forward (Z+) relative to periscope
-        this.periscope.add(this.periscopeTarget);
-
-        this.periscope.add(this.periscopeCamera);
+        // Reference to the periscope camera for external access
+        this.periscopeCamera = this.periscope.camera;
     }
 
     createBody(material) {
@@ -460,13 +448,7 @@ export class Submarine extends THREE.Group {
             this.camera.lookAt(worldTarget);
         }
 
-        if (this.periscopeCamera && this.periscopeTarget) {
-            const periscopeTargetWorld = new THREE.Vector3();
-            this.periscopeTarget.getWorldPosition(periscopeTargetWorld);
-            this.periscopeCamera.lookAt(periscopeTargetWorld);
-        }
-
-        // Update Warning Light Flashing (delegated to Periscope)
+        // Update Periscope (warning light and camera)
         if (this.periscope && typeof this.periscope.update === 'function') {
             this.periscope.update(deltaTime);
         }
