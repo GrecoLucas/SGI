@@ -6,7 +6,7 @@ export class PeriscopeHUD {
         this.renderer = renderer;
         this.scene = scene;
         this.camera = camera;
-
+        this.imageDictionary = "pw2\src\assets\textures\hud_spritesheet.png";
         // Create render target for the scene
         this.renderTarget = new THREE.WebGLRenderTarget(
             window.innerWidth,
@@ -28,18 +28,36 @@ export class PeriscopeHUD {
         // Load scratches texture
         this.scratchesTexture = new THREE.TextureLoader().load('src/assets/textures/scratches.jpg');
 
+        // Load font texture
+        this.fontTexture = new THREE.TextureLoader().load('src/assets/textures/hud_spritesheet.png');
+        this.fontTexture.minFilter = THREE.NearestFilter;
+        this.fontTexture.magFilter = THREE.NearestFilter;
+
+        // Initialize character map
+        this.charMap = {};
+        this.makeDictionary();
+
         // Create shader material
         this.hudMaterial = new THREE.ShaderMaterial({
             uniforms: {
                 tDiffuse: { value: this.renderTarget.texture },
                 tCrosshair: { value: this.crosshairTexture },
                 tScratches: { value: this.scratchesTexture },
+                tFont: { value: this.fontTexture },
                 resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
-                clipRadius: { value: 0.5 }, // Circular clip radius (0.0 to 0.5)
-                borderWidth: { value: 0.05 }, // Black border width
-                crosshairSize: { value: 1 }, // Crosshair size relative to screen
-                tintColor: { value: new THREE.Vector3(1.0, 0.9, 0.3) }, // Yellowish tint
-                brightness: { value: 2.5 } // Brightness gain
+                clipRadius: { value: 0.5 },
+                borderWidth: { value: 0.05 },
+                crosshairSize: { value: 1 },
+                tintColor: { value: new THREE.Vector3(1.0, 0.98, 0.85) },
+                brightness: { value: 2.5 },
+                uTextContent1: { value: new Int32Array(12).fill(-1) },
+                uTextLength1: { value: 0 },
+                uTextContent2: { value: new Int32Array(12).fill(-1) },
+                uTextLength2: { value: 0 },
+                uTextContent3: { value: new Int32Array(12).fill(-1) },
+                uTextLength3: { value: 0 },
+                uTextPos: { value: new THREE.Vector2(0.08, 0.6) }, // Top-left anchor position
+                uCharSize: { value: 0.055 }
             },
             vertexShader: `
                 varying vec2 vUv;
@@ -49,50 +67,70 @@ export class PeriscopeHUD {
                 }
             `,
             fragmentShader: `
-                uniform sampler2D tDiffuse;
-                uniform sampler2D tCrosshair;
-                uniform sampler2D tScratches;
-                uniform vec2 resolution;
-                uniform float clipRadius;
-                uniform float borderWidth;
-                uniform float crosshairSize;
+                uniform sampler2D tDiffuse, tCrosshair, tScratches, tFont;
+                uniform vec2 resolution, uTextPos;
+                uniform float clipRadius, borderWidth, crosshairSize, brightness, uCharSize;
                 uniform vec3 tintColor;
-                uniform float brightness;
+                
+                // Text Data
+                uniform int uTextContent1[16], uTextLength1;
+                uniform int uTextContent2[16], uTextLength2;
+                uniform int uTextContent3[16], uTextLength3;
                 
                 varying vec2 vUv;
                 
+                vec4 renderLine(vec2 pos, int con[16], int len, float ratio) {
+                    // Aspect correct X
+                    vec2 uv = vUv; 
+                    uv.x = (uv.x - 0.5) * ratio + 0.5;
+                    
+                    float w = uCharSize * 0.6; 
+                    if (uv.x < pos.x || uv.y < pos.y || uv.y > pos.y + uCharSize) return vec4(0.0);
+                    
+                    int idx = int((uv.x - pos.x) / w);
+                    if (idx >= len || con[idx] < 0) return vec4(0.0);
+                    
+                    // UV & Padding (15%)
+                    vec2 local = vec2(mod(uv.x - pos.x, w) / w, (uv.y - pos.y) / uCharSize);
+                    local = 0.15 + local * 0.7;
+                    
+                    // Spritesheet Map (9x9)
+                    vec2 sheet = vec2((mod(float(con[idx]), 9.0) + local.x) / 9.0, 
+                                      (8.0 - floor(float(con[idx]) / 9.0) + local.y) / 9.0);
+                    return texture2D(tFont, sheet);
+                }
+                
                 void main() {
-                    float aspect = resolution.x / resolution.y;
+                    float ratio = resolution.x / resolution.y;
+                    vec2 p = (vUv - 0.5) * vec2(ratio, 1.0);
                     
-                    vec2 center = vec2(0.5, 0.5);
-                    vec2 pos = vUv - center;
-                    pos.x *= aspect;
-                    
-                    float dist = length(pos);
-                    float outerRadius = clipRadius + borderWidth;
-                    
-                    if (dist > outerRadius) {
+                    // Circular Mask
+                    if (length(p) > clipRadius) {
                         gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-                    } else if (dist > clipRadius) {
-                        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-                    } else {
-                        vec4 sceneColor = texture2D(tDiffuse, vUv);
-                        vec4 scratches = texture2D(tScratches, vUv);
-
-                        sceneColor.rgb *= tintColor * brightness;
-                        sceneColor.rgb += scratches.rgb * 0.4;
-
-                        vec2 crosshairUV = (vUv - center) / crosshairSize + vec2(0.5, 0.5);
-                        
-                        if (crosshairUV.x >= 0.0 && crosshairUV.x <= 1.0 && 
-                            crosshairUV.y >= 0.0 && crosshairUV.y <= 1.0) {
-                            vec4 crosshairColor = texture2D(tCrosshair, crosshairUV);
-                            gl_FragColor = mix(sceneColor, crosshairColor, crosshairColor.a * 0.8);
-                        } else {
-                            gl_FragColor = sceneColor;
-                        }
-                        
+                        return;
                     }
+
+                    // Scratches
+                    vec4 col = texture2D(tDiffuse, vUv);
+                    col.rgb = col.rgb * tintColor * brightness + texture2D(tScratches, vUv).rgb * 0.4;
+
+                    // Text Rendering (3 Lines)
+                    float split = uCharSize * 0.8;
+                    vec4 t1 = renderLine(uTextPos, uTextContent1, uTextLength1, ratio);
+                    vec4 t2 = renderLine(uTextPos - vec2(0.0, split), uTextContent2, uTextLength2, ratio);
+                    vec4 t3 = renderLine(uTextPos - vec2(0.0, split * 2.0), uTextContent3, uTextLength3, ratio);
+                    
+                    col = mix(col, t1, t1.a);
+                    col = mix(col, t2, t2.a);
+                    col = mix(col, t3, t3.a);
+
+                    // Crosshair
+                    vec2 chUV = (vUv - 0.5) / crosshairSize + 0.5;
+                    if (chUV.x >= 0.0 && chUV.x <= 1.0 && chUV.y >= 0.0 && chUV.y <= 1.0) {
+                        vec4 ch = texture2D(tCrosshair, chUV);
+                        col = mix(col, ch, ch.a * 0.8);
+                    }
+                    gl_FragColor = col;
                 }
             `,
             depthTest: false,
@@ -110,6 +148,39 @@ export class PeriscopeHUD {
         this.hudMaterial.uniforms.resolution.value.set(width, height);
     }
 
+    convertTextToIndices(text) {
+        const indices = [];
+        for (let i = 0; i < text.length && i < 16; i++) {
+            const char = text[i];
+            const upperChar = char.toUpperCase();
+            if (this.charMap[upperChar] !== undefined) {
+                indices.push(this.charMap[upperChar]);
+            } else if (this.charMap[char] !== undefined) {
+                indices.push(this.charMap[char]);
+            } else {
+                indices.push(-1);
+            }
+        }
+        return indices;
+    }
+
+    updateText(line1, line2, line3) {
+        if (!this.hudMaterial.uniforms.uTextContent1) return;
+
+        const idx1 = this.convertTextToIndices(line1 || "");
+        const idx2 = this.convertTextToIndices(line2 || "");
+        const idx3 = this.convertTextToIndices(line3 || "");
+
+        this.hudMaterial.uniforms.uTextLength1.value = idx1.length;
+        this.hudMaterial.uniforms.uTextContent1.value.set(idx1);
+
+        this.hudMaterial.uniforms.uTextLength2.value = idx2.length;
+        this.hudMaterial.uniforms.uTextContent2.value.set(idx2);
+
+        this.hudMaterial.uniforms.uTextLength3.value = idx3.length;
+        this.hudMaterial.uniforms.uTextContent3.value.set(idx3);
+    }
+
     render() {
         // Render scene to render target
         this.renderer.setRenderTarget(this.renderTarget);
@@ -125,5 +196,31 @@ export class PeriscopeHUD {
         this.hudMaterial.dispose();
         this.quad.geometry.dispose();
         this.crosshairTexture.dispose();
+        this.fontTexture.dispose();
+    }
+
+    makeDictionary() {
+        // Grid is 9 Cols x 9 Rows
+
+        // Row 0: A-I (Indices 0-8)
+        const row0 = "ABCDEFGHI";
+        for (let i = 0; i < row0.length; i++) this.charMap[row0[i]] = i;
+
+        // Row 1: J-R (Indices 9-17)
+        const row1 = "JKLMNOPQR";
+        for (let i = 0; i < row1.length; i++) this.charMap[row1[i]] = 9 + i;
+
+        // Row 2: S-Z (Indices 18-25)
+        const row2 = "STUVWXYZ";
+        for (let i = 0; i < row2.length; i++) this.charMap[row2[i]] = 18 + i;
+
+        // Row 6: 0-8 (Indices 54-62)
+        const row6 = "012345678";
+        for (let i = 0; i < row6.length; i++) this.charMap[row6[i]] = 54 + i;
+
+        this.charMap['9'] = 63;
+        this.charMap['.'] = 64;
+        this.charMap[':'] = 67;
+        this.charMap[' '] = -1;
     }
 }

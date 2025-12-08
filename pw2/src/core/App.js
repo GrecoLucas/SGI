@@ -456,9 +456,27 @@ class App {
                 this.periscopeHUD = new PeriscopeHUD(
                     this.renderer,
                     this.scene,
-                    this.activeCamera                
-                );  
+                    this.activeCamera
+                );
             }
+
+            // Update Text with Submarine Position
+            if (this.contents && this.contents.submarine) {
+                const sub = this.contents.submarine;
+                const pos = new THREE.Vector3();
+                if (typeof sub.getWorldPosition === 'function') {
+                    sub.getWorldPosition(pos);
+                } else if (sub.position) {
+                    pos.copy(sub.position);
+                }
+
+                // Format string with extra padding for consistent alignment if needed, or just X.X
+                const textX = `X:${pos.x.toFixed(1)}`;
+                const textY = `Y:${pos.y.toFixed(1)}`;
+                const textZ = `Z:${pos.z.toFixed(1)}`;
+                this.periscopeHUD.updateText(textX, textY, textZ);
+            }
+
             // Render with HUD shader
             this.periscopeHUD.render();
         } else {
