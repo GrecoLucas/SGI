@@ -157,6 +157,13 @@ class GuiInterface {
         // button that calls printCameraInfo in the App.js
         cameraFolder.add({ printCameraInfo: () => this.app.printCameraInfo() }, 'printCameraInfo').name('Print Camera Info');
 
+        // Depth of Field controls
+        const dofFolder = cameraFolder.addFolder('Depth of Field (FreeFly)');
+        dofFolder.add(this.app.cameraOptions, 'dofEnabled').name('enabled');
+        dofFolder.add(this.app.cameraOptions, 'dofFocus', 0.0, 200.0, 0.5).name('focus distance');
+        dofFolder.add(this.app.cameraOptions, 'dofAperture', 0.00001, 0.001, 0.00001).name('aperture');
+        dofFolder.add(this.app.cameraOptions, 'dofMaxBlur', 0.0, 0.02, 0.0001).name('max blur');
+        dofFolder.close();
 
         cameraFolder.close()
     }

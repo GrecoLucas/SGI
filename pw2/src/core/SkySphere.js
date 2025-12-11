@@ -9,7 +9,7 @@ export class SkySphere {
         const geometry = new THREE.SphereGeometry(radius, segments, segments);
         const material = new THREE.MeshBasicMaterial({
             side: THREE.BackSide,
-            depthWrite: false,
+            depthWrite: true,   // enables proper depth sorting
         });
 
         // apply texture if available, otherwise use a sky-blue fallback color

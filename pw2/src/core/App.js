@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Stats from 'three/addons/libs/stats.module.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
-import { PeriscopeHUD } from '../objects/submarine/PeriscopeHUD.js';
+import { PeriscopeHUD } from '../objects/submarine/PeriscopeHud.js';
 
 /**
  * This class contains the application object
@@ -35,10 +38,19 @@ class App {
         // Periscope HUD
         this.periscopeHUD = null
 
+        // Post-processing
+        this.composer = null
+        this.renderPass = null
+        this.bokehPass = null
+
         // options that the GUI can control
         this.cameraOptions = {
             controlsEnabled: true,
-            underwaterFogDensity: 0.005
+            underwaterFogDensity: 0.005,
+            dofEnabled: false,
+            dofFocus: 15.0,
+            dofAperture: 0.006,
+            dofMaxBlur: 0.005
         }
 
         // Picking
@@ -75,6 +87,9 @@ class App {
 
         // Configure renderer size
         this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+        // Setup post-processing
+        this.setupPostProcessing();
 
         // Append Renderer to DOM
         document.getElementById("canvas").appendChild(this.renderer.domElement);
@@ -350,6 +365,11 @@ class App {
             this.activeCamera.updateProjectionMatrix();
             this.renderer.setSize(window.innerWidth, window.innerHeight);
 
+            // Update composer size
+            if (this.composer) {
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            }
+
             // Update periscope HUD if it exists
             if (this.periscopeHUD) {
                 this.periscopeHUD.setSize(window.innerWidth, window.innerHeight);
@@ -357,6 +377,50 @@ class App {
         }
     }
 
+
+    /**
+     * Setup post-processing effects
+     */
+    setupPostProcessing() {
+        this.composer = new EffectComposer(this.renderer);
+        
+        // Render pass
+        this.renderPass = new RenderPass(this.scene, this.activeCamera);
+        this.composer.addPass(this.renderPass);
+        
+        // Bokeh (Depth of Field) pass
+        this.bokehPass = new BokehPass(this.scene, this.activeCamera, {
+            focus: this.cameraOptions.dofFocus,
+            aperture: this.cameraOptions.dofAperture,
+            maxblur: this.cameraOptions.dofMaxBlur
+        });
+        this.bokehPass.enabled = false;
+        this.composer.addPass(this.bokehPass);
+    }
+
+    /**
+     * Update post-processing passes with current camera and settings
+     */
+    updatePostProcessing() {
+        if (!this.composer) return;
+        
+        // Update camera references
+        if (this.renderPass && 'camera' in this.renderPass) {
+            this.renderPass.camera = this.activeCamera;
+        }
+        if (this.bokehPass && 'camera' in this.bokehPass) {
+            this.bokehPass.camera = this.activeCamera;
+        }
+        
+        // Update bokeh parameters
+        if (this.bokehPass) {
+            const camType = this.activeCamera?.userData?.type;
+            this.bokehPass.enabled = this.cameraOptions.dofEnabled && camType === 'freefly';
+            this.bokehPass.uniforms['focus'].value = this.cameraOptions.dofFocus;
+            this.bokehPass.uniforms['aperture'].value = this.cameraOptions.dofAperture;
+            this.bokehPass.uniforms['maxblur'].value = this.cameraOptions.dofMaxBlur;
+        }
+    }
 
     /**
      * @param {GuiInterface} gui the gui interface object
@@ -445,10 +509,12 @@ class App {
             }
         }
 
-        this.renderer.render(this.scene, this.activeCamera);
+        // Update post-processing
+        this.updatePostProcessing();
 
         // Check if we should use the periscope HUD
         const useHUD = this.activeCamera?.userData?.useHUD === true;
+        const useDoF = this.cameraOptions.dofEnabled && camType === 'freefly';
 
         if (useHUD) {
             // Initialize periscope HUD if needed
@@ -479,6 +545,9 @@ class App {
 
             // Render with HUD shader
             this.periscopeHUD.render();
+        } else if (useDoF && this.composer) {
+            // Render with depth of field effect
+            this.composer.render();
         } else {
             // Normal rendering
             this.renderer.render(this.scene, this.activeCamera);
