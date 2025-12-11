@@ -4,6 +4,7 @@ import Stats from 'three/addons/libs/stats.module.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
@@ -46,11 +47,11 @@ class App {
         // options that the GUI can control
         this.cameraOptions = {
             controlsEnabled: true,
-            underwaterFogDensity: 0.005,
+            underwaterFogDensity: 0.020,
             dofEnabled: false,
-            dofFocus: 15.0,
-            dofAperture: 0.006,
-            dofMaxBlur: 0.005
+            dofFocus: 11.0,
+            dofAperture: 0.00020,
+            dofMaxBlur: 0.0075
         }
 
         // Picking
@@ -395,6 +396,10 @@ class App {
             maxblur: this.cameraOptions.dofMaxBlur
         });
         this.bokehPass.enabled = false;
+
+        // Output pass to handle color space and tone mapping correctly
+        const outputPass = new OutputPass();
+        this.composer.addPass(outputPass);
         this.composer.addPass(this.bokehPass);
     }
 
@@ -415,7 +420,7 @@ class App {
         // Update bokeh parameters
         if (this.bokehPass) {
             const camType = this.activeCamera?.userData?.type;
-            this.bokehPass.enabled = this.cameraOptions.dofEnabled && camType === 'freefly';
+            this.bokehPass.enabled = this.cameraOptions.dofEnabled && (camType === 'freefly' || camType === 'underwater');
             this.bokehPass.uniforms['focus'].value = this.cameraOptions.dofFocus;
             this.bokehPass.uniforms['aperture'].value = this.cameraOptions.dofAperture;
             this.bokehPass.uniforms['maxblur'].value = this.cameraOptions.dofMaxBlur;
@@ -514,7 +519,7 @@ class App {
 
         // Check if we should use the periscope HUD
         const useHUD = this.activeCamera?.userData?.useHUD === true;
-        const useDoF = this.cameraOptions.dofEnabled && camType === 'freefly';
+        const useDoF = this.cameraOptions.dofEnabled && (camType === 'freefly' || camType === 'underwater');
 
         if (useHUD) {
             // Initialize periscope HUD if needed
