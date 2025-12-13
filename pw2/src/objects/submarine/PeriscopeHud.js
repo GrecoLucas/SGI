@@ -94,9 +94,9 @@ export class PeriscopeHUD {
                     vec2 local = vec2(mod(uv.x - pos.x, w) / w, (uv.y - pos.y) / uCharSize);
                     local = 0.15 + local * 0.7;
                     
-                    // Spritesheet Map (9x9)
+                    // Spritesheet Map (9 cols x 5 rows)
                     vec2 sheet = vec2((mod(float(con[idx]), 9.0) + local.x) / 9.0, 
-                                      (8.0 - floor(float(con[idx]) / 9.0) + local.y) / 9.0);
+                                      (4.0 - floor(float(con[idx]) / 9.0) + local.y) / 5.0);
                     return texture2D(tFont, sheet);
                 }
                 
@@ -201,7 +201,7 @@ export class PeriscopeHUD {
     }
 
     makeDictionary() {
-        // Grid is 9 Cols x 9 Rows
+        // Grid is 9 Cols x 5 Rows
 
         // Row 0: A-I (Indices 0-8)
         const row0 = "ABCDEFGHI";
@@ -212,16 +212,14 @@ export class PeriscopeHUD {
         for (let i = 0; i < row1.length; i++) this.charMap[row1[i]] = 9 + i;
 
         // Row 2: S-Z (Indices 18-25)
-        const row2 = "STUVWXYZ";
+        const row2 = "STUVWXYZ0";
         for (let i = 0; i < row2.length; i++) this.charMap[row2[i]] = 18 + i;
 
         // Row 6: 0-8 (Indices 54-62)
-        const row6 = "012345678";
-        for (let i = 0; i < row6.length; i++) this.charMap[row6[i]] = 54 + i;
+        const row6 = "123456789";
+        for (let i = 0; i < row6.length; i++) this.charMap[row6[i]] = 27 + i;
 
-        this.charMap['9'] = 63;
-        this.charMap['.'] = 64;
-        this.charMap[':'] = 67;
-        this.charMap[' '] = -1;
+        const row7 = ".,:- ";
+        for (let i = 0; i < row7.length; i++) this.charMap[row7[i]] = 36 + i;
     }
 }

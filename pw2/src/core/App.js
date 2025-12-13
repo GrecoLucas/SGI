@@ -384,11 +384,11 @@ class App {
      */
     setupPostProcessing() {
         this.composer = new EffectComposer(this.renderer);
-        
+
         // Render pass
         this.renderPass = new RenderPass(this.scene, this.activeCamera);
         this.composer.addPass(this.renderPass);
-        
+
         // Bokeh (Depth of Field) pass
         this.bokehPass = new BokehPass(this.scene, this.activeCamera, {
             focus: this.cameraOptions.dofFocus,
@@ -408,7 +408,7 @@ class App {
      */
     updatePostProcessing() {
         if (!this.composer) return;
-        
+
         // Update camera references
         if (this.renderPass && 'camera' in this.renderPass) {
             this.renderPass.camera = this.activeCamera;
@@ -416,7 +416,7 @@ class App {
         if (this.bokehPass && 'camera' in this.bokehPass) {
             this.bokehPass.camera = this.activeCamera;
         }
-        
+
         // Update bokeh parameters
         if (this.bokehPass) {
             const camType = this.activeCamera?.userData?.type;
@@ -540,11 +540,14 @@ class App {
                 } else if (sub.position) {
                     pos.copy(sub.position);
                 }
+                const formatCoord = (val) => {
+                    const str = val.toFixed(1);
+                    return str.padStart(6, ' '); // Pad to 6 chars (e.g., " 22.9" or "-22.9")
+                };
+                const textX = `X:${formatCoord(pos.x)}`;
+                const textY = `Y:${formatCoord(pos.y)}`;
+                const textZ = `Z:${formatCoord(pos.z)}`;
 
-                // Format string with extra padding for consistent alignment if needed, or just X.X
-                const textX = `X:${pos.x.toFixed(1)}`;
-                const textY = `Y:${pos.y.toFixed(1)}`;
-                const textZ = `Z:${pos.z.toFixed(1)}`;
                 this.periscopeHUD.updateText(textX, textY, textZ);
             }
 
