@@ -110,9 +110,10 @@ export class PeriscopeHUD {
                         return;
                     }
 
-                    // Scratches
+                    // Scratches - use circular UV mapping to avoid distortion
+                    vec2 scratchUV = p / clipRadius * 0.5 + 0.5;
                     vec4 col = texture2D(tDiffuse, vUv);
-                    col.rgb = col.rgb * tintColor * brightness + texture2D(tScratches, vUv).rgb * 0.4;
+                    col.rgb = col.rgb * tintColor * brightness + texture2D(tScratches, scratchUV).rgb * 0.4;
 
                     // Text Rendering (3 Lines)
                     float split = uCharSize * 0.8;
