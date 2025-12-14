@@ -23,7 +23,7 @@ export class PeriscopeHUD {
         this.postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
         // Load crosshair texture
-        this.crosshairTexture = new THREE.TextureLoader().load('src/assets/textures/crosshair.jpg');
+        this.crosshairTexture = new THREE.TextureLoader().load('src/assets/textures/crosshair.png');
 
         // Load scratches texture
         this.scratchesTexture = new THREE.TextureLoader().load('src/assets/textures/scratches.jpg');
@@ -57,7 +57,7 @@ export class PeriscopeHUD {
                 uTextContent3: { value: new Int32Array(12).fill(-1) },
                 uTextLength3: { value: 0 },
                 uTextPos: { value: new THREE.Vector2(0.08, 0.6) }, // Top-left anchor position
-                uCharSize: { value: 0.055 }
+                uCharSize: { value: 0.04 }
             },
             vertexShader: `
                 varying vec2 vUv;
