@@ -26,9 +26,9 @@ export class CameraManager {
 
         // DoF params
         this.dofParams = {
-            focus: 10.0,
+            focus: 50.0,
             aperture: 0.0001,
-            maxblur: 0.01
+            maxblur: 0.0005
         };
 
         // Post-processing
