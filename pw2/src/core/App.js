@@ -254,7 +254,7 @@ class App {
             this.contents.update(delta, elapsedTime);
         }
 
-        this.contents.aquarium.updateWater(elapsedTime);
+        // this.contents.aquarium.updateWater(elapsedTime); // Handled in contents.update
 
         // Update SubmarineInfo DOM with submarine world coordinates (if available)
         const subInfoEl = document.getElementById('SubmarineInfo');

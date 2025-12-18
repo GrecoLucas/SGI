@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { Terrain } from './Terrain.js';
 import { LifeGroup } from './groups/LifeGroup.js';
+import { MarineSnow } from './MarineSnow.js';
+import { Terrain } from './Terrain.js';
 
 class Aquarium {
     constructor(width, height, depth, thickness, textureHelper = null) {
@@ -23,6 +24,12 @@ class Aquarium {
 
         // texture helper
         this.textureHelper = textureHelper;
+
+        // Marine Snow
+        this.marineSnow = null;
+        this._marineSnowEnabled = true;
+        this._marineSnowCount = 3000;
+        this._marineSnowSize = 0.5;
 
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
@@ -79,7 +86,9 @@ class Aquarium {
         this.buildWalls();
         this.buildBottom();
         this.buildSand(this.textureHelper);
+        this.buildSand(this.textureHelper);
         this.buildWater();
+        this.buildMarineSnow();
 
         this.setWallsVisible(true);
     }
@@ -144,6 +153,49 @@ class Aquarium {
         }
     }
 
+    get marineSnowEnabled() { return this._marineSnowEnabled; }
+    set marineSnowEnabled(val) {
+        this._marineSnowEnabled = val;
+        if (this.marineSnow) {
+            this.marineSnow.setVisible(val);
+        }
+    }
+
+    get marineSnowCount() { return this._marineSnowCount; }
+    set marineSnowCount(val) {
+        this._marineSnowCount = val;
+        if (this.marineSnow) {
+            this.marineSnow.setCount(val);
+        }
+    }
+
+    get marineSnowSize() { return this._marineSnowSize; }
+    set marineSnowSize(val) {
+        this._marineSnowSize = val;
+        if (this.marineSnow) {
+            this.marineSnow.setSize(val);
+        }
+    }
+
+    buildMarineSnow() {
+        const inner = this.getInnerDimensions();
+        if (!inner) return;
+
+        // Create Marine Snow
+        this.marineSnow = new MarineSnow(this._marineSnowCount, {
+            width: inner.innerWidth,
+            height: inner.waterHeight,
+            depth: inner.innerDepth
+        });
+
+        const mesh = this.marineSnow.getMesh();
+        // Position it in the center of the water volume
+        // Water volume is at y = thickness + waterHeight / 2
+        const waterYPos = this.thickness + inner.waterHeight / 2;
+        mesh.position.set(0, waterYPos, 0);
+
+        this.group.add(mesh);
+    }
     buildWater() {
         const w = this.width;
         const d = this.depth;
@@ -386,6 +438,13 @@ class Aquarium {
     updateWater(elapsedTime) {
         if (this.waterMesh && this.waterMesh.material.uniforms) {
             this.waterMesh.material.uniforms.time.value = elapsedTime;
+        }
+    }
+
+    update(elapsedTime) {
+        this.updateWater(elapsedTime);
+        if (this.marineSnow) {
+            this.marineSnow.update(elapsedTime);
         }
     }
 }
