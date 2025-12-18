@@ -1,12 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createShieldMaterial } from '../../utils/shieldEffect.js';
+import { Periscope } from './Periscope.js';
+import { SubmarineFrontLight } from './SubmarineFrontLight.js';
 
-/**
- * Simple submarine class
- * - Horizontal capsule body
- * - Vertical cylinder hatch on top
- * - Optional L-shaped periscope
- */
 export class Submarine extends THREE.Group {
     constructor(includePeriscope = true) {
         super();
@@ -62,6 +59,26 @@ export class Submarine extends THREE.Group {
         this._loadedModel = null;
         this.loadModel('./src/assets/Seamoth.glb');
 
+        // Lights configuration
+        this.frontLightColor = 0xffffaa;
+        this.frontLightIntensity = 100.0;
+        this.frontLightDistance = 80.0;
+        this.frontLightDecay = 2.0;
+
+
+        this.createLights();
+
+        // 8. Shield state
+        this.shieldVisible = false;
+
+        this.createPeriscope();
+    }
+
+    setShieldVisible(visible) {
+        this.shieldVisible = visible;
+        if (this.shield) {
+            this.shield.visible = visible;
+        }
     }
 
     loadModel(url) {
@@ -73,11 +90,21 @@ export class Submarine extends THREE.Group {
                 this._loadedModel.scale.set(2.5, 2.5, 2.5);
                 this._loadedModel.position.set(0, 0, 0);
 
-                gltf.scene.traverse( function( node ) {
+                gltf.scene.traverse(function (node) {
 
-                    if (node instanceof THREE.Mesh) { node.castShadow = true; node.receiveShadow = true; }
+                    if (node instanceof THREE.Mesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
 
-                } );
+                        if (node.material) {
+                            if (Array.isArray(node.material)) {
+                                node.material.forEach(mat => mat.fog = true);
+                            } else {
+                                node.material.fog = true;
+                            }
+                        }
+                    }
+                });
 
                 this.add(this._loadedModel);
 
@@ -88,6 +115,9 @@ export class Submarine extends THREE.Group {
                         this.mixer.clipAction(clip).play();
                     });
                 }
+
+                // Create conformal shield after model is loaded
+                this.createShield();
             },
             undefined,
             (error) => {
@@ -147,11 +177,100 @@ export class Submarine extends THREE.Group {
         this.add(helper);
     }
 
-    updateAvoidanceHelper() {
-        if (this.avoidanceHelper) {
-            this.avoidanceHelper.geometry.dispose();
-            this.avoidanceHelper.geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
+    createLights() {
+        // Left Spotlight
+        this.leftFrontLight = new SubmarineFrontLight(
+            this.frontLightColor,
+            this.frontLightIntensity,
+            this.frontLightDistance,
+            this.frontLightDecay
+        );
+        // Position: X offset (left), Y offset (slightly down), Z offset (forward)
+        this.leftFrontLight.position.set(-1.15, -0.6, 4);
+        this.add(this.leftFrontLight);
+
+        // Right Spotlight
+        this.rightFrontLight = new SubmarineFrontLight(
+            this.frontLightColor,
+            this.frontLightIntensity,
+            this.frontLightDistance,
+            this.frontLightDecay
+        );
+        this.rightFrontLight.position.set(1.15, -0.6, 4);
+        this.add(this.rightFrontLight);
+    }
+
+    updateFrontLights() {
+        if (this.leftFrontLight && this.rightFrontLight) {
+            this.leftFrontLight.light.intensity = this.frontLightIntensity;
+            this.leftFrontLight.light.color.setHex(this.frontLightColor);
+
+            this.rightFrontLight.light.intensity = this.frontLightIntensity;
+            this.rightFrontLight.light.color.setHex(this.frontLightColor);
         }
+    }
+
+    setFrontLightHelpersVisible(visible) {
+        if (this.leftFrontLight) this.leftFrontLight.setHelperVisible(visible);
+        if (this.rightFrontLight) this.rightFrontLight.setHelperVisible(visible);
+    }
+
+    setSpotLightEnabled(enabled) {
+        if (this.leftFrontLight) this.leftFrontLight.setSpotLightEnabled(enabled);
+        if (this.rightFrontLight) this.rightFrontLight.setSpotLightEnabled(enabled);
+    }
+
+    createShield() {
+        if (!this._loadedModel) return;
+
+        // 1. Calculate the bounding box of the loaded model to estimate size and center
+        const box = new THREE.Box3().setFromObject(this._loadedModel);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+
+        // Convert center to local space 
+        this.worldToLocal(center);
+
+        // 2. Create a simple proxy geometry (Sphere)
+        const geometry = new THREE.SphereGeometry(1, 32, 32);
+
+        // 3. Create the shield material
+        const material = createShieldMaterial(new THREE.Color(0x00ffff));
+
+        const shieldMesh = new THREE.Mesh(geometry, material);
+
+        // 4. Scale the sphere to wrap the object
+        const margin = 0.53;
+        shieldMesh.scale.set(
+            size.x / 2 + margin,
+            size.y / 2 + margin,
+            size.z / 2 + margin
+        );
+
+        // 5. Position the shield at the visual center of the model
+        shieldMesh.position.copy(center);
+
+        // Disable shadows for the shield itself
+        shieldMesh.castShadow = false;
+        shieldMesh.receiveShadow = false;
+
+        // Respect initial visibility state
+        shieldMesh.visible = this.shieldVisible;
+
+        this.add(shieldMesh);
+        this.shield = shieldMesh;
+    }
+
+    createPeriscope() {
+        if (!this.includePeriscope) return;
+        this.periscope = new Periscope();
+        this.periscope.position.set(0, 1, -2.5);
+        this.add(this.periscope);
+
+        // Reference to the periscope camera for external access
+        this.periscopeCamera = this.periscope.camera;
     }
 
     createBody(material) {
@@ -287,7 +406,7 @@ export class Submarine extends THREE.Group {
         }
 
         // --- Pitch and Roll Logic ---
-        
+
         // Calculate target pitch (X-axis)
         // P (Up) -> Nose Up -> Negative X rotation
         // L (Down) -> Nose Down -> Positive X rotation
@@ -305,7 +424,7 @@ export class Submarine extends THREE.Group {
         // Smoothly interpolate current rotation towards target
         // Using a simple lerp-like approach with deltaTime
         const factor = Math.min(1, this.rotationSmoothing * deltaTime);
-        
+
         this.rotation.x += (targetPitch - this.rotation.x) * factor;
         this.rotation.z += (targetRoll - this.rotation.z) * factor;
 
@@ -316,7 +435,7 @@ export class Submarine extends THREE.Group {
             const fovRange = 10; // Degrees to widen/narrow
             // Calculate target FOV: >80 when moving forward, <80 when moving backward
             const targetFov = baseFov + (this.currentSpeed / this.maxSpeed) * fovRange;
-            
+
             // Smoothly interpolate FOV
             const fovLerpFactor = Math.min(2, 8.0 * deltaTime);
             this.camera.fov += (targetFov - this.camera.fov) * fovLerpFactor;
@@ -328,5 +447,24 @@ export class Submarine extends THREE.Group {
             this.cameraTarget.getWorldPosition(worldTarget);
             this.camera.lookAt(worldTarget);
         }
+
+        // Update Periscope (warning light and camera)
+        if (this.periscope && typeof this.periscope.update === 'function') {
+            this.periscope.update(deltaTime);
+        }
+    }
+
+    setMaterialFog(enabled) {
+        if (!this._loadedModel) return;
+
+        this._loadedModel.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.material) {
+                if (Array.isArray(node.material)) {
+                    node.material.forEach(mat => mat.fog = enabled);
+                } else {
+                    node.material.fog = enabled;
+                }
+            }
+        });
     }
 }

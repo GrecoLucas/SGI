@@ -13,6 +13,10 @@ class Terrain {
         this.plantsGroup = null;
         this.rocksGroup = null;
 
+        this.rocksCount = 8;
+        this.coralsCount = 12;
+        this.plantsCount = 12;
+
         this.textureHelper = textureHelper;
 
 
@@ -121,7 +125,7 @@ class Terrain {
 
         // Return minimum height if out of bounds
         if (ix < 0 || ix >= this.hmW || iz < 0 || iz >= this.hmH) return this.MinHeight;
-        
+
         return this.heightGrid[iz * this.hmW + ix];
     }
 
@@ -199,9 +203,9 @@ class Terrain {
         };
 
         // Simple scattered counts
-        addItems(8, Rocks, rocks, 1.2);
-        addItems(30, Corals, corals, 0.8);
-        addItems(40, Plants, plants, 0.6);
+        addItems(this.rocksCount, Rocks, rocks, 1.2);
+        addItems(this.coralsCount, Corals, corals, 0.8);
+        addItems(this.plantsCount, Plants, plants, 0.6);
 
         this.group.add(rocks);
         this.group.add(corals);
@@ -211,6 +215,13 @@ class Terrain {
         this.coralsGroup = corals;
         this.plantsGroup = plants;
         this.rocksGroup = rocks;
+    }
+
+    updateCounts(rocks, corals, plants) {
+        this.rocksCount = rocks;
+        this.coralsCount = corals;
+        this.plantsCount = plants;
+        this.buildThings();
     }
 }
 

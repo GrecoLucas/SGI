@@ -45,7 +45,6 @@ class Contents {
         // Random effect
         this.randomEffectValue = 0;
 
-        // Wireframe mode
         this.wireframeMode = false;
 
         // BVH acceleration
@@ -55,10 +54,10 @@ class Contents {
         // Light options 
         this.lightOptions = {
             ambientEnabled: true,
-            ambientIntensity: 0.8,
+            ambientIntensity: 0.6,
             ambientColor: 0xffffff,
             directionalEnabled: true,
-            directionalIntensity: 1.0,
+            directionalIntensity: 2.0,
             directionalColor: 0xffffff,
             directionalX: 5,
             directionalY: 10,
@@ -66,6 +65,14 @@ class Contents {
         };
 
         this.lights = null;
+
+        // Warning Light Params (Red, Flashing)
+        this.warningLightColor = 0xff0000;
+        this.warningLightIntensity = 5.0;
+        this.warningFlashFrequency = 2.0;
+
+        // Bubble machine enabled
+        this.bubbleMachineEnabled = true;
 
         // Complex fish parameters
         this.headLength = 1.0;
@@ -131,6 +138,28 @@ class Contents {
         this.rocksVisible = true;
         this.coralVisible = true;
         this.wallsVisible = true;
+
+        // Terrain item counts
+        this.rocksCount = 8;
+        this.coralsCount = 25;
+        this.plantsCount = 20;
+
+        // Front Light Params (Spotlights)
+        this.frontLightIntensity = 1000.0;
+        this.frontLightColor = 0xffffaa;
+        this.submarineSpotLightEnabled = true;
+
+        // Dark Mode
+        this.darkEnabled = false;
+        // Store initial values to restore later
+        this.originalAmbientIntensity = this.lightOptions.ambientIntensity;
+        this.originalDirectionalIntensity = this.lightOptions.directionalIntensity;
+    }
+
+    updateTerrainItems() {
+        if (this.aquarium && this.aquarium.terrain) {
+            this.aquarium.terrain.updateCounts(this.rocksCount, this.coralsCount, this.plantsCount);
+        }
     }
 
     // this.opacity = 0.5;
@@ -182,8 +211,8 @@ class Contents {
         this.submarine.position.set(-7.5, 22, -28.5);
         this.submarine.rotation.y = Math.PI;
         this.app.scene.add(this.submarine);
-        this.app.cameraManager.cameras['Submarine'] = this.submarine.camera;                // Add a Blender fish at 2,4,2
-
+        this.app.cameraManager.cameras['Submarine'] = this.submarine.camera;
+        this.app.cameras['Periscope'] = this.submarine.periscopeCamera;
         // this.blenderFish = new BlenderFish(5.5);
         // this.blenderFish.position.set(2, 6, 2);
         // this.app.scene.add(this.blenderFish);
@@ -438,10 +467,6 @@ class Contents {
             }
         });
 
-        // 3 - update scene objects (Lights, Bubbles)
-        // if (this.aquarium) {
-        //     this.aquarium.visible = this.aquariumEnabled;
-        // }
         this.lights?.update(this.lightOptions);
 
         // Update bubbles via Coral1 instances
@@ -509,30 +534,42 @@ class Contents {
         }
 
         // 5 - update plants and terrain
-        const terrain = this.aquarium?.terrain;
-        if (terrain) {
-            // Apply plants visibility
-            if (terrain.plantsGroup) {
-                terrain.plantsGroup.visible = this.plantsVisible;
-            }
+        if (elapsedTime % 0.05 < delta) {
+            const terrain = this.aquarium?.terrain;
+            if (terrain) {
+                // Apply plants visibility
+                if (terrain.plantsGroup) {
+                    terrain.plantsGroup.visible = this.plantsVisible;
+                }
 
-            if (this.plantSwayEnabled && terrain.plantsGroup) {
-                terrain.plantsGroup.children.forEach((child) => {
-                    if (child instanceof THREE.LOD) {
-                        const cam = this.app && this.app.cameraManager && this.app.cameraManager.activeCamera ? this.app.cameraManager.activeCamera : null;
-                        if (cam) child.update(cam);
-                        if (child.levels && child.levels.length > 0) {
-                            const highObj = child.levels[0].object;
-                            if (highObj && typeof highObj['update'] === 'function') {
-                                highObj['update'](oldDelta, this.plantSwaySpeed);
+                if (this.plantSwayEnabled && terrain.plantsGroup) {
+                    terrain.plantsGroup.children.forEach((child) => {
+                        if (child instanceof THREE.LOD) {
+                            const cam = this.app && this.app.cameraManager && this.app.cameraManager.activeCamera ? this.app.cameraManager.activeCamera : null;
+                            if (cam) child.update(cam);
+                            if (child.levels && child.levels.length > 0) {
+                                const highObj = child.levels[0].object;
+                                if (highObj && typeof highObj['update'] === 'function') {
+                                    highObj['update'](oldDelta, this.plantSwaySpeed);
+                                }
                             }
+                        } else if (typeof child['update'] === 'function') {
+                            child['update'](oldDelta, this.plantSwaySpeed);
                         }
-                    } else if (typeof child['update'] === 'function') {
-                        child['update'](oldDelta, this.plantSwaySpeed);
+                    });
+                }
+            }
+            // Update bubbles via Coral1 instances
+            if (this.bubbleMachineEnabled) {
+                this.aquarium?.object3D?.traverse?.((obj) => {
+                    if (obj instanceof Coral1 && typeof obj.update === 'function') {
+                        try { obj._emitBubbles = true; } catch (e) { }
+                        obj.update();
                     }
                 });
             }
         }
+
     }
 
     /**

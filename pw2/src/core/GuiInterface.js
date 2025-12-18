@@ -117,7 +117,7 @@ class GuiInterface {
     cameraFolder() {// adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         // camera selection
-        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine'];
+        const cameraNames = ['FreeFly', 'Underwater', 'Aquarium', 'Submarine', 'Periscope'];
         // create a proxy object so changing the dropdown triggers app logic
         const cameraProxy = { activeCamera: this.app.cameraManager.activeCameraName || 'FreeFly' };
         cameraFolder.add(cameraProxy, 'activeCamera', cameraNames).name('active camera').onChange((val) => {
@@ -143,6 +143,13 @@ class GuiInterface {
         // button that calls printCameraInfo in the App.js
         cameraFolder.add({ printCameraInfo: () => this.app.cameraManager.printCameraInfo() }, 'printCameraInfo').name('Print Camera Info');
 
+        // Depth of Field controls
+        const dofFolder = cameraFolder.addFolder('Depth of Field (FreeFly)');
+        dofFolder.add(this.app.cameraOptions, 'dofEnabled').name('enabled');
+        dofFolder.add(this.app.cameraOptions, 'dofFocus', 0.0, 200.0, 0.5).name('focus distance');
+        dofFolder.add(this.app.cameraOptions, 'dofAperture', 0.00001, 0.001, 0.00001).name('aperture');
+        dofFolder.add(this.app.cameraOptions, 'dofMaxBlur', 0.0, 0.02, 0.0001).name('max blur');
+        dofFolder.close();
 
         cameraFolder.close()
     }
@@ -320,6 +327,71 @@ class GuiInterface {
     submarineFolder() {
         const submarineFolder = this.datgui.addFolder('Submarine');
 
+        // Submarine Lights
+        const lightsFolder = submarineFolder.addFolder('Lights');
+        const warningLightFolder = lightsFolder.addFolder('Warning Light');
+        // Warning Light Frequency (On Periscope)
+        if (typeof this.contents.warningFlashFrequency === 'undefined') this.contents.warningFlashFrequency = 2.0;
+        warningLightFolder.add(this.contents, 'warningFlashFrequency', 0.1, 10, 0.1).name('warning freq (Hz)').onChange((v) => {
+            if (this.contents.submarine && this.contents.submarine.periscope) {
+                this.contents.submarine.periscope.flashFrequency = v;
+            }
+        });
+
+        // Warning Light Intensity
+        if (typeof this.contents.warningLightIntensity === 'undefined') this.contents.warningLightIntensity = 5.0;
+        warningLightFolder.add(this.contents, 'warningLightIntensity', 0, 10, 0.1).name('warning intensity').onChange((v) => {
+            if (this.contents.submarine && this.contents.submarine.periscope) {
+                this.contents.submarine.periscope.lightIntensity = v;
+            }
+        });
+
+        // Warning Light Color
+        const warnLightConf = { color: this.contents.warningLightColor || 0xff0000 };
+        warningLightFolder.addColor(warnLightConf, 'color').name('warning color').onChange((v) => {
+            this.contents.warningLightColor = v;
+            if (this.contents.submarine && this.contents.submarine.periscope) {
+                this.contents.submarine.periscope.lightColor = v;
+            }
+        });
+
+        warningLightFolder.close();
+
+        const spotLightFolder = lightsFolder.addFolder('Spotlights');
+
+        spotLightFolder.add(this.contents, 'frontLightIntensity', 0, 50, 0.1).name('intensity').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.frontLightIntensity = v;
+                this.contents.submarine.updateFrontLights();
+            }
+        });
+
+        const spotLightConf = { color: this.contents.frontLightColor || 0xffffaa };
+        spotLightFolder.addColor(spotLightConf, 'color').name('color').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.frontLightColor = v;
+                this.contents.submarine.updateFrontLights();
+            }
+        });
+
+        // Helper boolean (not stored in submarine permanently, or can use a dummy object)
+        const helperConf = { visible: false };
+        spotLightFolder.add(helperConf, 'visible').name('show helper').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setFrontLightHelpersVisible(v);
+            }
+        });
+
+        spotLightFolder.add(this.contents, 'submarineSpotLightEnabled').name('spotlight enabled').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setSpotLightEnabled(v);
+            }
+        });
+
+        spotLightFolder.close();
+
+        lightsFolder.close();
+
         // acceleration
         submarineFolder.add(this.contents, 'submarineAcceleration', 0, 500, 0.1).name('acceleration').onChange((v) => {
             if (this.contents.submarine) {
@@ -353,13 +425,21 @@ class GuiInterface {
         });
 
         // friction
-        submarineFolder.add(this.contents, 'friction', 0.8, 0.999, 0.001).name('friction').onChange((v) => {
+        if (typeof this.contents.friction === 'undefined') this.contents.friction = 0.96;
+        submarineFolder.add(this.contents, 'friction', 0.90, 0.999, 0.001).name('friction').onChange((v) => {
             if (this.contents.submarine) {
                 console.log("Setting submarine friction to ", v);
                 this.contents.submarine.friction = v;
             }
         });
 
+        // Shield Toggle
+        if (typeof this.contents.submarineShieldVisible === 'undefined') this.contents.submarineShieldVisible = false;
+        submarineFolder.add(this.contents, 'submarineShieldVisible').name('shields enabled').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setShieldVisible(!!v);
+            }
+        })
 
         submarineFolder.close();
     }
@@ -493,6 +573,39 @@ class GuiInterface {
         dofFolder.open();
     }
 
+    terrainFolder() {
+        const terrainFolder = this.datgui.addFolder('Terrain');
+
+        const updateTerrain = () => {
+            if (this.contents && typeof this.contents.updateTerrainItems === 'function') {
+                this.contents.updateTerrainItems();
+            }
+        };
+
+        terrainFolder.add(this.contents, 'rocksCount', 0, 80, 1).name('Rocks').onChange(updateTerrain);
+        terrainFolder.add(this.contents, 'coralsCount', 0, 80, 1).name('Corals').onChange(updateTerrain);
+        terrainFolder.add(this.contents, 'plantsCount', 0, 80, 1).name('Plants').onChange(updateTerrain);
+
+        terrainFolder.close();
+    }
+
+    darkFolder() {
+        const darkFolder = this.datgui.addFolder('Dark');
+        darkFolder.add(this.contents, 'darkEnabled').name('dark enabled').onChange((v) => {
+            if (v) {
+                this.contents.lightOptions.ambientIntensity = 0.02;
+                this.contents.lightOptions.directionalIntensity = 0.0;
+            } else {
+                this.contents.lightOptions.ambientIntensity = this.contents.originalAmbientIntensity;
+                this.contents.lightOptions.directionalIntensity = this.contents.originalDirectionalIntensity;
+            }
+            if (this.contents.lights) {
+                this.contents.lights.update(this.contents.lightOptions);
+            }
+        });
+        darkFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -501,6 +614,7 @@ class GuiInterface {
         this.cameraFolder()
         this.depthOfFieldFolder()
         this.aquariumFolder()
+        this.terrainFolder()
         this.lightFolder()
         this.renderingFolder()
         this.fishFolder()
@@ -511,6 +625,7 @@ class GuiInterface {
         this.raycastingFolder()
         this.waterFolder()
         this.visibilityFolder()
+        this.darkFolder()
     }
 }
 export { GuiInterface };

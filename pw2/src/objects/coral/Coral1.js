@@ -4,8 +4,12 @@ import { Bubble } from '../Bubble.js';
 class Coral1 extends THREE.Object3D {
     constructor(RandomColor, textureHelper = null) {
         super();
-        this.segments = 16;
-        this.branchCount = 6;
+
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (RandomColor === undefined) return;
+
+        this.segments = 8;
+        this.branchCount = 4;
         this.baseRadius = 0.6;
         this.degreeSpan = 30;
         this.height = 1.5;
@@ -25,14 +29,12 @@ class Coral1 extends THREE.Object3D {
         this.createBubbles(this._bubbleMax);  // create bubble instances
 
         // derive colors from RandomColor 
-        const jitter = (RandomColor - 0.5) * 0.08; 
+        const jitter = (RandomColor - 0.5) * 0.08;
         const baseHue = THREE.MathUtils.lerp(330 / 360, 12 / 360, RandomColor);
-        const outerHue = (baseHue + 0.14 + jitter) % 1.0; 
-        const innerHue = (baseHue - 0.10 + jitter + 1.0) % 1.0; 
+        const outerHue = (baseHue + 0.14 + jitter) % 1.0;
 
         const baseColor = new THREE.Color().setHSL(baseHue, 0.60, 0.56);
         const outerColor = new THREE.Color().setHSL(outerHue, 0.74, 0.62);
-        const innerColor = new THREE.Color().setHSL(innerHue, 0.54, 0.42);
 
         // base material
         this.baseMaterial = new THREE.MeshStandardMaterial({
@@ -51,7 +53,7 @@ class Coral1 extends THREE.Object3D {
                 bumpScale: 0.2
             });
         }
-        // tube materials (outer/inner) kept separate so each coral has consistent but distinct tube colors
+        // tube materials (outer) kept separate so each coral has consistent but distinct tube colors
         this.outerTubeMaterial = new THREE.MeshStandardMaterial({
             color: outerColor,
             roughness: 0.72,
@@ -62,16 +64,6 @@ class Coral1 extends THREE.Object3D {
         });
         if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTubeMaterial, 'spongeloop');
 
-        this.innerTubeMaterial = new THREE.MeshStandardMaterial({
-            color: innerColor,
-            roughness: 0.84,
-            metalness: 0.0,
-            emissive: innerColor.clone().multiplyScalar(0.04),
-            emissiveIntensity: 0.06,
-            side: THREE.DoubleSide
-        });
-        if (textureHelper) textureHelper.applyTextureToMaterial(this.innerTubeMaterial, 'seasponge');
-
         // Set radius for BVH optimization
         this.userData.radius = 1.5;
 
@@ -79,19 +71,52 @@ class Coral1 extends THREE.Object3D {
         this.buildCylinders();
     }
 
+    // Custom copy to handle bubbles logic after cloning
+    copy(source) {
+        super.copy(source, true);
+
+        this.segments = source.segments;
+        this.branchCount = source.branchCount;
+        this.baseRadius = source.baseRadius;
+        this.degreeSpan = source.degreeSpan;
+        this.height = source.height;
+
+        this._emitBubbles = source._emitBubbles;
+        this._bubbleMax = source._bubbleMax;
+        this._bubbleSizeMin = source._bubbleSizeMin;
+        this._bubbleSizeMax = source._bubbleSizeMax;
+        this._bubbleMaxHeight = source._bubbleMaxHeight;
+
+        // Copy material references
+        this.baseMaterial = source.baseMaterial;
+        this.outerTubeMaterial = source.outerTubeMaterial;
+
+        // Reconstruct references
+        this.bubbles = [];
+
+        // @ts-ignore
+        this._bubblesGroup = this.getObjectByName('Coral1_Bubbles');
+
+        if (this._bubblesGroup) {
+            // Re-populate bubbles array from the cloned children of _bubblesGroup
+            this._bubblesGroup.children.forEach(child => {
+                this.bubbles.push(child);
+                // Ensure bubble physics props are initialized
+            });
+        }
+
+        return this;
+    }
+
+
     // Create a clustered set of hollow, flared tubes with subtle bumps
     buildCylinders() {
         const tubeCount = this.branchCount;
-        
-        // use the per-coral outer/inner tube materials
+
+        // use the per-coral outer tube materials
         const baseOuterMat = this.outerTubeMaterial.clone();
         baseOuterMat.side = THREE.DoubleSide;
-        
-        const baseInnerMat = this.innerTubeMaterial.clone();
-        baseInnerMat.side = THREE.DoubleSide;
-        // slightly dim the inner color for depth
-        baseInnerMat.color = new THREE.Color().copy(baseOuterMat.color).multiplyScalar(0.85);
-        
+
         // tubes distributed in a tight cluster on the base
         for (let i = 0; i < tubeCount; i++) {
             // Larger/taller in the middle, smaller/shorter around
@@ -101,10 +126,9 @@ class Coral1 extends THREE.Object3D {
             const bottomRadius = this.randRange(0.10, 0.26) * (1.15 - ring * 0.5);
             const topRadius = bottomRadius * this.randRange(0.45, 0.62);
             const wallThickness = THREE.MathUtils.clamp(bottomRadius * this.randRange(0.18, 0.28), 0.012, 0.05);
-            const radialSegments = 24;
-            const heightSegments = 12;
+            const radialSegments = 12;
+            const heightSegments = 6;
             const outerMat = baseOuterMat.clone();
-            const innerMat = baseInnerMat.clone();
             const tube = this.createSpongeTube({
                 height,
                 topRadius,
@@ -113,9 +137,8 @@ class Coral1 extends THREE.Object3D {
                 radialSegments,
                 heightSegments,
                 outerMat,
-                innerMat
             });
-        
+
             // position the tube so the bottom sits against the base surface
             const horiz = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
             const offset = horiz.clone().multiplyScalar(ring);
@@ -136,16 +159,15 @@ class Coral1 extends THREE.Object3D {
         }
     }
 
+    // Cria apenas o tubo externo (outer tube)
     createSpongeTube({ height, topRadius, bottomRadius, wallThickness,
-        radialSegments, heightSegments, outerMat, innerMat }) {
+        radialSegments, heightSegments, outerMat }) {
 
-        // prefer class-level tube materials when available, otherwise use the provided ones
+        // Usa o material do outer tube da classe, se disponível
         outerMat = (this.outerTubeMaterial ? this.outerTubeMaterial.clone() : (outerMat ? outerMat.clone() : new THREE.MeshStandardMaterial()));
-        innerMat = (this.innerTubeMaterial ? this.innerTubeMaterial.clone() : (innerMat ? innerMat.clone() : new THREE.MeshStandardMaterial()));
 
-        // ensure both sides are rendered for thin shell geometry
+        // Garante que ambos os lados sejam renderizados
         outerMat.side = THREE.DoubleSide;
-        innerMat.side = THREE.DoubleSide;
 
         const outerGeo = new THREE.CylinderGeometry(
             topRadius,
@@ -155,47 +177,18 @@ class Coral1 extends THREE.Object3D {
             heightSegments,
             true
         );
-        const innerTop = Math.max(0.002, topRadius - wallThickness);
-        const innerBottom = Math.max(0.002, bottomRadius - wallThickness);
-        const innerGeo = new THREE.CylinderGeometry(
-            innerTop,
-            innerBottom,
-            height,
-            radialSegments,
-            heightSegments,
-            true
-        );
-
-        // place base at y = 0
+        // Coloca a base em y = 0
         outerGeo.translate(0, height / 2, 0);
-        innerGeo.translate(0, height / 2, 0);
-        innerGeo.scale(-1, 1, 1); // flip faces to look inward
 
-        // add a subtle organic bump to outer geometry by displacing vertices along normal
-        const pos = outerGeo.attributes.position;
-        const tmpVec = new THREE.Vector3();
-        const normal = new THREE.Vector3();
-        for (let i = 0; i < pos.count; i++) {
-            tmpVec.fromBufferAttribute(pos, i);
-            // tiny noise scaled by radius and height to keep it subtle
-            const noise = (Math.sin(tmpVec.x * 12.34 + tmpVec.y * 3.21 + tmpVec.z * 7.77) * 0.5 + (Math.random() - 0.5) * 0.2) * 0.01;
-            // compute approximate normal by using position vector (cylinder-like)
-            normal.set(tmpVec.x, 0, tmpVec.z).normalize();
-            tmpVec.addScaledVector(normal, noise);
-            pos.setXYZ(i, tmpVec.x, tmpVec.y, tmpVec.z);
-        }
+
         outerGeo.attributes.position.needsUpdate = true;
-
         outerGeo.computeVertexNormals();
-        innerGeo.computeVertexNormals();
 
         const outerMesh = new THREE.Mesh(outerGeo, outerMat);
-        const innerMesh = new THREE.Mesh(innerGeo, innerMat);
         outerMesh.castShadow = outerMesh.receiveShadow = true;
-        innerMesh.castShadow = innerMesh.receiveShadow = true;
 
         const g = new THREE.Group();
-        g.add(outerMesh, innerMesh);
+        g.add(outerMesh);
         return g;
     }
 
@@ -205,8 +198,8 @@ class Coral1 extends THREE.Object3D {
 
     buildBase() {
         // Create an irregular, organic base for the coral
-        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 64, 48); 
-        
+        const baseGeometry = new THREE.SphereGeometry(this.baseRadius, 32, 24);
+
         // Flatten the sphere to create a base shape
         const positions = baseGeometry.attributes.position;
         for (let i = 0; i < positions.count; i++) {
@@ -217,21 +210,19 @@ class Coral1 extends THREE.Object3D {
             } else {
                 positions.setY(i, y * 0.4); // Flatten top
             }
-            
-            // Add irregular bumps
+
             const x = positions.getX(i);
             const z = positions.getZ(i);
-            const noise = Math.sin(x * 5) * Math.cos(z * 5) * 0.1;
-            positions.setX(i, x * (1 + noise));
-            positions.setZ(i, z * (1 + noise));
+            positions.setX(i, x);
+            positions.setZ(i, z);
         }
-        
+
         baseGeometry.attributes.position.needsUpdate = true;
         baseGeometry.computeVertexNormals();
 
         const base = new THREE.Mesh(baseGeometry, this.baseMaterial);
         base.position.y = 0.08;
-        
+
         this.add(base);
     }
 
@@ -256,20 +247,33 @@ class Coral1 extends THREE.Object3D {
     update() {
         if (!this._emitBubbles) return;
 
-        for (let i = 0; i < this.bubbles.length; i++) {
+        // Use a simple loop 
+        const len = this.bubbles.length;
+        for (let i = 0; i < len; i++) {
             const b = this.bubbles[i];
-            if (typeof b.update === 'function') b.update();
-            if (b.position.y <= 0.0001) {
-                b.position.y = this.baseRadius * 0.4 + this.height * 0.9;
-                b.position.x = (Math.random() * 0.12) - 0.06;
-                b.position.z = (Math.random() * 0.12) - 0.06;
+            if (b.update) b.update();
+            else {
+                // manual update if method missing on clone
+                b.position.y += b.speed || 0.01;
+                const maxH = b.maxHeight || this._bubbleMaxHeight;
+                if (b.position.y > maxH) {
+                    b.position.y = 0;
+                }
+            }
+
+            if (b.position.y <= 0.0001 || b.position.y > (b.maxHeight || this._bubbleMaxHeight)) {
+                if (b.position.y > (b.maxHeight || this._bubbleMaxHeight)) {
+                    b.position.y = this.baseRadius * 0.4 + this.height * 0.9;
+                    b.position.x = (Math.random() * 0.12) - 0.06;
+                    b.position.z = (Math.random() * 0.12) - 0.06;
+                }
             }
         }
     }
 }
 
 // new: expose creation parameters so callers can build matching LOD proxies
-Coral1.prototype.getParameters = function() {
+Coral1.prototype.getParameters = function () {
     return {
         baseRadius: this.baseRadius,
         height: this.height,
@@ -277,8 +281,7 @@ Coral1.prototype.getParameters = function() {
         degreeSpan: this.degreeSpan,
         colors: {
             base: this.baseMaterial ? this.baseMaterial.color.getHex() : 0x9bd7ff,
-            outer: this.outerTubeMaterial ? this.outerTubeMaterial.color.getHex() : 0x9bd7ff,
-            inner: this.innerTubeMaterial ? this.innerTubeMaterial.color.getHex() : 0x9bd7ff
+            outer: this.outerTubeMaterial ? this.outerTubeMaterial.color.getHex() : 0x9bd7ff
         }
     };
 };
