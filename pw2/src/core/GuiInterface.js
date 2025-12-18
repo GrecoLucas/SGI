@@ -145,10 +145,10 @@ class GuiInterface {
 
         // Depth of Field controls
         const dofFolder = cameraFolder.addFolder('Depth of Field (FreeFly)');
-        dofFolder.add(this.app.cameraOptions, 'dofEnabled').name('enabled');
-        dofFolder.add(this.app.cameraOptions, 'dofFocus', 0.0, 200.0, 0.5).name('focus distance');
-        dofFolder.add(this.app.cameraOptions, 'dofAperture', 0.00001, 0.001, 0.00001).name('aperture');
-        dofFolder.add(this.app.cameraOptions, 'dofMaxBlur', 0.0, 0.02, 0.0001).name('max blur');
+        dofFolder.add(this.app.cameraManager.options, 'dofEnabled').name('enabled');
+        dofFolder.add(this.app.cameraManager.dofParams, 'focus', 0.0, 200.0, 0.5).name('focus distance');
+        dofFolder.add(this.app.cameraManager.dofParams, 'aperture', 0.00001, 0.001, 0.00001).name('aperture');
+        dofFolder.add(this.app.cameraManager.dofParams, 'maxblur', 0.0, 0.02, 0.0001).name('max blur');
         dofFolder.close();
 
         cameraFolder.close()
@@ -563,15 +563,7 @@ class GuiInterface {
         visibilityFolder.open();
     }
 
-    depthOfFieldFolder() {
-        const dofFolder = this.datgui.addFolder('Depth of Field (FreeFly)');
 
-        dofFolder.add(this.app.cameraManager.dofParams, 'focus', 0.0, 100.0, 0.1).name('focus distance');
-        dofFolder.add(this.app.cameraManager.dofParams, 'aperture', 0, 0.01, 0.00001).name('aperture');
-        dofFolder.add(this.app.cameraManager.dofParams, 'maxblur', 0.0, 0.1, 0.001).name('max blur');
-
-        dofFolder.open();
-    }
 
     terrainFolder() {
         const terrainFolder = this.datgui.addFolder('Terrain');
@@ -612,7 +604,7 @@ class GuiInterface {
     init() {
         this.axisFolder()
         this.cameraFolder()
-        this.depthOfFieldFolder()
+
         this.aquariumFolder()
         this.terrainFolder()
         this.lightFolder()
