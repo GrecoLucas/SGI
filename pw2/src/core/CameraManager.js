@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { PeriscopeHUD } from '../objects/submarine/PeriscopeHud.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 
+
 export class CameraManager {
     constructor(scene, renderer) {
         this.scene = scene;
@@ -23,7 +24,7 @@ export class CameraManager {
         this.options = {
             controlsEnabled: true,
             underwaterFogDensity: 0.02,
-            dofEnabled: false
+            dofEnabled: true
         };
 
         // DoF params
@@ -79,8 +80,14 @@ export class CameraManager {
         });
         this.composer.addPass(this.bokehPass);
 
-        const outputPass = new OutputPass();
-        this.composer.addPass(outputPass);
+        this.outputPass = new OutputPass();
+        this.composer.addPass(this.outputPass);
+    }
+
+    setOutputPassEnabled(enabled) {
+        if (this.outputPass) {
+            this.outputPass.enabled = enabled;
+        }
     }
 
     setAquarium(aquarium) {
@@ -103,13 +110,6 @@ export class CameraManager {
             if (camUi) camUi.innerHTML = this.activeCameraName;
 
             // Dispose old periscope HUD if switching away from periscope camera
-            // We check if the NEW camera is NOT periscope (or doesn't use HUD)
-            // But actually, we can just check if we have a HUD and if we should keep it.
-            // Simpler: Dispose it if it exists, and recreate if needed in the next block or render loop.
-            // However, to avoid flickering, we might want to keep it if we are still in periscope mode?
-            // But here we are switching cameras. So if we switch FROM Periscope TO something else, dispose.
-            // If we switch TO Periscope, we'll create it.
-
             const useHUD = this.activeCameraName === 'Periscope'; // Or check userData
             if (this.periscopeHUD && !useHUD) {
                 this.periscopeHUD.dispose();
@@ -151,8 +151,8 @@ export class CameraManager {
         // Clamp underwater camera if needed
         this.clampUnderwaterCamera();
 
-        // Update DoF uniforms if FreeFly
-        if (this.activeCameraName === 'FreeFly' && this.bokehPass) {
+        // Update DoF uniforms
+        if (this.bokehPass) {
             this.bokehPass.uniforms['focus'].value = this.dofParams.focus;
             this.bokehPass.uniforms['aperture'].value = this.dofParams.aperture;
             this.bokehPass.uniforms['maxblur'].value = this.dofParams.maxblur;
@@ -166,18 +166,13 @@ export class CameraManager {
         if (this.activeCamera.userData?.type === 'underwater') {
             isUnderwater = true;
         }
-        // 2. If FreeFly camera is inside the aquarium
-        else if (this.activeCameraName === 'FreeFly' && this.aquarium) {
+        // 2. Check if ANY camera is inside the aquarium
+        else if (this.aquarium) {
             isUnderwater = this.isCameraInsideAquarium(this.activeCamera);
         }
-        // 3. Submarine camera logic (from App.js)
-        else if (this.activeCamera.userData?.type === 'submarine' && this.contents?.submarine) {
-            const waterLevel = 50; // Hardcoded in App.js, maybe should be configurable
-            const submarineY = this.contents.submarine.position.y;
-            if (submarineY <= waterLevel) {
-                isUnderwater = true;
-            }
-        }
+        // 3. Submarine camera logic (fallback/override if needed, but isCameraInsideAquarium should cover it)
+        // However, submarine periscope might be above water while submarine is below.
+        // The periscope camera position is what matters.
 
         if (isUnderwater) {
             if (!this.scene.fog) {
@@ -204,11 +199,6 @@ export class CameraManager {
         const scale = aq.group.scale || { x: 1, y: 1, z: 1 };
 
         // Calculate bounds in world space
-        // Aquarium is centered at apos, but check Aquarium.js logic
-        // In Aquarium.js:
-        // minX = apos.x - halfW + thickness
-        // etc.
-
         const halfW = (aq.width * scale.x) / 2;
         const halfD = (aq.depth * scale.z) / 2;
         const thickness = aq.thickness * ((scale.x + scale.y + scale.z) / 3); // Approx thickness in world
@@ -219,18 +209,8 @@ export class CameraManager {
 
         const minX = apos.x - halfW + thickness;
         const maxX = apos.x + halfW - thickness;
-        const minY = apos.y + thickness; // Assuming apos.y is bottom? No, Aquarium.js builds walls around 0,0,0?
-        // Let's re-read Aquarium.js
-        // buildWalls: y position is calculated.
-        // buildBottom: position.set(0, thickness/2, 0)
-        // It seems the aquarium group origin is at the bottom center of the aquarium?
-        // Let's check App.js usage or Aquarium.js build logic.
-        // Aquarium.js: this.group.add(...)
-        // buildBottom: y = thickness/2. So bottom is at 0 locally?
-        // buildWater: y = t + waterHeight/2.
-
-        // So local Y=0 is the bottom of the aquarium frame.
-        // Water is from Y=thickness to Y=thickness+waterHeight.
+        // const minY = apos.y + thickness; 
+        // Water starts slightly above bottom
 
         const waterHeight = Math.max(0, aq.height - aq.thickness - 0.2);
         const maxY = apos.y + aq.thickness + waterHeight;
@@ -289,7 +269,7 @@ export class CameraManager {
         }
 
         const useHUD = this.activeCameraName === 'Periscope';
-        const useDoF = this.options.dofEnabled && (this.activeCameraName === 'FreeFly' || this.activeCamera.userData?.type === 'underwater');
+        const useDoF = this.options.dofEnabled; // Apply to all cameras if enabled
 
         if (useHUD) {
             // Initialize periscope HUD if needed

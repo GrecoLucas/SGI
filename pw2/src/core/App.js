@@ -29,10 +29,11 @@ class App {
         this.cameraOptions = {
             controlsEnabled: true,
             underwaterFogDensity: 0.020,
-            dofEnabled: false,
+            dofEnabled: true,
             dofFocus: 11.0,
             dofAperture: 0.00020,
-            dofMaxBlur: 0.0075
+            dofMaxBlur: 0.0075,
+            outputPassEnabled: true
         }
 
         // Picking

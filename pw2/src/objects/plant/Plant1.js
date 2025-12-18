@@ -36,7 +36,12 @@ class Plant1 extends THREE.Object3D {
         this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
 
         this._branchMat.needsUpdate = true;
+
         if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed');
+
+        // Store texture for toggling
+        this.branchTexture = this._branchMat.map;
+        this.setTextureEnabled(true); // Default to enabled
 
         // Set radius for BVH optimization
         this.userData.radius = 0.5;
@@ -272,6 +277,13 @@ class Plant1 extends THREE.Object3D {
 
         // Update sway strength based on amplitude
         this._noiseMat.uniforms.uSwayStrength.value = 0.06 * swayAmplitude;
+    }
+
+    setTextureEnabled(enabled) {
+        if (this._branchMat) {
+            this._branchMat.map = enabled ? this.branchTexture : null;
+            this._branchMat.needsUpdate = true;
+        }
     }
 
 }

@@ -62,13 +62,31 @@ class Coral1 extends THREE.Object3D {
             emissiveIntensity: 0.09,
             side: THREE.DoubleSide
         });
-        if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTubeMaterial, 'spongeloop');
+
+        // Store simple version of outer material (no texture)
+        this.outerTubeMaterialSimple = this.outerTubeMaterial.clone();
+
+        this.textureHelper = textureHelper;
 
         // Set radius for BVH optimization
         this.userData.radius = 1.5;
 
         this.buildBase();
         this.buildCylinders();
+
+        // Default to simple if needed (will be updated by Contents)
+        this.setTextureEnabled(false);
+    }
+
+    setTextureEnabled(enabled) {
+        if (enabled && this.textureHelper) {
+            this.textureHelper.applyTextureToMaterial(this.outerTubeMaterial, 'spongeloop');
+        }
+        this.traverse(child => {
+            if (child.isMesh && child.userData.isOuterTube) {
+                child.material = enabled ? this.outerTubeMaterial : this.outerTubeMaterialSimple;
+            }
+        });
     }
 
     // Custom copy to handle bubbles logic after cloning
@@ -90,6 +108,9 @@ class Coral1 extends THREE.Object3D {
         // Copy material references
         this.baseMaterial = source.baseMaterial;
         this.outerTubeMaterial = source.outerTubeMaterial;
+        this.outerTubeMaterial = source.outerTubeMaterial;
+        this.outerTubeMaterialSimple = source.outerTubeMaterialSimple;
+        this.textureHelper = source.textureHelper;
 
         // Reconstruct references
         this.bubbles = [];
@@ -107,6 +128,8 @@ class Coral1 extends THREE.Object3D {
 
         return this;
     }
+
+
 
 
     // Create a clustered set of hollow, flared tubes with subtle bumps
@@ -186,6 +209,7 @@ class Coral1 extends THREE.Object3D {
 
         const outerMesh = new THREE.Mesh(outerGeo, outerMat);
         outerMesh.castShadow = outerMesh.receiveShadow = true;
+        outerMesh.userData.isOuterTube = true; // Mark for texture toggling
 
         const g = new THREE.Group();
         g.add(outerMesh);

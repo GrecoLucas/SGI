@@ -23,14 +23,16 @@ const TEXTURE_MAP = {
 export class TextureHelper {
     constructor() {
         this.textures = {};
-        this.loadingPromises = [];
+        this.loadingPromises = {}; // Changed to object to track by ID
         this._pendingApplications = {}; // { textureId: [ { material, textureId, options } ] }
         this.loader = new THREE.TextureLoader();
-        this._anisotropy = 4; 
+        this._anisotropy = 4;
 
-        // preload all known textures
+        // preload all known textures (skip videos to save memory)
         for (const [id, path] of Object.entries(TEXTURE_MAP)) {
-            this._load(id, path);
+            if (!path.endsWith('.mp4')) {
+                this._load(id, path);
+            }
         }
     }
 
@@ -46,20 +48,24 @@ export class TextureHelper {
 
     // simple loader: sets sensible defaults and resolves when ready
     _load(id, path) {
+        if (this.loadingPromises[id]) return this.loadingPromises[id];
+
         if (path.endsWith('.mp4')) {
             const video = document.createElement('video');
             video.src = path;
             video.loop = true;
             video.muted = true;
             video.play();
-                
+
             const texture = new THREE.VideoTexture(video);
             texture.minFilter = THREE.LinearFilter;
             texture.magFilter = THREE.LinearFilter;
             texture.format = THREE.RGBFormat;
-                
+
             this.textures[id] = texture;
-            return Promise.resolve(texture);
+            const p = Promise.resolve(texture);
+            this.loadingPromises[id] = p;
+            return p;
         }
         const p = new Promise((resolve, reject) => {
             this.loader.load(path, (texture) => {
@@ -88,15 +94,15 @@ export class TextureHelper {
                 for (const entry of pending) this._applyEntry(entry);
                 delete this._pendingApplications[id];
             }
-        }).catch(() => {});
+        }).catch(() => { });
 
-        this.loadingPromises.push(p);
+        this.loadingPromises[id] = p;
         return p;
     }
 
     getTexture(id) { return this.textures[id] || null; }
 
-    async waitForAllTextures() { await Promise.all(this.loadingPromises); return this.textures; }
+    async waitForAllTextures() { await Promise.all(Object.values(this.loadingPromises)); return this.textures; }
 
     // central application logic kept minimal
     _applyEntry({ material, textureId, options = {} }) {
@@ -137,6 +143,15 @@ export class TextureHelper {
     // public API: request texture application; will apply immediately if loaded or enqueue
     applyTextureToMaterial(material, textureId, options = {}) {
         if (!material || !textureId) return;
+
+        // If not loaded and not loading, trigger load
+        if (!this.textures[textureId] && !this.loadingPromises[textureId]) {
+            const path = TEXTURE_MAP[textureId];
+            if (path) {
+                this._load(textureId, path);
+            }
+        }
+
         const tex = this.getTexture(textureId);
         const entry = { material, textureId, options };
         if (tex) {

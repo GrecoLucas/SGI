@@ -143,12 +143,19 @@ class GuiInterface {
         // button that calls printCameraInfo in the App.js
         cameraFolder.add({ printCameraInfo: () => this.app.cameraManager.printCameraInfo() }, 'printCameraInfo').name('Print Camera Info');
 
+
+
         // Depth of Field controls
-        const dofFolder = cameraFolder.addFolder('Depth of Field (FreeFly)');
+        const dofFolder = cameraFolder.addFolder('Depth of Field');
         dofFolder.add(this.app.cameraManager.options, 'dofEnabled').name('enabled');
         dofFolder.add(this.app.cameraManager.dofParams, 'focus', 0.0, 200.0, 0.5).name('focus distance');
         dofFolder.add(this.app.cameraManager.dofParams, 'aperture', 0.00001, 0.001, 0.00001).name('aperture');
         dofFolder.add(this.app.cameraManager.dofParams, 'maxblur', 0.0, 0.02, 0.0001).name('max blur');
+
+        // Output Pass Toggle
+        dofFolder.add(this.app.cameraOptions, 'outputPassEnabled').name('Output Pass').onChange((v) => {
+            this.app.cameraManager.setOutputPassEnabled(v);
+        });
         dofFolder.close();
 
         cameraFolder.close()
@@ -574,9 +581,29 @@ class GuiInterface {
             }
         };
 
-        terrainFolder.add(this.contents, 'rocksCount', 0, 80, 1).name('Rocks').onChange(updateTerrain);
-        terrainFolder.add(this.contents, 'coralsCount', 0, 80, 1).name('Corals').onChange(updateTerrain);
-        terrainFolder.add(this.contents, 'plantsCount', 0, 80, 1).name('Plants').onChange(updateTerrain);
+        const updateTextures = () => {
+            if (this.contents && typeof this.contents.updateTerrainTextures === 'function') {
+                this.contents.updateTerrainTextures();
+            }
+        };
+
+        // Corals Subfolder
+        const coralsFolder = terrainFolder.addFolder('Corals');
+        coralsFolder.add(this.contents, 'coralsCount', 0, 80, 1).name('count').onChange(updateTerrain);
+        coralsFolder.add(this.contents, 'coralTexturesEnabled').name('video textures').onChange(updateTextures);
+        coralsFolder.close();
+
+        // Rocks Subfolder
+        const rocksFolder = terrainFolder.addFolder('Rocks');
+        rocksFolder.add(this.contents, 'rocksCount', 0, 80, 1).name('count').onChange(updateTerrain);
+        rocksFolder.add(this.contents, 'rockTexturesEnabled').name('textures enabled').onChange(updateTextures);
+        rocksFolder.close();
+
+        // Plants Subfolder
+        const plantsFolder = terrainFolder.addFolder('Plants');
+        plantsFolder.add(this.contents, 'plantsCount', 0, 80, 1).name('count').onChange(updateTerrain);
+        plantsFolder.add(this.contents, 'plantTexturesEnabled').name('textures enabled').onChange(updateTextures);
+        plantsFolder.close();
 
         terrainFolder.close();
     }

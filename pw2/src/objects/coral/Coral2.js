@@ -32,7 +32,7 @@ class Coral2 extends THREE.Object3D {
             metalness: 0.1,
             side: THREE.DoubleSide
         });
-        if (textureHelper) textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop');
+
 
         // Spike Material
         this.spikeMaterial = new THREE.MeshStandardMaterial({
@@ -42,6 +42,21 @@ class Coral2 extends THREE.Object3D {
             side: THREE.DoubleSide
         });
         if (textureHelper) textureHelper.applyTextureToMaterial(this.spikeMaterial, 'spike');
+
+        // Store simple versions
+        this.baseMaterialSimple = this.baseMaterial.clone();
+        this.spikeMaterialSimple = this.spikeMaterial.clone();
+
+        this.textureHelper = textureHelper;
+
+        // Apply textures to main materials (only non-video ones immediately if needed, but here we lazy load video)
+        if (textureHelper) {
+            // textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop'); // Lazy load this
+            // textureHelper.applyTextureToMaterial(this.spikeMaterial, 'spike'); // Already applied above
+        }
+
+        // Default to simple (will be updated by Contents)
+        this.setTextureEnabled(false);
 
         // Set radius for BVH optimization
         this.userData.radius = 1.0;
@@ -112,6 +127,40 @@ class Coral2 extends THREE.Object3D {
 
         instancedSpikes.instanceMatrix.needsUpdate = true;
         this.add(instancedSpikes);
+
+    }
+
+    copy(source) {
+        super.copy(source, true);
+        this.lineCount = source.lineCount;
+        this.spikesPerLine = source.spikesPerLine;
+        this.baseRadius = source.baseRadius;
+        this.spikeLength = source.spikeLength;
+        this.spikeRadius = source.spikeRadius;
+        this.spikeAngle = source.spikeAngle;
+
+        this.baseMaterial = source.baseMaterial;
+        this.spikeMaterial = source.spikeMaterial;
+        this.baseMaterialSimple = source.baseMaterialSimple;
+        this.spikeMaterialSimple = source.spikeMaterialSimple;
+        this.textureHelper = source.textureHelper;
+
+        return this;
+    }
+
+    setTextureEnabled(enabled) {
+        if (enabled && this.textureHelper) {
+            this.textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop');
+        }
+        this.traverse(child => {
+            if (child.isMesh) {
+                if (child.material === this.baseMaterial || child.material === this.baseMaterialSimple) {
+                    child.material = enabled ? this.baseMaterial : this.baseMaterialSimple;
+                } else if (child.material === this.spikeMaterial || child.material === this.spikeMaterialSimple) {
+                    child.material = enabled ? this.spikeMaterial : this.spikeMaterialSimple;
+                }
+            }
+        });
     }
 }
 

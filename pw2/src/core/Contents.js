@@ -144,6 +144,11 @@ class Contents {
         this.coralsCount = 25;
         this.plantsCount = 20;
 
+        // Terrain texture toggles
+        this.coralTexturesEnabled = false; // Default off for performance
+        this.rockTexturesEnabled = true;
+        this.plantTexturesEnabled = true;
+
         // Front Light Params (Spotlights)
         this.frontLightIntensity = 1000.0;
         this.frontLightColor = 0xffffaa;
@@ -159,6 +164,40 @@ class Contents {
     updateTerrainItems() {
         if (this.aquarium && this.aquarium.terrain) {
             this.aquarium.terrain.updateCounts(this.rocksCount, this.coralsCount, this.plantsCount);
+        }
+    }
+
+    updateTerrainTextures() {
+        if (this.aquarium && this.aquarium.terrain) {
+            // We need to implement these methods in the Terrain/Group classes or handle it here
+            // For now, let's assume we'll add methods to the groups or traverse them
+
+            // Update Corals
+            if (this.aquarium.terrain.coralsGroup) {
+                this.aquarium.terrain.coralsGroup.traverse(child => {
+                    if (typeof child.setTextureEnabled === 'function') {
+                        child.setTextureEnabled(this.coralTexturesEnabled);
+                    }
+                });
+            }
+
+            // Update Rocks
+            if (this.aquarium.terrain.rocksGroup) {
+                this.aquarium.terrain.rocksGroup.traverse(child => {
+                    if (typeof child.setTextureEnabled === 'function') {
+                        child.setTextureEnabled(this.rockTexturesEnabled);
+                    }
+                });
+            }
+
+            // Update Plants
+            if (this.aquarium.terrain.plantsGroup) {
+                this.aquarium.terrain.plantsGroup.traverse(child => {
+                    if (typeof child.setTextureEnabled === 'function') {
+                        child.setTextureEnabled(this.plantTexturesEnabled);
+                    }
+                });
+            }
         }
     }
 
@@ -189,6 +228,10 @@ class Contents {
         if (typeof this.aquarium.setWallsVisible === 'function') {
             this.aquarium.setWallsVisible(this.wallsVisible);
         }
+
+        // Ensure terrain textures are in correct state
+        this.updateTerrainTextures();
+
 
         this._registerFishHelpers(this.aquarium?.lifeGroup);
 
