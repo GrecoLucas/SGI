@@ -302,7 +302,8 @@ export class CameraManager {
             }
 
             // Render with HUD shader
-            this.periscopeHUD.render();
+            // Pass composer if we want effects (DoF, OutputPass) inside the periscope view
+            this.periscopeHUD.render(this.composer);
         } else if (useDoF && this.composer) {
             this.composer.render();
         } else {

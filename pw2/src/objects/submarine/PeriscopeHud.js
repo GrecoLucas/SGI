@@ -182,12 +182,41 @@ export class PeriscopeHUD {
         this.hudMaterial.uniforms.uTextContent3.value.set(idx3);
     }
 
-    render() {
-        // Render scene to render target
-        this.renderer.setRenderTarget(this.renderTarget);
-        this.renderer.render(this.scene, this.camera);
+    render(composer) {
+        if (composer) {
+            // 1. Find the last enabled pass to prevent it from rendering to screen
+            let lastPass = null;
+            for (let i = composer.passes.length - 1; i >= 0; i--) {
+                if (composer.passes[i].enabled) {
+                    lastPass = composer.passes[i];
+                    break;
+                }
+            }
 
-        // Render post-processing quad to screen
+            if (lastPass) {
+                const originalRenderToScreen = lastPass.renderToScreen;
+                lastPass.renderToScreen = false; // Force render to buffer
+
+                composer.render();
+
+                lastPass.renderToScreen = originalRenderToScreen; // Restore
+
+                // 2. Use the composer's output as the input for the HUD
+                this.hudMaterial.uniforms.tDiffuse.value = composer.readBuffer.texture;
+            } else {
+                // Fallback
+                this.renderer.setRenderTarget(this.renderTarget);
+                this.renderer.render(this.scene, this.camera);
+                this.hudMaterial.uniforms.tDiffuse.value = this.renderTarget.texture;
+            }
+        } else {
+            // Standard render without composer
+            this.renderer.setRenderTarget(this.renderTarget);
+            this.renderer.render(this.scene, this.camera);
+            this.hudMaterial.uniforms.tDiffuse.value = this.renderTarget.texture;
+        }
+
+        // Render post-processing quad (HUD overlay) to screen
         this.renderer.setRenderTarget(null);
         this.renderer.render(this.postScene, this.postCamera);
     }
