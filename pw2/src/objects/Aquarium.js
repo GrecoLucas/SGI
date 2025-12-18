@@ -28,8 +28,10 @@ class Aquarium {
         // Marine Snow
         this.marineSnow = null;
         this._marineSnowEnabled = true;
-        this._marineSnowCount = 3000;
-        this._marineSnowSize = 0.5;
+        this._marineSnowCount = 100;
+        this._marineSnowSize = 0.3;
+        this._marineSnowSpeed = 0.2;
+        this._marineSnowColor = 0x9bca9c;
 
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
@@ -177,6 +179,22 @@ class Aquarium {
         }
     }
 
+    get marineSnowSpeed() { return this._marineSnowSpeed; }
+    set marineSnowSpeed(val) {
+        this._marineSnowSpeed = val;
+        if (this.marineSnow) {
+            this.marineSnow.setSpeed(val);
+        }
+    }
+
+    get marineSnowColor() { return this._marineSnowColor; }
+    set marineSnowColor(val) {
+        this._marineSnowColor = val;
+        if (this.marineSnow) {
+            this.marineSnow.setColor(val);
+        }
+    }
+
     buildMarineSnow() {
         const inner = this.getInnerDimensions();
         if (!inner) return;
@@ -187,6 +205,12 @@ class Aquarium {
             height: inner.waterHeight,
             depth: inner.innerDepth
         });
+
+        // Apply initial values
+        this.marineSnow.setSpeed(this._marineSnowSpeed);
+        this.marineSnow.setSize(this._marineSnowSize);
+        this.marineSnow.setColor(this._marineSnowColor);
+        this.marineSnow.setVisible(this._marineSnowEnabled);
 
         const mesh = this.marineSnow.getMesh();
         // Position it in the center of the water volume

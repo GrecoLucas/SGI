@@ -15,6 +15,7 @@ export class MarineSnow {
         this.particleCount = Math.min(particleCount, this.maxParticleCount);
         this.bounds = bounds;
         this.fallSpeedRange = fallSpeedRange;
+        this.speedScale = 1.0;
 
         this.geometry = new THREE.BufferGeometry();
         this.material = this.createMaterial();
@@ -117,7 +118,7 @@ export class MarineSnow {
             // So we'll assume this update is called every frame and we subtract a small amount based on speed.
             // However, to be robust, let's assume we modify the position directly.
 
-            positions[index + 1] -= speeds[i] * 0.1; // 0.1 is a time scale factor, adjust as needed
+            positions[index + 1] -= speeds[i] * 0.1 * this.speedScale; // 0.1 is a time scale factor, adjust as needed
 
             // Horizontal meandering
             // x = initial_x + sin(time + offset) * amplitude
@@ -172,5 +173,21 @@ export class MarineSnow {
      */
     setVisible(visible) {
         this.mesh.visible = visible;
+    }
+
+    /**
+     * Sets the speed scale of the particles.
+     * @param {number} scale 
+     */
+    setSpeed(scale) {
+        this.speedScale = scale;
+    }
+
+    /**
+     * Sets the color of the particles.
+     * @param {THREE.Color|string|number} color 
+     */
+    setColor(color) {
+        this.material.color.set(color);
     }
 }

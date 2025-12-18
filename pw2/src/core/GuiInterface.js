@@ -102,6 +102,8 @@ class GuiInterface {
         marineSnow.add(this.contents.aquarium, 'marineSnowEnabled').name('enabled');
         marineSnow.add(this.contents.aquarium, 'marineSnowCount', 0, 10000, 100).name('count');
         marineSnow.add(this.contents.aquarium, 'marineSnowSize', 0.1, 2.0, 0.1).name('size');
+        marineSnow.add(this.contents.aquarium, 'marineSnowSpeed', 0.1, 5.0, 0.1).name('speed');
+        marineSnow.addColor(this.contents.aquarium, 'marineSnowColor').name('color');
         marineSnow.close();
 
         aquariumFolder.close();
