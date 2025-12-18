@@ -212,7 +212,7 @@ class Contents {
         this.submarine.rotation.y = Math.PI;
         this.app.scene.add(this.submarine);
         this.app.cameraManager.cameras['Submarine'] = this.submarine.camera;
-        this.app.cameras['Periscope'] = this.submarine.periscopeCamera;
+        this.app.cameraManager.cameras['Periscope'] = this.submarine.periscopeCamera;
         // this.blenderFish = new BlenderFish(5.5);
         // this.blenderFish.position.set(2, 6, 2);
         // this.app.scene.add(this.blenderFish);

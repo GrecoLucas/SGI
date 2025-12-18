@@ -4,6 +4,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { PeriscopeHUD } from '../objects/submarine/PeriscopeHud.js';
 import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
 
 export class CameraManager {
@@ -21,7 +22,8 @@ export class CameraManager {
         // Options
         this.options = {
             controlsEnabled: true,
-            underwaterFogDensity: 0.02
+            underwaterFogDensity: 0.02,
+            dofEnabled: false
         };
 
         // DoF params
@@ -37,6 +39,14 @@ export class CameraManager {
         this.bokehPass = null;
 
         this.aquarium = null; // To be set later
+
+        // Periscope HUD
+        this.periscopeHUD = null;
+        this.contents = null; // Need reference to contents for submarine info
+    }
+
+    setContents(contents) {
+        this.contents = contents;
     }
 
     init() {
@@ -92,6 +102,20 @@ export class CameraManager {
             const camUi = document.getElementById("camera");
             if (camUi) camUi.innerHTML = this.activeCameraName;
 
+            // Dispose old periscope HUD if switching away from periscope camera
+            // We check if the NEW camera is NOT periscope (or doesn't use HUD)
+            // But actually, we can just check if we have a HUD and if we should keep it.
+            // Simpler: Dispose it if it exists, and recreate if needed in the next block or render loop.
+            // However, to avoid flickering, we might want to keep it if we are still in periscope mode?
+            // But here we are switching cameras. So if we switch FROM Periscope TO something else, dispose.
+            // If we switch TO Periscope, we'll create it.
+
+            const useHUD = this.activeCameraName === 'Periscope'; // Or check userData
+            if (this.periscopeHUD && !useHUD) {
+                this.periscopeHUD.dispose();
+                this.periscopeHUD = null;
+            }
+
             this.onResize();
 
             // Controls
@@ -145,6 +169,14 @@ export class CameraManager {
         // 2. If FreeFly camera is inside the aquarium
         else if (this.activeCameraName === 'FreeFly' && this.aquarium) {
             isUnderwater = this.isCameraInsideAquarium(this.activeCamera);
+        }
+        // 3. Submarine camera logic (from App.js)
+        else if (this.activeCamera.userData?.type === 'submarine' && this.contents?.submarine) {
+            const waterLevel = 50; // Hardcoded in App.js, maybe should be configurable
+            const submarineY = this.contents.submarine.position.y;
+            if (submarineY <= waterLevel) {
+                isUnderwater = true;
+            }
         }
 
         if (isUnderwater) {
@@ -244,10 +276,54 @@ export class CameraManager {
         if (this.composer) {
             this.composer.setSize(window.innerWidth, window.innerHeight);
         }
+        if (this.periscopeHUD) {
+            this.periscopeHUD.setSize(window.innerWidth, window.innerHeight);
+        }
     }
 
     render() {
-        if (this.activeCameraName === 'FreeFly' && this.composer) {
+        // Update post-processing passes with current camera
+        if (this.composer) {
+            if (this.renderPass) this.renderPass.camera = this.activeCamera;
+            if (this.bokehPass) this.bokehPass.camera = this.activeCamera;
+        }
+
+        const useHUD = this.activeCameraName === 'Periscope';
+        const useDoF = this.options.dofEnabled && (this.activeCameraName === 'FreeFly' || this.activeCamera.userData?.type === 'underwater');
+
+        if (useHUD) {
+            // Initialize periscope HUD if needed
+            if (!this.periscopeHUD) {
+                this.periscopeHUD = new PeriscopeHUD(
+                    this.renderer,
+                    this.scene,
+                    this.activeCamera
+                );
+            }
+
+            // Update Text with Submarine Position
+            if (this.contents && this.contents.submarine) {
+                const sub = this.contents.submarine;
+                const pos = new THREE.Vector3();
+                if (typeof sub.getWorldPosition === 'function') {
+                    sub.getWorldPosition(pos);
+                } else if (sub.position) {
+                    pos.copy(sub.position);
+                }
+                const formatCoord = (val) => {
+                    const str = val.toFixed(1);
+                    return str.padStart(6, ' ');
+                };
+                const textX = `X:${formatCoord(pos.x)}`;
+                const textY = `Y:${formatCoord(pos.y)}`;
+                const textZ = `Z:${formatCoord(pos.z)}`;
+
+                this.periscopeHUD.updateText(textX, textY, textZ);
+            }
+
+            // Render with HUD shader
+            this.periscopeHUD.render();
+        } else if (useDoF && this.composer) {
             this.composer.render();
         } else {
             this.renderer.render(this.scene, this.activeCamera);

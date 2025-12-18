@@ -1,10 +1,5 @@
 import * as THREE from 'three';
 import Stats from 'three/addons/libs/stats.module.js';
-import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { PeriscopeHUD } from '../objects/submarine/PeriscopeHud.js';
 import { CameraManager } from './CameraManager.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
@@ -30,14 +25,6 @@ class App {
         this._lastTime = null
         this.contents = null
 
-        // Periscope HUD
-        this.periscopeHUD = null
-
-        // Post-processing
-        this.composer = null
-        this.renderPass = null
-        this.bokehPass = null
-
         // options that the GUI can control
         this.cameraOptions = {
             controlsEnabled: true,
@@ -51,7 +38,6 @@ class App {
         // Picking
         this.raycaster = new THREE.Raycaster();
         this.mouse = new THREE.Vector2();
-        this.selectedObject = null;
         this.selectedObject = null;
         this.selectionHelper = null;
     }
@@ -80,9 +66,6 @@ class App {
         // Configure renderer size
         this.renderer.setSize(window.innerWidth, window.innerHeight);
 
-        // Setup post-processing
-        this.setupPostProcessing();
-
         // Append Renderer to DOM
         document.getElementById("canvas").appendChild(this.renderer.domElement);
 
@@ -94,7 +77,8 @@ class App {
         this.contents = new Contents(this);
         this.contents.init();
 
-        // Pass aquarium to camera manager for underwater checks
+        // Pass contents and aquarium to camera manager
+        this.cameraManager.setContents(this.contents);
         if (this.contents.aquarium) {
             this.cameraManager.setAquarium(this.contents.aquarium);
         }
@@ -226,130 +210,6 @@ class App {
         }
     }
 
-    /**
-     * initializes all the cameras
-     */
-    initCameras() {
-        const aspect = window.innerWidth / window.innerHeight;
-
-        // Create specialized cameras using the camera factory helpers
-        this.cameras['FreeFly'] = createFreeFlyCamera(aspect);
-        this.cameras['Underwater'] = createUnderwaterCamera(aspect);
-        this.cameras['Aquarium'] = createAquariumCamera(aspect);
-
-        // ensure names are in sync
-        Object.values(this.cameras).forEach((c) => { if (!c.name) c.name = 'camera' });
-
-
-
-
-        this.printCameraInfo();
-    }
-
-    printCameraInfo() {
-        console.log(this.cameras['FreeFly'].position.x, this.cameras['FreeFly'].position.y, this.cameras['FreeFly'].position.z);
-        console.log(this.cameras['FreeFly'].rotation.x, this.cameras['FreeFly'].rotation.y, this.cameras['FreeFly'].rotation.z);
-        console.log(this.cameras['FreeFly'].quaternion.x, this.cameras['FreeFly'].quaternion.y, this.cameras['FreeFly'].quaternion.z, this.cameras['FreeFly'].quaternion.w);
-
-    }
-
-    /**
-     * sets the active camera by name
-     * @param {String} cameraName 
-     */
-    setActiveCamera(cameraName) {
-        this.activeCameraName = cameraName
-        this.activeCamera = this.cameras[this.activeCameraName]
-
-        const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
-
-        if (this.contents && this.contents.submarine) {
-
-            const submarineFogEnabled = (camType !== 'submarine');
-            this.contents.submarine.setMaterialFog(submarineFogEnabled);
-        }
-
-        if (camType === 'underwater' || camType === 'submarine') {
-            this.scene.fog = new THREE.FogExp2(0x0a2e3d, this.cameraOptions.underwaterFogDensity);
-        } else {
-            this.scene.fog = null;
-        }
-
-        if (this.controls) {
-            this.controls.update();
-        }
-    }
-
-    /**
-     * updates the active camera if required
-     * this function is called in the render loop
-     * when the active camera name changes
-     * it updates the active camera and the controls
-     */
-    updateCameraIfRequired() {
-
-        // camera changed?
-        if (this.lastCameraName !== this.activeCameraName) {
-            this.lastCameraName = this.activeCameraName;
-            this.activeCamera = this.cameras[this.activeCameraName]
-            document.getElementById("camera").innerHTML = this.activeCameraName
-
-            // Dispose old periscope HUD if switching away from periscope camera
-            if (this.periscopeHUD && this.activeCamera?.userData?.useHUD !== true) {
-                this.periscopeHUD.dispose();
-                this.periscopeHUD = null;
-            }
-
-            // call on resize to update the camera aspect ratio
-            // among other things
-            this.onResize()
-
-
-
-            // are the controls yet?
-            if (this.controls === null) {
-                // Orbit controls allow the camera to orbit around a target.
-                this.controls = new OrbitControls(this.activeCamera, this.renderer.domElement);
-                this.controls.enableZoom = true;
-                this.controls.update();
-            }
-            else {
-                this.controls.object = this.activeCamera
-            }
-
-            const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
-
-
-
-            if (camType === 'underwater' || camType === 'submarine') {
-                // create exponential fog to simulate murkiness underwater
-                this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
-                // slightly bluish background while underwater
-                this.scene.background = new THREE.Color(0x041630);
-                // if we have an aquarium, try to look at its center
-                const aqGroup = this.contents?.aquarium?.group;
-                if (aqGroup) {
-                    aqGroup.updateMatrixWorld(true);
-                    // Compute bounding box safely — some objects may have undefined geometry
-                    let target = aqGroup.position.clone();
-                    this.activeCamera.userData = this.activeCamera.userData || {};
-                    this.activeCamera.userData.target = target.clone();
-                    this.activeCamera.lookAt(target);
-                    if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
-                }
-            } else {
-                // clear fog for other cameras
-                this.scene.fog = null;
-                this.scene.background = new THREE.Color(0x101010);
-            }
-
-            // enable/disable controls depending on camera and user option
-            const fixed = this.activeCamera.userData && this.activeCamera.userData.fixed;
-            const controlsEnabled = !!this.cameraOptions.controlsEnabled && !fixed;
-            if (this.controls) this.controls.enabled = controlsEnabled;
-        }
-    }
-
     updateFishGeometry() {
         if (this.contents) {
             // Call a new method on your Contents class
@@ -360,74 +220,11 @@ class App {
     /**
      * the window resize handler
      */
-    /**
-     * the window resize handler
-     */
     onResize() {
-        if (this.activeCamera !== undefined && this.activeCamera !== null) {
-            this.activeCamera.aspect = window.innerWidth / window.innerHeight;
-            this.activeCamera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
-
-            // Update composer size
-            if (this.composer) {
-                this.composer.setSize(window.innerWidth, window.innerHeight);
-            }
-
-            // Update periscope HUD if it exists
-            if (this.periscopeHUD) {
-                this.periscopeHUD.setSize(window.innerWidth, window.innerHeight);
-            }
+        if (this.cameraManager) {
+            this.cameraManager.onResize();
         }
-    }
-
-
-    /**
-     * Setup post-processing effects
-     */
-    setupPostProcessing() {
-        this.composer = new EffectComposer(this.renderer);
-
-        // Render pass
-        this.renderPass = new RenderPass(this.scene, this.activeCamera);
-        this.composer.addPass(this.renderPass);
-
-        // Bokeh (Depth of Field) pass
-        this.bokehPass = new BokehPass(this.scene, this.activeCamera, {
-            focus: this.cameraOptions.dofFocus,
-            aperture: this.cameraOptions.dofAperture,
-            maxblur: this.cameraOptions.dofMaxBlur
-        });
-        this.bokehPass.enabled = false;
-
-        // Output pass to handle color space and tone mapping correctly
-        const outputPass = new OutputPass();
-        this.composer.addPass(outputPass);
-        this.composer.addPass(this.bokehPass);
-    }
-
-    /**
-     * Update post-processing passes with current camera and settings
-     */
-    updatePostProcessing() {
-        if (!this.composer) return;
-
-        // Update camera references
-        if (this.renderPass && 'camera' in this.renderPass) {
-            this.renderPass.camera = this.activeCamera;
-        }
-        if (this.bokehPass && 'camera' in this.bokehPass) {
-            this.bokehPass.camera = this.activeCamera;
-        }
-
-        // Update bokeh parameters
-        if (this.bokehPass) {
-            const camType = this.activeCamera?.userData?.type;
-            this.bokehPass.enabled = this.cameraOptions.dofEnabled && (camType === 'freefly' || camType === 'underwater');
-            this.bokehPass.uniforms['focus'].value = this.cameraOptions.dofFocus;
-            this.bokehPass.uniforms['aperture'].value = this.cameraOptions.dofAperture;
-            this.bokehPass.uniforms['maxblur'].value = this.cameraOptions.dofMaxBlur;
-        }
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
     /**
@@ -442,7 +239,6 @@ class App {
     */
     render() {
         this.stats.begin();
-
 
         if (this.cameraManager) {
             this.cameraManager.update();
@@ -480,71 +276,8 @@ class App {
         }
 
         if (this.cameraManager) {
-            // Dynamic fog control for submarine camera based on water level
             this.cameraManager.render();
         }
-        if (this.activeCamera && this.activeCamera.userData?.type === 'submarine') {
-            const submarine = this.contents?.submarine;
-            if (submarine) {
-                const waterLevel = 50;
-                const submarineY = submarine.position.y;
-
-                // Disable fog above water, enable below water
-                if (submarineY > waterLevel && this.scene.fog) {
-                    this.scene.fog = null;
-                } else if (submarineY <= waterLevel && !this.scene.fog) {
-                    this.scene.fog = new THREE.FogExp2(0x0a2e3d, this.cameraOptions.underwaterFogDensity);
-                }
-            }
-        }
-
-        // Update post-processing
-        this.updatePostProcessing();
-
-        // Check if we should use the periscope HUD
-        const useHUD = this.activeCamera?.userData?.useHUD === true;
-        const useDoF = this.cameraOptions.dofEnabled && (camType === 'freefly' || camType === 'underwater');
-
-        if (useHUD) {
-            // Initialize periscope HUD if needed
-            if (!this.periscopeHUD) {
-                this.periscopeHUD = new PeriscopeHUD(
-                    this.renderer,
-                    this.scene,
-                    this.activeCamera
-                );
-            }
-
-            // Update Text with Submarine Position
-            if (this.contents && this.contents.submarine) {
-                const sub = this.contents.submarine;
-                const pos = new THREE.Vector3();
-                if (typeof sub.getWorldPosition === 'function') {
-                    sub.getWorldPosition(pos);
-                } else if (sub.position) {
-                    pos.copy(sub.position);
-                }
-                const formatCoord = (val) => {
-                    const str = val.toFixed(1);
-                    return str.padStart(6, ' '); // Pad to 6 chars (e.g., " 22.9" or "-22.9")
-                };
-                const textX = `X:${formatCoord(pos.x)}`;
-                const textY = `Y:${formatCoord(pos.y)}`;
-                const textZ = `Z:${formatCoord(pos.z)}`;
-
-                this.periscopeHUD.updateText(textX, textY, textZ);
-            }
-
-            // Render with HUD shader
-            this.periscopeHUD.render();
-        } else if (useDoF && this.composer) {
-            // Render with depth of field effect
-            this.composer.render();
-        } else {
-            // Normal rendering
-            this.cameraManager.render();
-        }
-
 
         this.scene.traverse(obj => {
             if (obj instanceof THREE.LOD && this.cameraManager && this.cameraManager.activeCamera) {
