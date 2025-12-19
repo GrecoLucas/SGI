@@ -106,6 +106,20 @@ class GuiInterface {
         marineSnow.addColor(this.contents.aquarium, 'marineSnowColor').name('color');
         marineSnow.close();
 
+        const bubbles = aquariumFolder.addFolder('Bubbles');
+        bubbles.add(this.contents.aquarium, 'bubblesEnabled').name('enabled');
+        bubbles.add(this.contents.aquarium, 'bubblesCount', 0, 1000, 10).name('count');
+        bubbles.add(this.contents.aquarium, 'bubblesSpeed', 0.1, 5.0, 0.1).name('speed');
+        bubbles.addColor(this.contents.aquarium, 'bubblesColor').name('color');
+
+        bubbles.add(this.contents.aquarium, 'bubblesSpawnCount', 1, 20, 1).name('spawn count');
+        bubbles.add(this.contents.aquarium, 'bubblesSize', 0.1, 5.0, 0.1).name('size');
+        bubbles.add(this.contents.aquarium, 'bubblesOpacity', 0.0, 1.0, 0.01).name('opacity');
+        bubbles.add(this.contents.aquarium, 'bubblesWobbleStrength', 0.0, 3.0, 0.1).name('wobble strength');
+        bubbles.add(this.contents.aquarium, 'bubblesLifespanVariation', 0.0, 1.0, 0.01).name('lifespan variation');
+
+        bubbles.close();
+
         aquariumFolder.close();
     }
 

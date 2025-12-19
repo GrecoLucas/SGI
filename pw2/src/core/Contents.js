@@ -378,7 +378,7 @@ class Contents {
         delta = Math.min(delta, 1 / 60);
         const oldDelta = 0.5;
 
-        this.aquarium.update(elapsedTime);
+        this.aquarium.update(delta, elapsedTime);
 
         // Apply visibility settings
         if (this.submarine) {

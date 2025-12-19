@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BubbleSystem } from './BubbleSystem.js';
 import { LifeGroup } from './groups/LifeGroup.js';
 import { MarineSnow } from './MarineSnow.js';
 import { Terrain } from './Terrain.js';
@@ -32,6 +33,18 @@ class Aquarium {
         this._marineSnowSize = 0.3;
         this._marineSnowSpeed = 0.2;
         this._marineSnowColor = 0x9bca9c;
+
+        // Bubble System
+        this.bubbleSystem = null;
+        this._bubblesEnabled = true;
+        this._bubblesCount = 500;
+        this._bubblesSpeed = 1.0;
+        this._bubblesColor = 0xffffff;
+        this._bubblesSpawnCount = 5;
+        this._bubblesSize = 1.0;
+        this._bubblesOpacity = 1.0;
+        this._bubblesWobbleStrength = 1.0;
+        this._bubblesLifespanVariation = 0.3;
 
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
@@ -90,6 +103,7 @@ class Aquarium {
         this.buildSand(this.textureHelper);
         this.buildWater();
         this.buildMarineSnow();
+        this.buildBubbleSystem();
 
         this.setWallsVisible(true);
     }
@@ -192,6 +206,137 @@ class Aquarium {
         if (this.marineSnow) {
             this.marineSnow.setColor(val);
         }
+    }
+
+    // --- BUBBLE SYSTEM GETTERS/SETTERS ---
+
+    get bubblesEnabled() { return this._bubblesEnabled; }
+    set bubblesEnabled(val) {
+        this._bubblesEnabled = val;
+        if (this.bubbleSystem) {
+            this.bubbleSystem.visible = val;
+        }
+    }
+
+    get bubblesCount() { return this._bubblesCount; }
+    set bubblesCount(val) {
+        this._bubblesCount = val;
+        // BubbleSystem might need a recreate or update logic for count
+        // For now, let's just rebuild it if count changes significantly or support dynamic count?
+        // My BubbleSystem implementation takes count in constructor.
+        // So we should probably rebuild or just hide excess.
+        // Let's rebuild for simplicity.
+        if (this.bubbleSystem) {
+            this.group.remove(this.bubbleSystem);
+            this.buildBubbleSystem();
+        }
+    }
+
+    get bubblesSpeed() { return this._bubblesSpeed; }
+    set bubblesSpeed(val) {
+        this._bubblesSpeed = val;
+        if (this.bubbleSystem) {
+            // I didn't implement setSpeed in BubbleSystem yet, I should check.
+            // I implemented 'acceleration' and 'maxLife'.
+            // Let's assume I can access materials or properties.
+            // Or I can add a method to BubbleSystem.
+            // For now, I'll just store it.
+            // Wait, I need to update BubbleSystem to support speed scaling if I want this.
+            // The prompt asked for "speed" control.
+            // My BubbleSystem has `acceleration`.
+            this.bubbleSystem.acceleration = 0.8 * val;
+        }
+    }
+
+    get bubblesColor() { return this._bubblesColor; }
+    set bubblesColor(val) {
+        this._bubblesColor = val;
+        if (this.bubbleSystem) {
+            this.bubbleSystem.material.uniforms.uColor.value.set(val);
+        }
+    }
+
+    get bubblesSpawnCount() { return this._bubblesSpawnCount; }
+    set bubblesSpawnCount(val) {
+        this._bubblesSpawnCount = val;
+        // Rebuild to generate new spawn points
+        if (this.bubbleSystem) {
+            this.group.remove(this.bubbleSystem);
+            this.buildBubbleSystem();
+        }
+    }
+
+    get bubblesSize() { return this._bubblesSize; }
+    set bubblesSize(val) {
+        this._bubblesSize = val;
+        if (this.bubbleSystem) {
+            this.bubbleSystem.setSize(val);
+        }
+    }
+
+    get bubblesOpacity() { return this._bubblesOpacity; }
+    set bubblesOpacity(val) {
+        this._bubblesOpacity = val;
+        if (this.bubbleSystem) {
+            this.bubbleSystem.setOpacity(val);
+        }
+    }
+
+    get bubblesWobbleStrength() { return this._bubblesWobbleStrength; }
+    set bubblesWobbleStrength(val) {
+        this._bubblesWobbleStrength = val;
+        if (this.bubbleSystem) {
+            this.bubbleSystem.setWobbleStrength(val);
+        }
+    }
+
+    get bubblesLifespanVariation() { return this._bubblesLifespanVariation; }
+    set bubblesLifespanVariation(val) {
+        this._bubblesLifespanVariation = val;
+        if (this.bubbleSystem) {
+            this.bubbleSystem.setLifespanVariation(val);
+        }
+    }
+
+    generateSpawnPoints(count) {
+        const points = [];
+        const inner = this.getInnerDimensions();
+        if (!inner) return [new THREE.Vector3(0, 0, 0)];
+
+        const bottomY = this.thickness + 0.5; // Slightly above bottom
+        const rangeX = inner.innerWidth / 2 - 2.0; // Margin
+        const rangeZ = inner.innerDepth / 2 - 2.0;
+
+        for (let i = 0; i < count; i++) {
+            const x = (Math.random() - 0.5) * 2 * rangeX;
+            const z = (Math.random() - 0.5) * 2 * rangeZ;
+            points.push(new THREE.Vector3(x, bottomY, z));
+        }
+        return points;
+    }
+
+    buildBubbleSystem() {
+        // Texture for bubbles
+        let texture = null;
+        if (this.marineSnow) {
+            texture = this.marineSnow.generateTexture();
+        } else {
+            const temp = new MarineSnow(0);
+            texture = temp.generateTexture();
+        }
+
+        const spawnPoints = this.generateSpawnPoints(this._bubblesSpawnCount);
+
+        this.bubbleSystem = new BubbleSystem(spawnPoints, this._bubblesCount, texture);
+        this.bubbleSystem.visible = this._bubblesEnabled;
+        this.bubbleSystem.material.uniforms.uColor.value.set(this._bubblesColor);
+        this.bubbleSystem.setSize(this._bubblesSize);
+        this.bubbleSystem.setOpacity(this._bubblesOpacity);
+        this.bubbleSystem.setWobbleStrength(this._bubblesWobbleStrength);
+        this.bubbleSystem.setLifespanVariation(this._bubblesLifespanVariation);
+        this.bubbleSystem.acceleration = 0.8 * this._bubblesSpeed;
+
+        this.group.add(this.bubbleSystem);
     }
 
     buildMarineSnow() {
@@ -464,10 +609,13 @@ class Aquarium {
         }
     }
 
-    update(elapsedTime) {
+    update(delta, elapsedTime) {
         this.updateWater(elapsedTime);
         if (this.marineSnow) {
             this.marineSnow.update(elapsedTime);
+        }
+        if (this.bubbleSystem) {
+            this.bubbleSystem.update(delta);
         }
     }
 }
