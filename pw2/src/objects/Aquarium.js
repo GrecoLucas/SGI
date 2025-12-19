@@ -88,7 +88,6 @@ class Aquarium {
         this.buildWalls();
         this.buildBottom();
         this.buildSand(this.textureHelper);
-        this.buildSand(this.textureHelper);
         this.buildWater();
         this.buildMarineSnow();
 
