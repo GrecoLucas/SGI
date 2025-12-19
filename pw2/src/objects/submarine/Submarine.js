@@ -108,6 +108,11 @@ export class Submarine extends THREE.Group {
 
                 this.add(this._loadedModel);
 
+                // Initial visibility check
+                if (this.useSimpleModel) {
+                    this._loadedModel.visible = false;
+                }
+
                 // If there are animations, set up the mixer
                 if (gltf.animations && gltf.animations.length > 0) {
                     this.mixer = new THREE.AnimationMixer(this._loadedModel);
@@ -273,10 +278,31 @@ export class Submarine extends THREE.Group {
         this.periscopeCamera = this.periscope.camera;
     }
 
+    toggleModel(useSimple) {
+        this.useSimpleModel = useSimple;
+
+        if (this.useSimpleModel) {
+            if (this._loadedModel) this._loadedModel.visible = false;
+
+            if (!this._simpleModel) {
+                const material = new THREE.MeshStandardMaterial({ color: 0xffff00, roughness: 0.4, metalness: 0.6 });
+                this.createBody(material);
+            }
+            this._simpleModel.visible = true;
+        } else {
+            if (this._simpleModel) this._simpleModel.visible = false;
+            if (this._loadedModel) this._loadedModel.visible = true;
+        }
+    }
+
     createBody(material) {
+        if (this._simpleModel) return;
+
+        this._simpleModel = new THREE.Group();
+
         // Main body: horizontal capsule (cylinder with hemisphere caps)
-        const bodyLength = 3;
-        const bodyRadius = 0.5;
+        const bodyLength = 4.5;
+        const bodyRadius = 2;
 
         // Central cylinder
         const cylinderGeometry = new THREE.CylinderGeometry(
@@ -288,7 +314,7 @@ export class Submarine extends THREE.Group {
         const cylinder = new THREE.Mesh(cylinderGeometry, material);
         // Rotate to make it horizontal (along X-axis, pointing forward in Z direction)
         cylinder.rotation.x = Math.PI / 2;
-        this.add(cylinder);
+        this._simpleModel.add(cylinder);
 
         // Front hemisphere (nose) - points in +Z direction
         const frontHemisphereGeometry = new THREE.SphereGeometry(
@@ -303,7 +329,7 @@ export class Submarine extends THREE.Group {
         const frontHemisphere = new THREE.Mesh(frontHemisphereGeometry, material);
         frontHemisphere.position.z = bodyLength / 2;
         frontHemisphere.rotation.x = Math.PI / 2;
-        this.add(frontHemisphere);
+        this._simpleModel.add(frontHemisphere);
 
         // Back hemisphere (tail) - points in -Z direction
         const backHemisphereGeometry = new THREE.SphereGeometry(
@@ -318,7 +344,9 @@ export class Submarine extends THREE.Group {
         const backHemisphere = new THREE.Mesh(backHemisphereGeometry, material);
         backHemisphere.position.z = -bodyLength / 2;
         backHemisphere.rotation.x = -Math.PI / 2;
-        this.add(backHemisphere);
+        this._simpleModel.add(backHemisphere);
+
+        this.add(this._simpleModel);
     }
 
     /**

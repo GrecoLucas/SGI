@@ -470,6 +470,14 @@ class GuiInterface {
             }
         })
 
+        // Simple Model Toggle
+        const simpleModelConf = { enabled: false };
+        submarineFolder.add(simpleModelConf, 'enabled').name('simple model').onChange((v) => {
+            if (this.contents.submarine && typeof this.contents.submarine.toggleModel === 'function') {
+                this.contents.submarine.toggleModel(v);
+            }
+        });
+
         submarineFolder.close();
     }
 
