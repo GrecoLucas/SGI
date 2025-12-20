@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { getRandomBetweenInclusive } from '../../utils/utils.js';
 
 export default class ComplexFish extends THREE.Object3D {
+    static sharedGeometry = null;
 
-    constructor() {
+    constructor(textureHelper = null) {
         super();
 
         // Movement / steering state
@@ -17,6 +19,9 @@ export default class ComplexFish extends THREE.Object3D {
         this.weightAvoidance = 2.0; // how strongly avoidance competes with seek (baixo = suave)
         this.avoidancePredictionRadius = 6.0; // distance ahead to check for obstacles (maior = antecipa mais)
         this.weightFlee = 15.0;
+
+        // Set radius for BVH optimization
+        this.userData.radius = 4.0;
 
         // internal temp vectors to avoid allocations
         this._dir = new THREE.Vector3();
@@ -52,8 +57,8 @@ export default class ComplexFish extends THREE.Object3D {
         // wander box
         this._currentGoal = new THREE.Vector3(); // Corresponds to the current random target
         this.wanderMargin = 4.0; // safety margin from aquarium walls
-        this.wanderBox = null; 
-        this.generateNewWanderGoal(); 
+        this.wanderBox = null;
+        this.generateNewWanderGoal();
 
         // --- Setup Bones and Skeleton ---
         this.bones = [];
@@ -82,40 +87,88 @@ export default class ComplexFish extends THREE.Object3D {
         this.add(this.bones[0]);
 
         // --- 2. Setup single, unified geometry ---
-        // We will merge the body (9 vertices) and fin (5 vertices)
-        const numVertices = 9 + 5; // 14 vertices total
-        this.geometry = new THREE.BufferGeometry();
 
-        // Buffers to hold vertex data
-        this.vertices = new Float32Array(numVertices * 3);
-        this.originalVertices = new Float32Array(numVertices * 3);
+        if (!ComplexFish.sharedGeometry) {
+            const numVertices = 9 + 5; // 14 vertices total
+            const geometry = new THREE.BufferGeometry();
 
-        // --- Define ALL indices together ---
-        // Body indices (0-8)
-        const bodyIndices = [
-            0, 1, 2,
-            0, 1, 3,
-            0, 2, 4,
-            0, 4, 3,
-            2, 4, 5,
-            1, 2, 5,
-            1, 3, 5,
-            5, 4, 3,
-            5, 6, 7,
-            5, 7, 8,
-        ];
+            // Buffers to hold vertex data
+            const vertices = new Float32Array(numVertices * 3);
 
-        // Fin indices (0-4), offset by 9 (the number of body vertices)
-        const finIndices = [
-            // Original: [0, 2, 4, 1, 4, 3, 0, 4, 1, 2, 3, 4, 0, 3, 2, 0, 1, 3]
-            // Add 9 to each index
-            (0 + 9), (2 + 9), (4 + 9), // 9, 11, 13
-            (1 + 9), (4 + 9), (3 + 9), // 10, 13, 12
-            (0 + 9), (4 + 9), (1 + 9), // 9, 13, 10
-            (2 + 9), (3 + 9), (4 + 9), // 11, 12, 13
-            (0 + 9), (3 + 9), (2 + 9), // 9, 12, 11
-            (0 + 9), (1 + 9), (3 + 9)  // 9, 10, 12
-        ];
+            // --- Define ALL indices together ---
+            // Body indices (0-8)
+            const bodyIndices = [
+                0, 1, 2, 0, 1, 3, 0, 2, 4, 0, 4, 3,
+                2, 4, 5, 1, 2, 5, 1, 3, 5, 5, 4, 3,
+                5, 6, 7, 5, 7, 8,
+            ];
+
+            // Fin indices (0-4), offset by 9
+            const finIndices = [
+                (0 + 9), (2 + 9), (4 + 9),
+                (1 + 9), (4 + 9), (3 + 9),
+                (0 + 9), (4 + 9), (1 + 9),
+                (2 + 9), (3 + 9), (4 + 9),
+                (0 + 9), (3 + 9), (2 + 9),
+                (0 + 9), (1 + 9), (3 + 9)
+            ];
+
+            geometry.setIndex([...bodyIndices, ...finIndices]);
+            geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+
+            // --- 3. Setup skinning weights ---
+            const skinIndices = new Uint16Array(numVertices * 4);
+            const skinWeights = new Float32Array(numVertices * 4);
+
+            const setWeights = (vertexIndex, bone1, weight1, bone2, weight2, bone3 = 0, weight3 = 0) => {
+                const offset = vertexIndex * 4;
+                skinIndices[offset] = bone1;
+                skinIndices[offset + 1] = bone2;
+                skinIndices[offset + 2] = bone3;
+                skinIndices[offset + 3] = 0;
+                skinWeights[offset] = weight1;
+                skinWeights[offset + 1] = weight2;
+                skinWeights[offset + 2] = weight3;
+                skinWeights[offset + 3] = 0;
+            };
+
+            // Weights (same as before)
+            setWeights(0, 0, 1.0, 1, 0.0);
+            setWeights(1, 0, 0.5, 1, 0.5);
+            setWeights(2, 0, 0.5, 1, 0.5);
+            setWeights(3, 0, 0.5, 1, 0.5);
+            setWeights(4, 0, 0.5, 1, 0.5);
+            setWeights(5, 1, 0.3, 2, 0.7);
+            setWeights(6, 2, 0.2, 3, 0.8);
+            setWeights(7, 2, 0.2, 3, 0.8);
+            setWeights(8, 2, 0.2, 3, 0.8);
+            setWeights(9, 0, 0.4, 1, 0.6);
+            setWeights(10, 0, 0.4, 1, 0.6);
+            setWeights(11, 1, 0.3, 2, 0.7);
+            setWeights(12, 1, 0.3, 2, 0.7);
+            setWeights(13, 0, 0.3, 1, 0.5, 2, 0.2);
+
+            geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+            geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+
+            ComplexFish.sharedGeometry = geometry;
+
+            // We need to build the initial shape into the shared geometry
+            // We'll use a temporary instance context to calculate vertices
+            this.geometry = geometry;
+            this.vertices = vertices; // Reference for _buildGeometry
+            this.originalVertices = new Float32Array(numVertices * 3); // Still needed per instance? No, shared.
+            // Actually, _buildGeometry writes to this.vertices. 
+            // We should run it once for the shared geometry.
+            this._buildGeometry();
+        }
+
+        this.geometry = ComplexFish.sharedGeometry;
+
+        // We still need this.vertices if we plan to modify it per instance, 
+        // BUT if we share geometry, we cannot modify vertices per instance without cloning.
+        // Since Shoal fish are identical, we don't modify vertices.
+        // If updateGeometry is called, we will need to clone.
 
         const palettes = [
             { name: 'blue', h: 210 / 360, s: 0.65, l: 0.45 },
@@ -126,59 +179,9 @@ export default class ComplexFish extends THREE.Object3D {
             { name: "pink", h: 330 / 360, s: 0.70, l: 0.48 }
         ];
 
-        this.geometry.setIndex([...bodyIndices, ...finIndices]);
-        this.geometry.setAttribute('position', new THREE.BufferAttribute(this.vertices, 3));
-
         // pick a random palette entry and create a THREE.Color from HSL
         const pick = palettes[Math.floor(Math.random() * palettes.length)];
         const color = new THREE.Color().setHSL(pick.h, pick.s, pick.l);
-
-        // --- 3. Setup skinning weights ---
-        // Each vertex needs skinIndices (which bones affect it) and skinWeights (how much)
-        const skinIndices = new Uint16Array(numVertices * 4); // 4 bones per vertex max
-        const skinWeights = new Float32Array(numVertices * 4);
-
-        // Helper function to set weights for a vertex
-        const setWeights = (vertexIndex, bone1, weight1, bone2, weight2, bone3 = 0, weight3 = 0) => {
-            const offset = vertexIndex * 4;
-            skinIndices[offset] = bone1;
-            skinIndices[offset + 1] = bone2;
-            skinIndices[offset + 2] = bone3;
-            skinIndices[offset + 3] = 0;
-
-            skinWeights[offset] = weight1;
-            skinWeights[offset + 1] = weight2;
-            skinWeights[offset + 2] = weight3;
-            skinWeights[offset + 3] = 0;
-        };
-
-        // Vertex weights based on position along the fish
-        // v0 - head tip: 100% bone0
-        setWeights(0, 0, 1.0, 1, 0.0);
-
-        // v1-v4 - head vertices at junction: blend bone0 and bone1
-        setWeights(1, 0, 0.5, 1, 0.5);
-        setWeights(2, 0, 0.5, 1, 0.5);
-        setWeights(3, 0, 0.5, 1, 0.5);
-        setWeights(4, 0, 0.5, 1, 0.5);
-
-        // v5 - body end: blend bone1 and bone2
-        setWeights(5, 1, 0.3, 2, 0.7);
-
-        // v6-v8 - tail/fin vertices: mostly bone2 and bone3
-        setWeights(6, 2, 0.2, 3, 0.8);
-        setWeights(7, 2, 0.2, 3, 0.8);
-        setWeights(8, 2, 0.2, 3, 0.8);
-
-        // v9-v13 - dorsal fin: blend based on position along body
-        setWeights(9, 0, 0.4, 1, 0.6);  // front of fin
-        setWeights(10, 0, 0.4, 1, 0.6); // front of fin
-        setWeights(11, 1, 0.3, 2, 0.7); // back of fin
-        setWeights(12, 1, 0.3, 2, 0.7); // back of fin
-        setWeights(13, 0, 0.3, 1, 0.5, 2, 0.2); // fin tip - blend of front bones
-
-        this.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
-        this.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
 
         // --- 4. Setup Material and SkinnedMesh ---
         this.material = new THREE.MeshStandardMaterial({
@@ -188,10 +191,14 @@ export default class ComplexFish extends THREE.Object3D {
             roughness: 0.5,
             flatShading: true
         });
-    /** @type {any} */ (this.material).skinning = true; // ensure bones influence the mesh
+        /** @type {any} */ (this.material).skinning = true; // ensure bones influence the mesh
 
         // Use SkinnedMesh instead of regular Mesh
         this.mesh = new THREE.SkinnedMesh(this.geometry, this.material);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
+        const x = getRandomBetweenInclusive(1, 3)
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.material, `fish${x}`);
         this.add(this.mesh);
 
         // Create and bind the skeleton
@@ -203,8 +210,7 @@ export default class ComplexFish extends THREE.Object3D {
         this.castShadow = true;
         this.receiveShadow = true;
 
-        // --- 6. Build the initial geometry ---
-        this._buildGeometry();
+        // No need to call _buildGeometry here as it's done once for the shared geometry
     }
 
     setTarget(pos) {
@@ -258,7 +264,7 @@ export default class ComplexFish extends THREE.Object3D {
         if (delta <= 0) return;
         const dt = Math.min(Math.max(delta, 0.005), 0.06);
 
-         if (!this.targetPosition) {
+        if (!this.targetPosition) {
             const targets = this.userData.targets;
             if (Array.isArray(targets) && targets.length > 0) {
                 const idx = (this.userData._targetIndex || 0) % targets.length;
@@ -314,7 +320,7 @@ export default class ComplexFish extends THREE.Object3D {
 
     // Flee steering behavior away from obstacles (Fast)
     calculateFleeSteer(fish, currentVel, obstacles) {
-               
+
         if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
 
         const steer = new THREE.Vector3();
@@ -339,17 +345,17 @@ export default class ComplexFish extends THREE.Object3D {
 
             // If the obstacle is in the "Panic zone"
             if (dist > 0 && dist < detectionRadius) {
-                
+
                 // Force is 1.0 (maximum) in the "Red zone", 0.0 at the edge of the "Panic zone"
                 // We use a linear force for immediate reaction
                 const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
-                const strength = Math.max(0, 1 - normalizedDist); 
-                
+                const strength = Math.max(0, 1 - normalizedDist);
+
                 if (strength <= 0) continue;
 
                 // Direction is DIRECTLY AWAY from the obstacle
                 const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
-                
+
                 // Convert to local space of the shoal
                 const awayDirLocal = awayDirWorld.clone();
                 awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
@@ -359,10 +365,10 @@ export default class ComplexFish extends THREE.Object3D {
 
                 // The maneuver is the difference (desired - current)
                 const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
-                
+
                 // Limit the *force* of the maneuver (not the speed)
                 // and scale it by "strength" (proximity)
-                this.limitVector(localSteer, this.maxForce * strength); 
+                this.limitVector(localSteer, this.maxForce * strength);
 
                 steer.add(localSteer);
                 count++;
@@ -370,7 +376,7 @@ export default class ComplexFish extends THREE.Object3D {
         }
         return steer;
     }
-    
+
     updateGeometry(headLength, headHeight, headWidth, bodyLength, finHeight, finLength, dorsalFinHeight, swimSpeed, swimAmplitude) {
         this.headLength = headLength;
         this.headHeight = headHeight;
@@ -442,6 +448,34 @@ export default class ComplexFish extends THREE.Object3D {
 
         positionAttribute.set(this.vertices);
         positionAttribute.needsUpdate = true;
+
+        // --- 3.1 Generate UVs if missing so texture maps onto the procedural fish ---
+        try {
+            const posAttr = this.geometry.getAttribute('position');
+            if (posAttr && !(posAttr instanceof THREE.InterleavedBufferAttribute)) {
+                const arr = posAttr.array;
+                const vertexCount = arr.length / 3;
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                for (let i = 0; i < arr.length; i += 3) {
+                    const x = arr[i], y = arr[i + 1];
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+                const dx = (maxX - minX) || 1.0;
+                const dy = (maxY - minY) || 1.0;
+                const uvs = new Float32Array(vertexCount * 2);
+                for (let vi = 0, ui = 0; vi < arr.length; vi += 3, ui += 2) {
+                    uvs[ui] = (arr[vi] - minX) / dx;
+                    uvs[ui + 1] = (arr[vi + 1] - minY) / dy;
+                }
+                // always replace the uv attribute (simpler than trying to mutate in-place)
+                this.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+            }
+        } catch (e) {
+            console.warn("[ComplexFish] UV generation failed:", e);
+        }
 
         this.originalVertices.set(this.vertices);
 

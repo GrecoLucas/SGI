@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { Rock1 } from '../rock/Rock1.js';
 
-
 class Rocks extends THREE.Object3D {
 
     /**
@@ -10,9 +9,10 @@ class Rocks extends THREE.Object3D {
      * @param {number} areaDepth
      * @param {number} margin
      */
-    constructor(numRocks, areaWidth, areaDepth, margin) {
+    constructor(numRocks, areaWidth, areaDepth, margin, textureHelper = null) {
         super();
         this.types = [Rock1];
+        this.textureHelper = textureHelper;
         this.positions = [];
 
         this.areaWidth = Math.max(0, areaWidth);
@@ -51,7 +51,7 @@ class Rocks extends THREE.Object3D {
 
     // creates a rock instance and applies initial scale/rotation
     createInstance(Type) {
-        const rock = new Type(Math.random());
+        const rock = new Type(Math.random(), this.textureHelper);
         const scale = 0.8 + Math.random() * 0.8;
         rock.scale.set(scale, scale, scale);
         rock.rotation.y = Math.random() * Math.PI * 2;

@@ -1,12 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createShieldMaterial } from '../../utils/shieldEffect.js';
+import { Periscope } from './Periscope.js';
+import { SubmarineFrontLight } from './SubmarineFrontLight.js';
 
-/**
- * Simple submarine class
- * - Horizontal capsule body
- * - Vertical cylinder hatch on top
- * - Optional L-shaped periscope
- */
 export class Submarine extends THREE.Group {
     constructor(includePeriscope = true) {
         super();
@@ -14,16 +11,24 @@ export class Submarine extends THREE.Group {
         this.includePeriscope = includePeriscope;
 
         // Movement properties
-        this.acceleration = 2;
-        this.maxSpeed = 3;
+        this.acceleration = 30;
+        this.maxSpeed = 25;
         this.currentSpeed = 0;
-        this.verticalSpeed = 2;
+        this.verticalSpeed = 6;
         this.rotationSpeed = 2;
         this.friction = 0.96; // Speed dampening when not accelerating
+
+        // Rotation limits and smoothing
+        this.maxPitch = Math.PI / 8; // Max inclination on X axis
+        this.maxRoll = Math.PI / 8;  // Max inclination on Z axis
+        this.rotationSmoothing = 3.0;
 
         // Avoidance properties
         this.avoidanceRadius = 3.7;
         this.avoidanceHelper = null;
+
+        // Set radius for BVH optimization (covers the scaled model length ~10 units)
+        this.userData.radius = 6.0;
 
         // Keyboard state
         this.keys = {
@@ -35,14 +40,17 @@ export class Submarine extends THREE.Group {
             l: false
         };
 
+        // Set rotation order to YXZ so Yaw (Y) is applied first (global), then Pitch (X), then Roll (Z)
+        this.rotation.order = 'YXZ';
+
         //this.buildSubmarine();
         this.addAvoidanceHelper();
         this.setupKeyboardControls();
         // create an attached camera so one can view from the submarine
 
         this.cameraposX = 0;
-        this.cameraposY = 3;
-        this.cameraposZ = 6;
+        this.cameraposY = 0;
+        this.cameraposZ = 2;
 
         this.createCamera(this.cameraposX, this.cameraposY, this.cameraposZ);
 
@@ -51,6 +59,26 @@ export class Submarine extends THREE.Group {
         this._loadedModel = null;
         this.loadModel('./src/assets/Seamoth.glb');
 
+        // Lights configuration
+        this.frontLightColor = 0xffffaa;
+        this.frontLightIntensity = 100.0;
+        this.frontLightDistance = 80.0;
+        this.frontLightDecay = 2.0;
+
+
+        this.createLights();
+
+        // 8. Shield state
+        this.shieldVisible = false;
+
+        this.createPeriscope();
+    }
+
+    setShieldVisible(visible) {
+        this.shieldVisible = visible;
+        if (this.shield) {
+            this.shield.visible = visible;
+        }
     }
 
     loadModel(url) {
@@ -61,7 +89,29 @@ export class Submarine extends THREE.Group {
                 this._loadedModel = gltf.scene;
                 this._loadedModel.scale.set(2.5, 2.5, 2.5);
                 this._loadedModel.position.set(0, 0, 0);
+
+                gltf.scene.traverse(function (node) {
+
+                    if (node instanceof THREE.Mesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+
+                        if (node.material) {
+                            if (Array.isArray(node.material)) {
+                                node.material.forEach(mat => mat.fog = true);
+                            } else {
+                                node.material.fog = true;
+                            }
+                        }
+                    }
+                });
+
                 this.add(this._loadedModel);
+
+                // Initial visibility check
+                if (this.useSimpleModel) {
+                    this._loadedModel.visible = false;
+                }
 
                 // If there are animations, set up the mixer
                 if (gltf.animations && gltf.animations.length > 0) {
@@ -70,6 +120,9 @@ export class Submarine extends THREE.Group {
                         this.mixer.clipAction(clip).play();
                     });
                 }
+
+                // Create conformal shield after model is loaded
+                this.createShield();
             },
             undefined,
             (error) => {
@@ -81,7 +134,7 @@ export class Submarine extends THREE.Group {
     createCamera(posx, posy, posz) {
         // create perspective camera and parent it to the submarine so it moves/rotates with it
         const aspect = (window && window.innerWidth && window.innerHeight) ? window.innerWidth / window.innerHeight : 16 / 9;
-        const cam = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+        const cam = new THREE.PerspectiveCamera(80, aspect, 0.1, 1000); // FOV aumentado de 60 para 90
         cam.name = 'Submarine';
         cam.userData = cam.userData || {};
         cam.userData.type = 'submarine';
@@ -113,24 +166,6 @@ export class Submarine extends THREE.Group {
         };
     }
 
-    buildSubmarine() {
-        // Material for the submarine
-        const bodyMaterial = new THREE.MeshPhongMaterial({
-            color: 0x4a5568,
-            shininess: 30
-        });
-
-        // Create horizontal capsule body
-        this.createBody(bodyMaterial);
-
-        // Create vertical hatch
-        this.createHatch(bodyMaterial);
-
-        // Create periscope (optional)
-        if (this.includePeriscope) {
-            this.createPeriscope(bodyMaterial);
-        }
-    }
 
     addAvoidanceHelper() {
         const geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
@@ -147,17 +182,127 @@ export class Submarine extends THREE.Group {
         this.add(helper);
     }
 
-    updateAvoidanceHelper() {
-        if (this.avoidanceHelper) {
-            this.avoidanceHelper.geometry.dispose();
-            this.avoidanceHelper.geometry = new THREE.SphereGeometry(this.avoidanceRadius, 32, 32);
+    createLights() {
+        // Left Spotlight
+        this.leftFrontLight = new SubmarineFrontLight(
+            this.frontLightColor,
+            this.frontLightIntensity,
+            this.frontLightDistance,
+            this.frontLightDecay
+        );
+        // Position: X offset (left), Y offset (slightly down), Z offset (forward)
+        this.leftFrontLight.position.set(-1.15, -0.6, 4);
+        this.add(this.leftFrontLight);
+
+        // Right Spotlight
+        this.rightFrontLight = new SubmarineFrontLight(
+            this.frontLightColor,
+            this.frontLightIntensity,
+            this.frontLightDistance,
+            this.frontLightDecay
+        );
+        this.rightFrontLight.position.set(1.15, -0.6, 4);
+        this.add(this.rightFrontLight);
+    }
+
+    updateFrontLights() {
+        if (this.leftFrontLight && this.rightFrontLight) {
+            this.leftFrontLight.light.intensity = this.frontLightIntensity;
+            this.leftFrontLight.light.color.setHex(this.frontLightColor);
+
+            this.rightFrontLight.light.intensity = this.frontLightIntensity;
+            this.rightFrontLight.light.color.setHex(this.frontLightColor);
+        }
+    }
+
+    setFrontLightHelpersVisible(visible) {
+        if (this.leftFrontLight) this.leftFrontLight.setHelperVisible(visible);
+        if (this.rightFrontLight) this.rightFrontLight.setHelperVisible(visible);
+    }
+
+    setSpotLightEnabled(enabled) {
+        if (this.leftFrontLight) this.leftFrontLight.setSpotLightEnabled(enabled);
+        if (this.rightFrontLight) this.rightFrontLight.setSpotLightEnabled(enabled);
+    }
+
+    createShield() {
+        if (!this._loadedModel) return;
+
+        // 1. Calculate the bounding box of the loaded model to estimate size and center
+        const box = new THREE.Box3().setFromObject(this._loadedModel);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+
+        // Convert center to local space 
+        this.worldToLocal(center);
+
+        // 2. Create a simple proxy geometry (Sphere)
+        const geometry = new THREE.SphereGeometry(1, 32, 32);
+
+        // 3. Create the shield material
+        const material = createShieldMaterial(new THREE.Color(0x00ffff));
+
+        const shieldMesh = new THREE.Mesh(geometry, material);
+
+        // 4. Scale the sphere to wrap the object
+        const margin = 0.53;
+        shieldMesh.scale.set(
+            size.x / 2 + margin,
+            size.y / 2 + margin,
+            size.z / 2 + margin
+        );
+
+        // 5. Position the shield at the visual center of the model
+        shieldMesh.position.copy(center);
+
+        // Disable shadows for the shield itself
+        shieldMesh.castShadow = false;
+        shieldMesh.receiveShadow = false;
+
+        // Respect initial visibility state
+        shieldMesh.visible = this.shieldVisible;
+
+        this.add(shieldMesh);
+        this.shield = shieldMesh;
+    }
+
+    createPeriscope() {
+        if (!this.includePeriscope) return;
+        this.periscope = new Periscope();
+        this.periscope.position.set(0, 1, -2.5);
+        this.add(this.periscope);
+
+        // Reference to the periscope camera for external access
+        this.periscopeCamera = this.periscope.camera;
+    }
+
+    toggleModel(useSimple) {
+        this.useSimpleModel = useSimple;
+
+        if (this.useSimpleModel) {
+            if (this._loadedModel) this._loadedModel.visible = false;
+
+            if (!this._simpleModel) {
+                const material = new THREE.MeshStandardMaterial({ color: 0xffff00, roughness: 0.4, metalness: 0.6 });
+                this.createBody(material);
+            }
+            this._simpleModel.visible = true;
+        } else {
+            if (this._simpleModel) this._simpleModel.visible = false;
+            if (this._loadedModel) this._loadedModel.visible = true;
         }
     }
 
     createBody(material) {
+        if (this._simpleModel) return;
+
+        this._simpleModel = new THREE.Group();
+
         // Main body: horizontal capsule (cylinder with hemisphere caps)
-        const bodyLength = 3;
-        const bodyRadius = 0.5;
+        const bodyLength = 4.5;
+        const bodyRadius = 2;
 
         // Central cylinder
         const cylinderGeometry = new THREE.CylinderGeometry(
@@ -169,7 +314,7 @@ export class Submarine extends THREE.Group {
         const cylinder = new THREE.Mesh(cylinderGeometry, material);
         // Rotate to make it horizontal (along X-axis, pointing forward in Z direction)
         cylinder.rotation.x = Math.PI / 2;
-        this.add(cylinder);
+        this._simpleModel.add(cylinder);
 
         // Front hemisphere (nose) - points in +Z direction
         const frontHemisphereGeometry = new THREE.SphereGeometry(
@@ -184,7 +329,7 @@ export class Submarine extends THREE.Group {
         const frontHemisphere = new THREE.Mesh(frontHemisphereGeometry, material);
         frontHemisphere.position.z = bodyLength / 2;
         frontHemisphere.rotation.x = Math.PI / 2;
-        this.add(frontHemisphere);
+        this._simpleModel.add(frontHemisphere);
 
         // Back hemisphere (tail) - points in -Z direction
         const backHemisphereGeometry = new THREE.SphereGeometry(
@@ -199,80 +344,9 @@ export class Submarine extends THREE.Group {
         const backHemisphere = new THREE.Mesh(backHemisphereGeometry, material);
         backHemisphere.position.z = -bodyLength / 2;
         backHemisphere.rotation.x = -Math.PI / 2;
-        this.add(backHemisphere);
-    }
+        this._simpleModel.add(backHemisphere);
 
-    createHatch(material) {
-        // Vertical cylinder for the hatch
-        const hatchHeight = 0.4;
-        const hatchRadius = 0.2;
-
-        const hatchGeometry = new THREE.CylinderGeometry(
-            hatchRadius,
-            hatchRadius,
-            hatchHeight,
-            32
-        );
-        const hatch = new THREE.Mesh(hatchGeometry, material);
-        // Position on top of the submarine body
-        hatch.position.y = 0.5 + hatchHeight / 2;
-        hatch.position.z = -0.5; // Slightly towards the back
-        this.add(hatch);
-
-        // Add a small cap on top of the hatch
-        const capGeometry = new THREE.CylinderGeometry(
-            hatchRadius * 1.2,
-            hatchRadius * 1.2,
-            0.05,
-            32
-        );
-        const cap = new THREE.Mesh(capGeometry, material);
-        cap.position.y = 0.5 + hatchHeight + 0.025;
-        cap.position.z = -0.5;
-        this.add(cap);
-    }
-
-    createPeriscope(material) {
-        // L-shaped periscope tube
-        const tubeRadius = 0.05;
-
-        // Vertical part of the periscope
-        const verticalHeight = 0.8;
-        const verticalGeometry = new THREE.CylinderGeometry(
-            tubeRadius,
-            tubeRadius,
-            verticalHeight,
-            16
-        );
-        const verticalTube = new THREE.Mesh(verticalGeometry, material);
-        verticalTube.position.y = 0.5 + verticalHeight / 2;
-        verticalTube.position.z = 0.8; // Towards the front
-        this.add(verticalTube);
-
-        // Horizontal part of the periscope (at the top)
-        const horizontalLength = 0.3;
-        const horizontalGeometry = new THREE.CylinderGeometry(
-            tubeRadius,
-            tubeRadius,
-            horizontalLength,
-            16
-        );
-        const horizontalTube = new THREE.Mesh(horizontalGeometry, material);
-        horizontalTube.rotation.x = Math.PI / 2;
-        horizontalTube.position.y = 0.5 + verticalHeight;
-        horizontalTube.position.z = 0.8 + horizontalLength / 2;
-        this.add(horizontalTube);
-
-        // Small periscope lens/cap at the end
-        const lensGeometry = new THREE.SphereGeometry(tubeRadius * 1.5, 16, 16);
-        const lensMaterial = new THREE.MeshPhongMaterial({
-            color: 0x333333,
-            shininess: 80
-        });
-        const lens = new THREE.Mesh(lensGeometry, lensMaterial);
-        lens.position.y = 0.5 + verticalHeight;
-        lens.position.z = 0.8 + horizontalLength;
-        this.add(lens);
+        this.add(this._simpleModel);
     }
 
     /**
@@ -338,11 +412,12 @@ export class Submarine extends THREE.Group {
             }
         }
 
-        // Move in the direction the submarine is pointing
+        // Move in the direction the submarine is pointing (Yaw)
+        // We use rotation.y because that's our heading
         this.position.x += Math.sin(this.rotation.y) * this.currentSpeed * deltaTime;
         this.position.z += Math.cos(this.rotation.y) * this.currentSpeed * deltaTime;
 
-        // Left/right rotation (A/D)
+        // Left/right rotation (A/D) - Yaw
         if (this.keys.a) {
             this.rotation.y += this.rotationSpeed * deltaTime;
         }
@@ -357,10 +432,67 @@ export class Submarine extends THREE.Group {
         if (this.keys.l) {
             this.position.y -= this.verticalSpeed * deltaTime;
         }
+
+        // --- Pitch and Roll Logic ---
+
+        // Calculate target pitch (X-axis)
+        // P (Up) -> Nose Up -> Negative X rotation
+        // L (Down) -> Nose Down -> Positive X rotation
+        let targetPitch = 0;
+        if (this.keys.p) targetPitch -= this.maxPitch;
+        if (this.keys.l) targetPitch += this.maxPitch;
+
+        // Calculate target roll (Z-axis)
+        // A (Left) -> Bank Left -> Positive Z rotation (Right side up)
+        // D (Right) -> Bank Right -> Negative Z rotation (Right side down)
+        let targetRoll = 0;
+        if (this.keys.a) targetRoll -= this.maxRoll;
+        if (this.keys.d) targetRoll += this.maxRoll;
+
+        // Smoothly interpolate current rotation towards target
+        // Using a simple lerp-like approach with deltaTime
+        const factor = Math.min(1, this.rotationSmoothing * deltaTime);
+
+        this.rotation.x += (targetPitch - this.rotation.x) * factor;
+        this.rotation.z += (targetRoll - this.rotation.z) * factor;
+
+
+        // Dynamic FOV based on speed
+        if (this.camera) {
+            const baseFov = 80;
+            const fovRange = 10; // Degrees to widen/narrow
+            // Calculate target FOV: >80 when moving forward, <80 when moving backward
+            const targetFov = baseFov + (this.currentSpeed / this.maxSpeed) * fovRange;
+
+            // Smoothly interpolate FOV
+            const fovLerpFactor = Math.min(2, 8.0 * deltaTime);
+            this.camera.fov += (targetFov - this.camera.fov) * fovLerpFactor;
+            this.camera.updateProjectionMatrix();
+        }
+
         if (this.camera && this.cameraTarget) {
             const worldTarget = new THREE.Vector3();
             this.cameraTarget.getWorldPosition(worldTarget);
             this.camera.lookAt(worldTarget);
         }
+
+        // Update Periscope (warning light and camera)
+        if (this.periscope && typeof this.periscope.update === 'function') {
+            this.periscope.update(deltaTime);
+        }
+    }
+
+    setMaterialFog(enabled) {
+        if (!this._loadedModel) return;
+
+        this._loadedModel.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.material) {
+                if (Array.isArray(node.material)) {
+                    node.material.forEach(mat => mat.fog = enabled);
+                } else {
+                    node.material.fog = enabled;
+                }
+            }
+        });
     }
 }

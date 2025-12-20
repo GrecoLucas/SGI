@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Stats from 'three/addons/libs/stats.module.js';
-import { createAquariumCamera, createFreeFlyCamera, createUnderwaterCamera } from './Cameras.js';
+import { CameraManager } from './CameraManager.js';
 import { Contents } from './Contents.js';
 import { GuiInterface } from './GuiInterface.js';
 
@@ -16,16 +15,11 @@ class App {
         this.scene = null
         this.stats = null
 
-        // camera related attributes
-        this.activeCamera = null
-        this.activeCameraName = null
-        this.lastCameraName = null
-        this.cameras = []
-        this.frustumSize = 20
+        // Camera Manager
+        this.cameraManager = null
 
         // other attributes
         this.renderer = null
-        this.controls = null
         this.gui = null
         this.axis = null
         this._lastTime = null
@@ -34,8 +28,19 @@ class App {
         // options that the GUI can control
         this.cameraOptions = {
             controlsEnabled: true,
-            underwaterFogDensity: 0.02
+            underwaterFogDensity: 0.020,
+            dofEnabled: true,
+            dofFocus: 11.0,
+            dofAperture: 0.00020,
+            dofMaxBlur: 0.0075,
+            outputPassEnabled: true
         }
+
+        // Picking
+        this.raycaster = new THREE.Raycaster();
+        this.mouse = new THREE.Vector2();
+        this.selectedObject = null;
+        this.selectionHelper = null;
     }
     /**
      * initializes the application
@@ -50,14 +55,14 @@ class App {
         this.stats.showPanel(1) // 0: fps, 1: ms, 2: mb, 3+: custom
         document.body.appendChild(this.stats.dom)
 
-        this.initCameras();
-        // default active camera
-        this.setActiveCamera('FreeFly')
-
         // Create a renderer with Antialiasing
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.renderer.setClearColor("#000000");
+
+        // Enable shadows
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         // Configure renderer size
         this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -65,97 +70,144 @@ class App {
         // Append Renderer to DOM
         document.getElementById("canvas").appendChild(this.renderer.domElement);
 
+        // Initialize Camera Manager
+        this.cameraManager = new CameraManager(this.scene, this.renderer);
+        this.cameraManager.init();
+
         // Create and initialize contents
         this.contents = new Contents(this);
         this.contents.init();
 
+        // Pass contents and aquarium to camera manager
+        this.cameraManager.setContents(this.contents);
+        if (this.contents.aquarium) {
+            this.cameraManager.setAquarium(this.contents.aquarium);
+        }
+
         // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this), false);
+
+        // Mouse picking
+        window.addEventListener('pointerdown', this.onPointerDown.bind(this));
 
         this.clock = new THREE.Clock();
     }
 
-    /**
-     * initializes all the cameras
-     */
-    initCameras() {
-        const aspect = window.innerWidth / window.innerHeight;
+    onPointerDown(event) {
+        // If raycasting is disabled via GUI/Contents, do nothing
+        if (!this.contents || this.contents.raycastingEnabled === false) {
+            return;
+        }
 
-        // Create specialized cameras using the camera factory helpers
-        this.cameras['FreeFly'] = createFreeFlyCamera(aspect);
-        this.cameras['Underwater'] = createUnderwaterCamera(aspect);
-        this.cameras['Aquarium'] = createAquariumCamera(aspect);
+        // Calculate mouse position in normalized device coordinates
+        this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
-        // ensure names are in sync
-        Object.values(this.cameras).forEach((c) => { if (!c.name) c.name = 'camera' });
+        this.raycaster.setFromCamera(this.mouse, this.cameraManager.activeCamera);
 
-    }
+        let intersects = [];
+        if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+            // Use BVH for picking
+            intersects = this.contents.bvh.raycast(this.raycaster);
+        } else {
+            // Brute force picking
+            intersects = this.raycaster.intersectObjects(this.scene.children, true);
+        }
 
-    /**
-     * sets the active camera by name
-     * @param {String} cameraName 
-     */
-    setActiveCamera(cameraName) {
-        this.activeCameraName = cameraName
-        this.activeCamera = this.cameras[this.activeCameraName]
-    }
+        if (intersects.length > 0) {
+            // Find the first object that is a Mesh or has a Mesh child
+            // The BVH returns the object itself (which might be a Group like ComplexFish)
+            // The standard raycaster returns intersections with Meshes
 
-    /**
-     * updates the active camera if required
-     * this function is called in the render loop
-     * when the active camera name changes
-     * it updates the active camera and the controls
-     */
-    updateCameraIfRequired() {
+            let hitObject = null;
 
-        // camera changed?
-        if (this.lastCameraName !== this.activeCameraName) {
-            this.lastCameraName = this.activeCameraName;
-            this.activeCamera = this.cameras[this.activeCameraName]
-            document.getElementById("camera").innerHTML = this.activeCameraName
-
-            // call on resize to update the camera aspect ratio
-            // among other things
-            this.onResize()
-
-            // are the controls yet?
-            if (this.controls === null) {
-                // Orbit controls allow the camera to orbit around a target.
-                this.controls = new OrbitControls(this.activeCamera, this.renderer.domElement);
-                this.controls.enableZoom = true;
-                this.controls.update();
-            }
-            else {
-                this.controls.object = this.activeCamera
-            }
-
-            const camType = this.activeCamera.userData && this.activeCamera.userData.type ? this.activeCamera.userData.type : null;
-            if (camType === 'underwater') {
-                // create exponential fog to simulate murkiness underwater
-                this.scene.fog = new THREE.FogExp2(0x0f4c81, this.cameraOptions.underwaterFogDensity);
-                // slightly bluish background while underwater
-                this.scene.background = new THREE.Color(0x041630);
-                // if we have an aquarium, try to look at its center
-                const aqGroup = this.contents?.aquarium?.group;
-                if (aqGroup) {
-                    aqGroup.updateMatrixWorld(true);
-                    // Compute bounding box safely — some objects may have undefined geometry
-                    let target = aqGroup.position.clone();
-                    this.activeCamera.userData = this.activeCamera.userData || {};
-                    this.activeCamera.userData.target = target.clone();
-                    this.activeCamera.lookAt(target);
-                    if (this.controls) { this.controls.target.copy(target); this.controls.update(); }
+            if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+                // BVH returns the object directly (e.g. ComplexFish instance)
+                if (intersects.length > 0) {
+                    hitObject = intersects[0].object;
                 }
             } else {
-                // clear fog for other cameras
-                this.scene.fog = null;
-                this.scene.background = new THREE.Color(0x101010);
+                // Standard raycaster returns { object: Mesh, ... }
+                const hit = intersects.find(i => i.object.isMesh);
+                if (hit) {
+                    // Traverse up to find a meaningful parent
+                    let obj = hit.object;
+                    while (obj.parent && obj.parent !== this.scene && obj.parent.type !== 'Scene') {
+                        // FIX: Check for userData.radius (our collision flag) OR specific class names
+                        // This ensures Rocks, Corals, Plants are also selectable
+                        if (obj.userData.radius !== undefined ||
+                            ['ComplexFish', 'Submarine', 'Jellyfish', 'Coral1', 'Coral2', 'Plant1', 'Plant2', 'Rock1', 'Rock2'].includes(obj.constructor.name)) {
+                            break;
+                        }
+                        obj = obj.parent;
+                    }
+                    hitObject = obj;
+                }
             }
 
-            // enable/disable controls depending on camera and user option
-            const fixed = this.activeCamera.userData && this.activeCamera.userData.fixed;
-            const controlsEnabled = !!this.cameraOptions.controlsEnabled && !fixed;
-            if (this.controls) this.controls.enabled = controlsEnabled;
+            if (hitObject) {
+                this.selectObject(hitObject);
+            } else {
+                this.deselectObject();
+            }
+        } else {
+            this.deselectObject();
+        }
+    }
+
+    selectObject(object) {
+        if (this.selectedObject === object) return;
+
+        this.deselectObject();
+
+        this.selectedObject = object;
+        console.log("Selected:", object);
+
+        // Create a visual helper
+        this.selectionHelper = new THREE.BoxHelper(object, 0xffff00);
+        this.scene.add(this.selectionHelper);
+
+        // Recursive highlight for all child meshes
+        object.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach(mat => {
+                    if (mat.emissive) {
+                        // Handle shared materials safely
+                        mat.userData = mat.userData || {};
+                        if (!mat.userData.isHighlighted) {
+                            mat.userData.originalEmissive = mat.emissive.clone();
+                            mat.userData.isHighlighted = true;
+                            mat.emissive.setHex(0x555555);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    deselectObject() {
+        if (this.selectedObject) {
+            // Restore material recursively
+            this.selectedObject.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    const materials = Array.isArray(child.material) ? child.material : [child.material];
+                    materials.forEach(mat => {
+                        if (mat.userData && mat.userData.isHighlighted) {
+                            mat.emissive.copy(mat.userData.originalEmissive);
+                            mat.userData.isHighlighted = false;
+                            delete mat.userData.originalEmissive;
+                        }
+                    });
+                }
+            });
+            this.selectedObject = null;
+        }
+
+        if (this.selectionHelper) {
+            this.scene.remove(this.selectionHelper);
+            this.selectionHelper.dispose();
+            this.selectionHelper = null;
         }
     }
 
@@ -170,13 +222,11 @@ class App {
      * the window resize handler
      */
     onResize() {
-        if (this.activeCamera !== undefined && this.activeCamera !== null) {
-            this.activeCamera.aspect = window.innerWidth / window.innerHeight;
-            this.activeCamera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        if (this.cameraManager) {
+            this.cameraManager.onResize();
         }
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
-
 
     /**
      * @param {GuiInterface} gui the gui interface object
@@ -189,8 +239,11 @@ class App {
     * the main render function. Called in a requestAnimationFrame loop
     */
     render() {
-        this.stats.begin()
-        this.updateCameraIfRequired()
+        this.stats.begin();
+
+        if (this.cameraManager) {
+            this.cameraManager.update();
+        }
 
         // Get delta time (time since last frame) and elapsed time (total time)
         const delta = this.clock.getDelta();
@@ -201,31 +254,8 @@ class App {
             this.contents.update(delta, elapsedTime);
         }
 
-        // required if controls.enableDamping or controls.autoRotate are set to true
-        if (this.controls && this.controls.enabled) this.controls.update();
+        // this.contents.aquarium.updateWater(elapsedTime); // Handled in contents.update
 
-        // clamp underwater camera to stay within aquarium bounds
-        const camType = this.activeCamera && this.activeCamera.userData ? this.activeCamera.userData.type : null;
-        if (camType === 'underwater' && this.contents && this.contents.aquarium) {
-            const aquarium = this.contents.aquarium;
-            const apos = aquarium.group.position;
-            // account for aquarium group scale (may be uniform or non-uniform)
-            const scale = aquarium.group.scale || { x: 1, y: 1, z: 1 };
-            const halfW = (aquarium.width * scale.x) / 2;
-            const halfD = (aquarium.depth * scale.z) / 2;
-            const thickness = aquarium.thickness * ((scale.x + scale.y + scale.z) / 3);
-
-            const minX = apos.x - halfW + thickness;
-            const maxX = apos.x + halfW - thickness;
-            const minY = apos.y + thickness;
-            const maxY = apos.y + (aquarium.height * scale.y) - thickness;
-            const minZ = apos.z - halfD + thickness;
-            const maxZ = apos.z + halfD - thickness;
-
-            this.activeCamera.position.x = Math.max(minX, Math.min(maxX, this.activeCamera.position.x));
-            this.activeCamera.position.y = Math.max(minY, Math.min(maxY, this.activeCamera.position.y));
-            this.activeCamera.position.z = Math.max(minZ, Math.min(maxZ, this.activeCamera.position.z));
-        }
         // Update SubmarineInfo DOM with submarine world coordinates (if available)
         const subInfoEl = document.getElementById('SubmarineInfo');
         if (subInfoEl) {
@@ -246,16 +276,19 @@ class App {
             }
         }
 
-        this.renderer.render(this.scene, this.activeCamera);
+        if (this.cameraManager) {
+            this.cameraManager.render();
+        }
 
         this.scene.traverse(obj => {
-            if (obj instanceof THREE.LOD) obj.update(this.activeCamera);
+            if (obj instanceof THREE.LOD && this.cameraManager && this.cameraManager.activeCamera) {
+                obj.update(this.cameraManager.activeCamera);
+            }
         });
 
         // subsequent async calls to the render loop
         requestAnimationFrame(this.render.bind(this));
 
-        this.lastCameraName = this.activeCameraName
         this.stats.end()
     }
 }

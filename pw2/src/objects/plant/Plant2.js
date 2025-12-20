@@ -1,27 +1,31 @@
 import * as THREE from 'three';
+import { getRandomIntInclusive } from '../../utils/random.js';
 
 class Plant2 extends THREE.Object3D {
-    constructor(randomColor, gemometry = 4) {
+    constructor(randomColor, gemometry = 3, textureHelper = null) {
         super();
 
-    // L-system parameters and scale
-    this.segments = 5; // iteration depth 
-    this.baseRadius = 0.025;
-    this.degreeSpan = 34;
-    this.height = 0.4; // base length for segments
-    this.geometry = gemometry; // number of radial segments for branch geometry
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (randomColor === undefined) return;
 
-    // Palette: coral/orange tones. `randomColor` tweaks HSL within the range.
-    const hue = THREE.MathUtils.lerp(0.01, 0.09, randomColor); 
-    const saturation = THREE.MathUtils.lerp(0.75, 1.0, randomColor);
-    const lightness = THREE.MathUtils.lerp(0.38, 0.72, randomColor);
-    this.hue = hue; this.saturation = saturation; this.lightness = lightness;
-    this.branchColor = new THREE.Color().setHSL(hue, saturation, lightness);
+        // L-system parameters and scale
+        this.segments = getRandomIntInclusive(3, 4); // iteration depth 
+        this.baseRadius = 0.025;
+        this.degreeSpan = 34;
+        this.height = getRandomIntInclusive(0.005, 0.007); // base length for segments
+        this.radialSegments = gemometry; // number of radial segments for branch geometry
+
+        // Palette: coral/orange tones. `randomColor` tweaks HSL within the range.
+        const hue = THREE.MathUtils.lerp(0.01, 0.09, randomColor);
+        const saturation = THREE.MathUtils.lerp(0.75, 1.0, randomColor);
+        const lightness = THREE.MathUtils.lerp(0.38, 0.72, randomColor);
+        this.hue = hue; this.saturation = saturation; this.lightness = lightness;
+        this.branchColor = new THREE.Color().setHSL(hue, saturation, lightness);
 
 
-    this.axiom = 'X';
-    // L-system rules: produce dense, early branching
-    this.rules = {
+        this.axiom = 'X';
+        // L-system rules: produce dense, early branching
+        this.rules = {
             'X': [
                 { prob: 0.8, rule: '[rFX][fFX][dFX][eFX]X' },
                 { prob: 0.1, rule: '[rFX][fFX][dFX]X' },
@@ -29,13 +33,17 @@ class Plant2 extends THREE.Object3D {
             ],
             'F': [
                 { prob: 0.8, rule: 'F' },
-                { prob: 0.2, rule: 'F' }   
+                { prob: 0.2, rule: 'F' }
             ]
         };
 
         // reusable geometries/materials to avoid recreating them
-        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
+        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.radialSegments, 1);
         this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed2');
+
+        // Set radius for BVH optimization
+        this.userData.radius = 0.5;
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);
@@ -47,8 +55,8 @@ class Plant2 extends THREE.Object3D {
     generateSentence(axiom, rules, iterations) {
         let current = axiom;
 
-    // cap instances to avoid runaway growth 
-    const maxInstances = Math.min(3000, Math.max(500, Math.floor(30 * Math.pow(this.segments + 1, 1.6))));
+        // cap instances to avoid runaway growth 
+        const maxInstances = 1000;
 
         for (let iter = 0; iter < iterations; iter++) {
             let next = '';
@@ -62,16 +70,16 @@ class Plant2 extends THREE.Object3D {
                     let acc = 0;
 
                     for (let r of symbolRules) {
-                    acc += (r.prob || 0);
-                    if (roll <= acc) {
-                        next += r.rule;
-                        break;
-                    }
+                        acc += (r.prob || 0);
+                        if (roll <= acc) {
+                            next += r.rule;
+                            break;
+                        }
                     }
                 } else {
                     next += char;
                 }
-            }           
+            }
             current = next;
             if ((current.match(/F/g) || []).length > maxInstances) break;
         }
@@ -88,10 +96,12 @@ class Plant2 extends THREE.Object3D {
         for (let i = 0; i < instanceCount; i++) {
             inst.setMatrixAt(i, branchMatrices[i]);
         }
-        
+
         // ensure matrix updates are applied
-        inst.instanceMatrix.needsUpdate = true;
-        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        inst.instanceMatrix.needsUpdate = false;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = false;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
         this.add(inst);
     }
 
@@ -127,100 +137,112 @@ class Plant2 extends THREE.Object3D {
             };
 
             // start mostly upright (pointing +Y)
-            const tinyYaw = (Math.random() - 0.5) * 0.18; 
+            const tinyYaw = (Math.random() - 0.5) * 0.18;
             state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Y, tinyYaw));
             const stack = [];
 
             for (let i = 0; i < sentence.length; i++) {
                 const c = sentence[i];
                 switch (c) {
-                case 'F': {
-                    const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(state.quat);
-                    const len = state.len;
-                    const start = state.pos.clone();
-                    const end = start.clone().addScaledVector(dir, len);
-                    const mid = start.clone().addScaledVector(dir, len * 0.5);
-                    // taper radius faster for distant depths to get coral fronds
-                    const radius = Math.max(0.003, this.baseRadius * Math.pow(0.7, state.depth));
+                    case 'F': {
+                        const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(state.quat);
+                        const len = state.len;
+                        const start = state.pos.clone();
+                        const end = start.clone().addScaledVector(dir, len);
+                        const mid = start.clone().addScaledVector(dir, len * 0.5);
+                        // taper radius faster for distant depths to get coral fronds
+                        const radius = Math.max(0.003, this.baseRadius * Math.pow(0.7, state.depth));
 
-                    // per-instance small random yaw to increase horizontal spread without altering state
-                    const tempQuat = state.quat.clone();
-                
-                    // scale Y larger so short segments are visible; keeps overall plant compact
-                    const scale = new THREE.Vector3(radius, len * 1.05, radius);
-                    const m = new THREE.Matrix4().compose(
-                        mid,
-                        tempQuat,
-                        scale
-                    );
-                    matrices.push(m);
-                    state.pos.copy(end);
-                    break;
-                }
-                case '[':
-                    stack.push({ pos: state.pos.clone(), quat: state.quat.clone(), len: state.len, depth: state.depth });
-                    state.depth++;
-                    // keep compact but branch outward
-                    state.len *= THREE.MathUtils.lerp(0.82, 0.9, Math.random());
-                    // smaller yaw/pitch on push so branches still trend upward
-                    const pushYaw = (Math.random() - 0.5) * this.degreeSpan * 0.6 * DEG;
-                    const pushPitch = (Math.random() - 0.5) * this.degreeSpan * 0.25 * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Y, pushYaw));
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, pushPitch));
-                    break;
-                case ']':
-                    const s = stack.pop();
-                    if (s) { state.pos.copy(s.pos); state.quat.copy(s.quat); state.len = s.len; state.depth = s.depth; }
-                    break;
-                case 'r': {
-                    // rotate around Z by fixed positive degreeSpan
-                    const angle = this.degreeSpan * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, angle));
-                    break;
-                }
-                case 'd': {
-                    // rotate around Z by fixed negative degreeSpan
-                    const angle = -this.degreeSpan * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, angle));
-                    break;
-                }
-                case 'f': {
-                    // rotate around X by fixed positive degreeSpan
-                    const angle = this.degreeSpan * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
-                    break;
-                }
-                case 'e': {
-                    // rotate around X by fixed negative degreeSpan
-                    const angle = -this.degreeSpan * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
-                    break;
-                }
-                case '&': {
-                    // tilt down by a fixed amount around X
-                    const angle = this.degreeSpan * 0.5 * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
-                    break;
-                }
-                case '^': {
-                    // tilt up by a fixed amount around X
-                    const angle = -this.degreeSpan * 0.5 * DEG;
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
-                    break;
-                }
-                case '|': {
-                    // align around Y using fixed rotation for symmetry
-                    const angle = Math.PI; // flip 180 degrees deterministically
-                    state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Y, angle));
-                    break;
+                        // per-instance small random yaw to increase horizontal spread without altering state
+                        const tempQuat = state.quat.clone();
+
+                        // scale Y larger so short segments are visible; keeps overall plant compact
+                        const scale = new THREE.Vector3(radius, len * 1.05, radius);
+                        const m = new THREE.Matrix4().compose(
+                            mid,
+                            tempQuat,
+                            scale
+                        );
+                        matrices.push(m);
+                        state.pos.copy(end);
+                        break;
+                    }
+                    case '[':
+                        stack.push({ pos: state.pos.clone(), quat: state.quat.clone(), len: state.len, depth: state.depth });
+                        state.depth++;
+                        // keep compact but branch outward
+                        state.len *= THREE.MathUtils.lerp(0.82, 0.9, Math.random());
+                        // smaller yaw/pitch on push so branches still trend upward
+                        const pushYaw = (Math.random() - 0.5) * this.degreeSpan * 0.6 * DEG;
+                        const pushPitch = (Math.random() - 0.5) * this.degreeSpan * 0.25 * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Y, pushYaw));
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, pushPitch));
+                        break;
+                    case ']':
+                        const s = stack.pop();
+                        if (s) { state.pos.copy(s.pos); state.quat.copy(s.quat); state.len = s.len; state.depth = s.depth; }
+                        break;
+                    case 'r': {
+                        // rotate around Z by fixed positive degreeSpan
+                        const angle = this.degreeSpan * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, angle));
+                        break;
+                    }
+                    case 'd': {
+                        // rotate around Z by fixed negative degreeSpan
+                        const angle = -this.degreeSpan * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, angle));
+                        break;
+                    }
+                    case 'f': {
+                        // rotate around X by fixed positive degreeSpan
+                        const angle = this.degreeSpan * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
+                        break;
+                    }
+                    case 'e': {
+                        // rotate around X by fixed negative degreeSpan
+                        const angle = -this.degreeSpan * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
+                        break;
+                    }
+                    case '&': {
+                        // tilt down by a fixed amount around X
+                        const angle = this.degreeSpan * 0.5 * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
+                        break;
+                    }
+                    case '^': {
+                        // tilt up by a fixed amount around X
+                        const angle = -this.degreeSpan * 0.5 * DEG;
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, angle));
+                        break;
+                    }
+                    case '|': {
+                        // align around Y using fixed rotation for symmetry
+                        const angle = Math.PI; // flip 180 degrees deterministically
+                        state.quat.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Y, angle));
+                        break;
+                    }
                 }
             }
-            } 
             if (matrices.length > maxInstances) break;
         }
         return matrices;
     }
 
 }
+
+
+// Expose creation parameters
+Plant2.prototype.getParameters = function () {
+    return {
+        geometry: this.radialSegments,
+        colors: {
+            branch: this.branchColor ? this.branchColor.getHex() : 0xff8a33
+        },
+        height: this.height || 0.006 // Approx default
+    };
+};
 
 export { Plant2 };

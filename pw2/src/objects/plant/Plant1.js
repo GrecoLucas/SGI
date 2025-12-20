@@ -1,15 +1,19 @@
 import * as THREE from 'three';
+import { makePerlinNoiseMaterial } from '../../utils/perlinNoise.js';
 
 class Plant1 extends THREE.Object3D {
-    constructor(randomColor, geometry = 4) {
+    constructor(randomColor, geometry = 4, textureHelper = null) {
         super();
 
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (randomColor === undefined) return;
+
         // L-system parameters
-        this.segments = 6; // L-system iteration depth 
-        this.baseRadius = 0.02; // base radius for branches
-        this.degreeSpan = 25; 
+        this.segments = 4; // L-system iteration depth 
+        this.baseRadius = 0.03; // base radius for branches
+        this.degreeSpan = 25;
         this.height = 0.1; // base length for F
-        this.geometry = geometry; 
+        this.radialSegments = geometry;
         // colors 
         const greenBase = THREE.MathUtils.lerp(0.20, 0.45, randomColor);
         this.branchColor = new THREE.Color().setHSL(greenBase - 0.05, 0.45, 0.35);
@@ -28,9 +32,19 @@ class Plant1 extends THREE.Object3D {
         };
 
         // reusable geometries/materials to avoid recreating them
-        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.geometry, 1);
+        this._branchGeom = new THREE.CylinderGeometry(1, 1, 1, this.radialSegments, 1);
         this._branchMat = new THREE.MeshStandardMaterial({ color: this.branchColor, flatShading: true });
+
         this._branchMat.needsUpdate = true;
+
+        if (textureHelper) textureHelper.applyTextureToMaterial(this._branchMat, 'seaweed');
+
+        // Store texture for toggling
+        this.branchTexture = this._branchMat.map;
+        this.setTextureEnabled(true); // Default to enabled
+
+        // Set radius for BVH optimization
+        this.userData.radius = 0.5;
 
         // generate sentence and render plant
         const sentence = this.generateSentence(this.axiom, this.rules, this.segments);
@@ -38,7 +52,7 @@ class Plant1 extends THREE.Object3D {
 
         // sway animation state 
         this._swayPhase = Math.random() * Math.PI * 2;
-        this._swayAmplitude = 0.04 + Math.random() * 0.06; 
+        this._swayAmplitude = 0.04 + Math.random() * 0.06;
         // time accumulator for vertex-wave animation 
         this.time = 0;
     }
@@ -49,7 +63,7 @@ class Plant1 extends THREE.Object3D {
         let current = axiom;
 
         // cap instances to avoid runaway growth
-        const maxInstances = Math.min(2000, Math.max(200, Math.floor(10 * Math.pow(this.segments + 1, 1.6))));
+        const maxInstances = 500;
 
         for (let iter = 0; iter < iterations; iter++) {
             let next = '';
@@ -63,16 +77,16 @@ class Plant1 extends THREE.Object3D {
                     let acc = 0;
 
                     for (let r of symbolRules) {
-                    acc += (r.prob || 0);
-                    if (roll <= acc) {
-                        next += r.rule;
-                        break;
-                    }
+                        acc += (r.prob || 0);
+                        if (roll <= acc) {
+                            next += r.rule;
+                            break;
+                        }
                     }
                 } else {
                     next += char;
                 }
-            }           
+            }
             current = next;
             if ((current.match(/F/g) || []).length > maxInstances) break;
         }
@@ -82,8 +96,6 @@ class Plant1 extends THREE.Object3D {
 
     renderPlant(sentence) {
         // Merge all branch geometries into a single BufferGeometry so we can
-        // deform vertices on the CPU per-frame. This is less efficient than
-        // GPU vertex-shader animation but matches the behavior you requested.
         const branchMatrices = this.stateMachine(sentence);
         const instanceCount = branchMatrices.length;
         if (instanceCount === 0) return;
@@ -123,33 +135,27 @@ class Plant1 extends THREE.Object3D {
         mergedGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
         if (indices.length > 0) mergedGeometry.setIndex(indices);
 
-        const mesh = new THREE.Mesh(mergedGeometry, this._branchMat);
-        mesh.castShadow = false;
+        // Create Perlin-noise shader material combining texture + strong noise tint
+        this._noiseMat = makePerlinNoiseMaterial({
+            // vivid green palette so the noise is clearly visible
+            colorA: new THREE.Color().setHSL(0.33, 0.75, 0.30),  // dark green
+            colorB: new THREE.Color().setHSL(0.28, 0.55, 0.65),  // yellow-green
+            amp: 0.06,        // gentle vertex ripple
+            noiseScale: 0.8,  // denser pattern for thin leaves
+            noiseStrength: 0.75, // how much the noise tint overrides the base texture
+            noiseContrast: 0.18,  // smaller = more contrasty bands around 0.5
+            swayStrength: 0.03,   // GPU sway strength
+            swaySpeed: 2.0,       // GPU sway speed
+            swayFrequency: 2.2    // GPU sway frequency
+        });
+
+        const mesh = new THREE.Mesh(mergedGeometry, this._noiseMat);
+        mesh.castShadow = true;
         mesh.receiveShadow = true;
 
-        // store mesh and original positions for CPU deformation
+        // store mesh
         this.mesh = mesh;
         this.add(mesh);
-
-        const posAttr = this.mesh.geometry.attributes.position;
-        this.originalPositions = new Float32Array(posAttr.array.length);
-        this.originalPositions.set(posAttr.array);
-
-        // compute height bounds for normalization
-        let minY = Number.POSITIVE_INFINITY, maxY = Number.NEGATIVE_INFINITY;
-        for (let i = 1; i < this.originalPositions.length; i += 3) {
-            const y = this.originalPositions[i];
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-        }
-        if (minY === Number.POSITIVE_INFINITY) { minY = 0; maxY = 1; }
-        this.height = Math.max(0.001, maxY - minY);
-
-        // Pre-calculate animation constants for performance
-        this.invHeight = 1.0 / this.height;
-        this.waveFrequency = 2.2;
-        this.waveSpeed = 2.0;
-        this.baseAmplitude = 0.12 * (this.height / 2.0);
     }
 
     // stateMachine: interprets the L-system sentence and returns branch transformation matrices
@@ -170,7 +176,7 @@ class Plant1 extends THREE.Object3D {
         };
         const stack = [];
         const matrices = [];
-        const maxInstances = 1000; // cap
+        const maxInstances = 500; // cap
 
 
         // interpret sentence
@@ -179,7 +185,7 @@ class Plant1 extends THREE.Object3D {
             switch (c) {
                 case 'F': {
                     const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(state.quat);
-                    const len = state.len; 
+                    const len = state.len;
                     const start = state.pos.clone();
                     const end = start.clone().addScaledVector(dir, len);
                     const mid = start.clone().addScaledVector(dir, len * 0.5);
@@ -252,46 +258,46 @@ class Plant1 extends THREE.Object3D {
     }
 
     // Animation with sin wave vertex displacement
-    update(delta = 0.016, swaySpeed = 0.3) {
-        if (!this.mesh || !this.originalPositions) return;
-
-        // accumulate time scaled by swaySpeed 
-        this.time += delta * swaySpeed;
-
-        const pos = this.mesh.geometry.attributes.position;
-        const arr = pos.array;
-
-        // wave parameters
-        const baseAmplitude = 0.12 * (this.height / 2.0); // max sideways displacement
-        const frequency = 1.5; // how many waves along the height
-        const speed = 0.8; // internal speed multiplier
-
-        for (let i = 0; i < arr.length; i += 3) {
-            // original position
-            const x0 = this.originalPositions[i];
-            const y = this.originalPositions[i + 1];
-            const z0 = this.originalPositions[i + 2];
-
-            // normalized height from base (0) to top (1)
-            const t = THREE.MathUtils.clamp(y / this.height, 0, 1);
-
-            // amplitude attenuates near the base and increases toward the tip
-            const amplitude = baseAmplitude * (0.2 + 0.8 * t);
-
-            // phase depends on y so different points along Y are offset
-            const phase = y * frequency + this.time * speed;
-
-            // compute lateral offset (along X). You can switch to Z if desired.
-            const wave = Math.sin(phase) * amplitude;
-
-            arr[i] = x0 + wave; // update X           
-            arr[i + 1] = y;
-            arr[i + 2] = z0;
+    update(delta = 0.016, swaySpeed = 0.05, swayAmplitude = 0.4) {
+        if (!this._noiseMat) {
+            this.traverse(child => {
+                // @ts-ignore
+                if (child.isMesh && child.material && child.material.uniforms && child.material.uniforms.uTime) {
+                    this.mesh = child;
+                    // @ts-ignore
+                    this._noiseMat = child.material;
+                }
+            });
         }
 
-        pos.needsUpdate = true;
+        if (!this._noiseMat) return;
+
+        // Update time uniform (accumulate based on external swaySpeed)
+        this._noiseMat.uniforms.uTime.value += delta * swaySpeed;
+
+        // Update sway strength based on amplitude
+        this._noiseMat.uniforms.uSwayStrength.value = 0.06 * swayAmplitude;
+    }
+
+    setTextureEnabled(enabled) {
+        if (this._branchMat) {
+            this._branchMat.map = enabled ? this.branchTexture : null;
+            this._branchMat.needsUpdate = true;
+        }
     }
 
 }
+
+
+// Expose creation parameters
+Plant1.prototype.getParameters = function () {
+    return {
+        geometry: this.radialSegments,
+        colors: {
+            branch: this.branchColor ? this.branchColor.getHex() : 0x2ea043
+        },
+        height: this.height || 0.1
+    };
+};
 
 export { Plant1 };

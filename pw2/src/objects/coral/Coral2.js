@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 
 class Coral2 extends THREE.Object3D {
-    constructor(RandomColor) {
+    constructor(RandomColor, textureHelper = null) {
         super();
+
+        // If no arguments, this is likely a clone() call, so skip generation
+        if (RandomColor === undefined) return;
 
         // Defaults with small random variation to add variety
         const rnd = Math.random();
@@ -14,9 +17,9 @@ class Coral2 extends THREE.Object3D {
         this.spikeAngle = -(Math.PI / 6);  // Spike angle (outward)
 
         // derive colors from RandomColor 
-        const jitter = (RandomColor - 0.5) * 0.08; 
+        const jitter = (RandomColor - 0.5) * 0.08;
         const baseHue = THREE.MathUtils.lerp(330 / 360, 12 / 360, RandomColor);
-        const outerHue = (baseHue + 0.14 + jitter) % 1.0; 
+        const outerHue = (baseHue + 0.14 + jitter) % 1.0;
 
         // Create colors
         const baseColor = new THREE.Color().setHSL(baseHue, 0.60, 0.56);
@@ -24,17 +27,39 @@ class Coral2 extends THREE.Object3D {
 
         // Base Material
         this.baseMaterial = new THREE.MeshStandardMaterial({
-            color: baseColor, 
+            color: baseColor,
             roughness: 0.05,
             metalness: 0.1,
+            side: THREE.DoubleSide
         });
+
 
         // Spike Material
         this.spikeMaterial = new THREE.MeshStandardMaterial({
             color: spikeColor,
             roughness: 0.85,
             metalness: 0.1,
+            side: THREE.DoubleSide
         });
+        if (textureHelper) textureHelper.applyTextureToMaterial(this.spikeMaterial, 'spike');
+
+        // Store simple versions
+        this.baseMaterialSimple = this.baseMaterial.clone();
+        this.spikeMaterialSimple = this.spikeMaterial.clone();
+
+        this.textureHelper = textureHelper;
+
+        // Apply textures to main materials (only non-video ones immediately if needed, but here we lazy load video)
+        if (textureHelper) {
+            // textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop'); // Lazy load this
+            // textureHelper.applyTextureToMaterial(this.spikeMaterial, 'spike'); // Already applied above
+        }
+
+        // Default to simple (will be updated by Contents)
+        this.setTextureEnabled(false);
+
+        // Set radius for BVH optimization
+        this.userData.radius = 1.0;
 
         this.buildBase();
         this.buildSpikes();
@@ -42,24 +67,39 @@ class Coral2 extends THREE.Object3D {
 
     // Semi spherical base
     buildBase() {
-        const baseGeo = new THREE.SphereGeometry(this.baseRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+        const baseGeo = new THREE.SphereGeometry(this.baseRadius, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
         const baseMesh = new THREE.Mesh(baseGeo, this.baseMaterial);
-        baseMesh.position.y = 0; 
+        baseMesh.castShadow = true;
+        baseMesh.receiveShadow = true;
+        baseMesh.position.y = 0;
         this.add(baseMesh);
     }
 
     // Spikes distributed on semi-spherical base
     buildSpikes() {
-        const spikeGeo = new THREE.ConeGeometry(this.spikeRadius, this.spikeLength, 8);
+        const spikeGeo = new THREE.ConeGeometry(this.spikeRadius, this.spikeLength, 4);
         spikeGeo.translate(0, this.spikeLength / 2, 0);
-        // radial distance between rings (starts at 1*radialStep up to lineCount*radialStep)
+
+        // Calculate total spike count first to initialize InstancedMesh
+        let totalSpikes = 0;
         const radialStep = this.baseRadius / this.lineCount;
-        // Minimum Y threshold for spike creation (prevents spikes from being glued to the "ground")
-        const minYThreshold = this.baseRadius * 0.01; // 1% of radius by default
+        const minYThreshold = this.baseRadius * 0.01;
+
+        // First pass: count spikes
+        for (let i = 1; i <= this.lineCount; i++) {
+            const radius = i * radialStep;
+            totalSpikes += Math.max(6, Math.floor(this.spikesPerLine * (radius / this.baseRadius)));
+        }
+
+        const instancedSpikes = new THREE.InstancedMesh(spikeGeo, this.spikeMaterial, totalSpikes);
+        instancedSpikes.castShadow = true;
+        instancedSpikes.receiveShadow = true;
+
+        const dummy = new THREE.Object3D();
+        let index = 0;
 
         for (let i = 1; i <= this.lineCount; i++) {
             const radius = i * radialStep;
-            // more spikes on larger rings; ensures at least 6
             const spikeCount = Math.max(6, Math.floor(this.spikesPerLine * (radius / this.baseRadius)));
 
             for (let j = 0; j < spikeCount; j++) {
@@ -67,29 +107,64 @@ class Coral2 extends THREE.Object3D {
                 const x = Math.cos(angle) * radius;
                 const z = Math.sin(angle) * radius;
 
-                // calculate y of the semi-sphere surface: x^2 + y^2 + z^2 = R^2 -> y = +sqrt(R^2 - r^2)
                 const r = Math.sqrt(x * x + z * z);
                 const y = Math.sqrt(Math.max(0, this.baseRadius * this.baseRadius - r * r));
 
-                // skip very low spikes (close to the ground)
                 if (y < minYThreshold) continue;
 
-                const spike = new THREE.Mesh(spikeGeo, this.spikeMaterial);
-                spike.position.set(x, y, z);
+                dummy.position.set(x, y, z);
 
-                // orient the spike radially: local +Y axis points along the vector (x,y,z)
+                // orient the spike radially
                 const dir = new THREE.Vector3(x, y, z).normalize();
                 const up = new THREE.Vector3(0, 1, 0);
                 const quaternion = new THREE.Quaternion().setFromUnitVectors(up, dir);
-                spike.quaternion.copy(quaternion);
+                dummy.quaternion.copy(quaternion);
 
-                this.add(spike);
+                dummy.updateMatrix();
+                instancedSpikes.setMatrixAt(index++, dummy.matrix);
             }
         }
+
+        instancedSpikes.instanceMatrix.needsUpdate = true;
+        this.add(instancedSpikes);
+
+    }
+
+    copy(source) {
+        super.copy(source, true);
+        this.lineCount = source.lineCount;
+        this.spikesPerLine = source.spikesPerLine;
+        this.baseRadius = source.baseRadius;
+        this.spikeLength = source.spikeLength;
+        this.spikeRadius = source.spikeRadius;
+        this.spikeAngle = source.spikeAngle;
+
+        this.baseMaterial = source.baseMaterial;
+        this.spikeMaterial = source.spikeMaterial;
+        this.baseMaterialSimple = source.baseMaterialSimple;
+        this.spikeMaterialSimple = source.spikeMaterialSimple;
+        this.textureHelper = source.textureHelper;
+
+        return this;
+    }
+
+    setTextureEnabled(enabled) {
+        if (enabled && this.textureHelper) {
+            this.textureHelper.applyTextureToMaterial(this.baseMaterial, 'spikeloop');
+        }
+        this.traverse(child => {
+            if (child.isMesh) {
+                if (child.material === this.baseMaterial || child.material === this.baseMaterialSimple) {
+                    child.material = enabled ? this.baseMaterial : this.baseMaterialSimple;
+                } else if (child.material === this.spikeMaterial || child.material === this.spikeMaterialSimple) {
+                    child.material = enabled ? this.spikeMaterial : this.spikeMaterialSimple;
+                }
+            }
+        });
     }
 }
 
-Coral2.prototype.getParameters = function() {
+Coral2.prototype.getParameters = function () {
     return {
         lineCount: this.lineCount,
         spikesPerLine: this.spikesPerLine,

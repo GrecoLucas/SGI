@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { BlenderFish } from '../life/BlenderFish.js';
+import { getRandomBetweenInclusive } from '../../utils/utils.js';
 import { ComplexFish } from '../life/ComplexFish.js';
 import { Jellyfish } from '../life/Jellyfish.js';
-import { getRandomBetweenInclusive } from '../../utils/utils.js';
 
 import Shoal from '../life/Shoal.js';
 class LifeGroup extends THREE.Object3D {
@@ -14,14 +13,18 @@ class LifeGroup extends THREE.Object3D {
      * @param {number} areaHeight - water height
      * @param {number} margin - safety margin from aquarium walls
      */
-    constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1) {
+    constructor(count, areaWidth, areaDepth, areaHeight, margin = 0.1, textureHelper = null) {
         super();
 
-        this.types = [Jellyfish, ComplexFish];
+        this.types = [
+            { Ctor: Jellyfish, weight: 0.7 },
+            { Ctor: ComplexFish, weight: 0.3 }
+        ];
 
         // Placed instances with positions and horizontal radius used for spacing
         this.placed = [];
 
+        this.textureHelper = textureHelper;
         this.count = Math.max(0, Math.floor(count));
         this.areaWidth = Math.max(0, areaWidth);
         this.areaDepth = Math.max(0, areaDepth);
@@ -38,27 +41,30 @@ class LifeGroup extends THREE.Object3D {
 
     addShoal() {
         // Add a predefined shoal placed at a fixed offset
-        for (let i = 0; i < 2; i++) {
         const shoalPosition = new THREE.Vector3(3, 18, 5);
         const scale = getRandomBetweenInclusive(0.2, 0.4);
         const shoalSize = getRandomBetweenInclusive(70, 100);
         // Use ComplexFish by default, but can be changed via Contents
-        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale, false, ComplexFish);
+        const shoal = new Shoal(new THREE.Color().setHSL(Math.random(), 0.6, 0.6), shoalSize, scale, this.textureHelper, false, ComplexFish);
         shoal.position.copy(shoalPosition);
         this.add(shoal);
-        }
+
     }
 
 
     // Choose a life type at random
     pickType() {
-        return this.types[Math.floor(Math.random() * this.types.length)];
+        const r = Math.random();
+        let acc = 0;
+        for (const entry of this.types) {
+            acc += entry.weight;
+            if (r <= acc) return entry.Ctor;
+        }
     }
-
     // Create an instance with a soft random color, orientation and scale
     createInstance(Type) {
         const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
-        const inst = new Type();
+        const inst = new Type(this.textureHelper);
         inst.rotation.x = (Math.random() - 0.5) * 1.0;
         inst.rotation.y = Math.random() * Math.PI * 2;
         inst.rotation.z = (Math.random() - 0.5) * 1.0;
