@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export default class BlenderFish extends THREE.Object3D {
-    constructor(scale_factor = 1) {
+    constructor(textureHelper = null, scale_factor = 0.12) {
         super();
 
         this.headLength = 1.0;
@@ -14,6 +14,7 @@ export default class BlenderFish extends THREE.Object3D {
         this.dorsalFinHeight = 0.7;
 
         this.scale_factor = scale_factor;
+        this.textureHelper = textureHelper;
         this.loader = new GLTFLoader();
 
         // Load the GLB file
@@ -46,29 +47,93 @@ export default class BlenderFish extends THREE.Object3D {
     }
 
     loadModel() {
-        this.loader.load('./blender/fish.glb', (gltf) => {
-            const model = gltf.scene;
+        console.log('BlenderFish: Starting to load model from ./blender/fish.glb');
+        this.loader.load(
+            './blender/fish.glb',
+            (gltf) => {
+                const model = gltf.scene;
+                console.log('BlenderFish: GLTF loaded successfully');
+                console.log('BlenderFish: Model children count:', model.children.length);
 
-            model.traverse((child) => {
-                if (child instanceof THREE.SkinnedMesh) {
-                    this.skeleton = child.skeleton;
-                    this.skinnedMesh = child; // Store reference
+                let foundMesh = false;
+                model.traverse((child) => {
+                    console.log('BlenderFish: Child type:', child.type, 'name:', child.name);
 
-                    console.log('Found skeleton with', this.skeleton.bones.length, 'bones');
-                    this.skeleton.bones.forEach((bone, i) => {
-                        console.log(`Bone ${i}:`, bone.name); // Fixed: added parentheses
-                    });
+                    if (child instanceof THREE.SkinnedMesh) {
+                        this.skeleton = child.skeleton;
+                        this.skinnedMesh = child; // Store reference
 
-                    child.castShadow = true;
-                    child.receiveShadow = true;
+                        console.log('BlenderFish: Found SkinnedMesh!');
+                        console.log('BlenderFish: Skeleton bones:', this.skeleton.bones.length);
+                        this.skeleton.bones.forEach((bone, i) => {
+                            console.log(`  Bone ${i}:`, bone.name);
+                        });
+
+                        // Ensure the mesh has a visible material
+                        if (!child.material) {
+                            console.warn('BlenderFish: SkinnedMesh has no material, creating default');
+                            child.material = new THREE.MeshStandardMaterial({
+                                color: 0xff0000, // Bright red for visibility
+                                side: THREE.DoubleSide
+                            });
+                        } else {
+                            console.log('BlenderFish: Material type:', child.material.type);
+                            // Make sure material is visible
+                            if (child.material.transparent) {
+                                child.material.opacity = 1.0;
+                            }
+                        }
+
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                        child.visible = true;
+                        foundMesh = true;
+                    } else if (child instanceof THREE.Mesh) {
+                        console.log('BlenderFish: Found regular Mesh');
+                        if (!child.material) {
+                            child.material = new THREE.MeshStandardMaterial({
+                                color: 0xff0000,
+                                side: THREE.DoubleSide
+                            });
+                        }
+                        child.visible = true;
+                        foundMesh = true;
+                    }
+                });
+
+                if (!foundMesh) {
+                    console.error('BlenderFish: NO MESH FOUND IN MODEL!');
                 }
-            });
 
-            model.scale.set(this.scale_factor, this.scale_factor, this.scale_factor);
-            this.add(model);
+                // Scale the model to match ComplexFish size
+                model.scale.set(this.scale_factor, this.scale_factor, this.scale_factor);
+                console.log('BlenderFish: Model scale set to:', this.scale_factor);
 
-            console.log('Fish model loaded and added to scene');
-        });
+                // Ensure model is visible
+                model.visible = true;
+                model.traverse((child) => {
+                    child.visible = true;
+                    child.frustumCulled = false; // Disable frustum culling for debugging
+                });
+
+                this.add(model);
+                this.modelLoaded = true;
+
+                console.log('BlenderFish: Model added to scene');
+                console.log('BlenderFish: This object visible:', this.visible);
+                console.log('BlenderFish: This object children:', this.children.length);
+                console.log('BlenderFish: Model visible:', model.visible);
+                console.log('BlenderFish: Final scale:', this.scale_factor);
+            },
+            (progress) => {
+                const percent = progress.total > 0 ? (progress.loaded / progress.total * 100).toFixed(2) : 'unknown';
+                console.log('BlenderFish: Loading progress:', percent + '%');
+            },
+            (error) => {
+                console.error('BlenderFish: ERROR loading model:', error);
+                console.error('BlenderFish: Error details:', error.message);
+            }
+        );
     }
 
     update(elapsedTime) {

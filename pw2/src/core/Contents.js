@@ -225,6 +225,10 @@ class Contents {
         this.axis.visible = this.axisEnabled;
         this.app.scene.add(this.axis);
 
+        // Initialize raycasting visualization group
+        this.raycastLinesGroup = new THREE.Group();
+        this.app.scene.add(this.raycastLinesGroup);
+
         // Initialize lights via Lights manager
         this.lights = new Lights(this.app.scene, this.lightOptions);
 
@@ -244,22 +248,10 @@ class Contents {
         // Ensure terrain textures are in correct state
         this.updateTerrainTextures();
 
-
         this._registerFishHelpers(this.aquarium?.lifeGroup);
 
         // Apply shoal settings (including aquarium dimensions) after aquarium and lifeGroup are created
         this.applyShoalSettings();
-
-        // Add a fish inside the aquarium
-        // const fish = new Fish(0.5);
-        // fish.position.set(0, 0, 0);
-        // this.app.scene.add(fish);
-
-        // Add a complex fish at 0,0
-        // this.complexFish = new ComplexFish(0.5);
-        // this.complexFish.position.set(0, 4, 0);
-        // this.app.scene.add(this.complexFish);
-        // this._addSkeletonHelper(this.complexFish);
 
         // Add a submarine at 0 5 0
         this.submarine = new Submarine();
@@ -268,12 +260,13 @@ class Contents {
         this.app.scene.add(this.submarine);
         this.app.cameraManager.cameras['Submarine'] = this.submarine.camera;
         this.app.cameraManager.cameras['Periscope'] = this.submarine.periscopeCamera;
-        // this.blenderFish = new BlenderFish(5.5);
-        // this.blenderFish.position.set(2, 6, 2);
-        // this.app.scene.add(this.blenderFish);
-        // this._addSkeletonHelper(this.blenderFish);
-        // this.aquarium?.lifeGroup?.add(this.blenderFish);
 
+        // TEST: Add a huge BlenderFish in the center to verify it's visible
+        console.log('Creating test BlenderFish...');
+        this.testBlenderFish = new BlenderFish(this.textureHelper, 5.0); // Huge scale
+        this.testBlenderFish.position.set(0, 25, -30); // Center of aquarium
+        this.app.scene.add(this.testBlenderFish);
+        console.log('Test BlenderFish added at position:', this.testBlenderFish.position);
     }
 
 
@@ -509,51 +502,6 @@ class Contents {
         });
     }
 
-    /**
-     * initializes the contents
-     */
-    init() {
-        // Create axis helper
-        this.axis = new THREE.AxesHelper(5);
-        this.axis.visible = this.axisEnabled;
-        this.app.scene.add(this.axis);
-
-        // Initialize raycasting visualization group
-        this.raycastLinesGroup = new THREE.Group();
-        this.app.scene.add(this.raycastLinesGroup);
-
-        // Initialize lights via Lights manager
-        this.lights = new Lights(this.app.scene, this.lightOptions);
-
-        // Create aquarium and expose it so other systems can query bounds
-        this.aquarium = new Aquarium(70, 50, 70, 0.05, this.textureHelper);
-        this.aquarium.group.position.set(0, 0, -30);
-        this.app.scene.add(this.aquarium.object3D);
-
-        // Create sky sphere
-        this.skySphere = new SkySphere(this.textureHelper, { textureId: 'SkySphere', radius: 1000, segments: 32 });
-        this.app.scene.add(this.skySphere.object3D);
-
-        if (typeof this.aquarium.setWallsVisible === 'function') {
-            this.aquarium.setWallsVisible(this.wallsVisible);
-        }
-
-        // Ensure terrain textures are in correct state
-        this.updateTerrainTextures();
-
-        this._registerFishHelpers(this.aquarium?.lifeGroup);
-
-        // Apply shoal settings (including aquarium dimensions) after aquarium and lifeGroup are created
-        this.applyShoalSettings();
-
-        // Add a submarine at 0 5 0
-        this.submarine = new Submarine();
-        this.submarine.position.set(-7.5, 22, -28.5);
-        this.submarine.rotation.y = Math.PI;
-        this.app.scene.add(this.submarine);
-        this.app.cameraManager.cameras['Submarine'] = this.submarine.camera;
-        this.app.cameraManager.cameras['Periscope'] = this.submarine.periscopeCamera;
-    }
 
     setFishHelpersVisible(visible) {
         this.fishHelpersVisible = !!visible;
@@ -641,6 +589,11 @@ class Contents {
             this.updateRaycasting();
         }
 
+        // Update test BlenderFish
+        if (this.testBlenderFish && typeof this.testBlenderFish.update === 'function') {
+            this.testBlenderFish.update(elapsedTime);
+        }
+
         this.aquarium.update(delta, elapsedTime);
 
         // Apply visibility settings
@@ -685,277 +638,265 @@ class Contents {
             cam.getWorldPosition(camPos);
             this.skySphere.setPosition(camPos);
         }
-    }
 
-    // 1 - update submarine first
-    if(this.submarine && typeof this.submarine.update === 'function') {
-    this.submarine.update(delta);
-}
-
-// --- BVH Build Step ---
-let bvhTree = null;
-if (this.useBVH) {
-    const collidables = [];
-    if (this.submarine) {
-        // Ensure submarine has radius
-        if (this.submarine.userData.radius === undefined) this.submarine.userData.radius = 6.0;
-        collidables.push(this.submarine);
-    }
-
-    // Collect all life forms (Sharks, Boids, Jellyfish)
-    // Optimized collection: avoid traverse, iterate known groups
-    if (this.aquarium && this.aquarium.lifeGroup) {
-        const children = this.aquarium.lifeGroup.children;
-        for (let i = 0; i < children.length; i++) {
-            const child = children[i];
-            if (child instanceof Shoal) {
-                // Add all fish in shoal
-                const shoalFish = child.children;
-                for (let j = 0; j < shoalFish.length; j++) {
-                    if (shoalFish[j].userData.radius === undefined) shoalFish[j].userData.radius = 1.0;
-                    collidables.push(shoalFish[j]);
-                }
-            } else if (child instanceof ComplexFish || child instanceof Jellyfish) {
-                if (child.userData.radius === undefined) child.userData.radius = 4.0;
-                collidables.push(child);
-            }
+        // 1 - update submarine first
+        if (this.submarine && typeof this.submarine.update === 'function') {
+            this.submarine.update(delta);
         }
-    }
 
-    // Collect terrain objects (Corals, Plants, Rocks)
-    if (this.aquarium && this.aquarium.terrain) {
-        const terrain = this.aquarium.terrain;
-
-        // Helper to add objects with a default radius if missing
-        const collectWithRadius = (group, radius) => {
-            if (!group) return;
-            const children = group.children;
-            for (let i = 0; i < children.length; i++) {
-                const obj = children[i];
-                if (obj.userData.radius === undefined) obj.userData.radius = radius;
-                collidables.push(obj);
+        // --- BVH Build Step ---
+        let bvhTree = null;
+        if (this.useBVH) {
+            const collidables = [];
+            if (this.submarine) {
+                // Ensure submarine has radius
+                if (this.submarine.userData.radius === undefined) this.submarine.userData.radius = 6.0;
+                collidables.push(this.submarine);
             }
-        };
 
-        collectWithRadius(terrain.coralsGroup, 1.5);
-        collectWithRadius(terrain.plantsGroup, 0.5);
-        collectWithRadius(terrain.rocksGroup, 2.0);
-    }
-
-    // Only rebuild if we have objects
-    if (collidables.length > 0) {
-        this.bvh.build(collidables);
-        bvhTree = this.bvh;
-    }
-}
-
-// 2 - collect all obstacles
-const obstacles = [];
-
-// Add submarine as obstacle
-if (this.submarine) {
-    const worldPos = new THREE.Vector3();
-    this.submarine.getWorldPosition(worldPos);
-    obstacles.push({
-        position: worldPos,
-        avoidanceRadius: this.submarine.avoidanceRadius
-    });
-}
-
-// Traverse the lifeGroup ONCE to collect other obstacles (e.g., Jellyfish)
-this.aquarium?.lifeGroup?.traverse((obj) => {
-    if (obj instanceof Jellyfish) {
-        const worldPos = new THREE.Vector3();
-        obj.getWorldPosition(worldPos);
-        obstacles.push({
-            position: worldPos,
-            avoidanceRadius: obj.avoidanceRadius
-        });
-    }
-});
-
-this.lights?.update(this.lightOptions);
-
-// Update bubbles via Coral1 instances
-if (this.bubblesVisible) {
-    this.aquarium?.object3D?.traverse?.((obj) => {
-        if (obj instanceof Coral1 && typeof obj.update === 'function') {
-            try { obj._emitBubbles = true; } catch (e) { }
-            obj.update();
-        }
-    });
-}
-
-// this.blenderFish.update(elapsedTime);
-
-// 4 - update all life forms (ONCE)
-const lifeGroup = this.aquarium?.lifeGroup;
-if (lifeGroup) {
-    for (const obj of lifeGroup.children) {
-        // Shoal: use update(delta, obstacles, bvhTree)
-        if (obj instanceof Shoal) {
-            obj.visible = this.fishVisible;
-            // Pass the global BVH tree instead of just a boolean
-            obj.update(delta, obstacles, bvhTree);
-            // Update individual fish within the shoal
-            for (const fish of obj.children) {
-                if (fish instanceof BlenderFish && typeof fish.update === 'function') {
-                    fish.update(elapsedTime);
-                } else if (fish instanceof ComplexFish && typeof fish.update === 'function') {
-                    fish.update(elapsedTime, obstacles);
+            // Collect all life forms (Sharks, Boids, Jellyfish)
+            // Optimized collection: avoid traverse, iterate known groups
+            if (this.aquarium && this.aquarium.lifeGroup) {
+                const children = this.aquarium.lifeGroup.children;
+                for (let i = 0; i < children.length; i++) {
+                    const child = children[i];
+                    if (child instanceof Shoal) {
+                        // Add all fish in shoal
+                        const shoalFish = child.children;
+                        for (let j = 0; j < shoalFish.length; j++) {
+                            if (shoalFish[j].userData.radius === undefined) shoalFish[j].userData.radius = 1.0;
+                            collidables.push(shoalFish[j]);
+                        }
+                    } else if (child instanceof ComplexFish || child instanceof Jellyfish) {
+                        if (child.userData.radius === undefined) child.userData.radius = 4.0;
+                        collidables.push(child);
+                    }
                 }
             }
+
+            // Collect terrain objects (Corals, Plants, Rocks)
+            if (this.aquarium && this.aquarium.terrain) {
+                const terrain = this.aquarium.terrain;
+
+                // Helper to add objects with a default radius if missing
+                const collectWithRadius = (group, radius) => {
+                    if (!group) return;
+                    const children = group.children;
+                    for (let i = 0; i < children.length; i++) {
+                        const obj = children[i];
+                        if (obj.userData.radius === undefined) obj.userData.radius = radius;
+                        collidables.push(obj);
+                    }
+                };
+
+                collectWithRadius(terrain.coralsGroup, 1.5);
+                collectWithRadius(terrain.plantsGroup, 0.5);
+                collectWithRadius(terrain.rocksGroup, 2.0);
+            }
+
+            // Only rebuild if we have objects
+            if (collidables.length > 0) {
+                this.bvh.build(collidables);
+                bvhTree = this.bvh;
+            }
         }
-        continue;
-    }
-    // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
-    if (obj instanceof ComplexFish) {
-        obj.visible = this.fishVisible;
-        if (typeof obj.stepMovement === 'function') {
-            obj.stepMovement(delta, obstacles);
+
+        // 2 - collect all obstacles
+        const obstacles = [];
+
+        // Add submarine as obstacle
+        if (this.submarine) {
+            const worldPos = new THREE.Vector3();
+            this.submarine.getWorldPosition(worldPos);
+            obstacles.push({
+                position: worldPos,
+                avoidanceRadius: this.submarine.avoidanceRadius
+            });
         }
-        // also updates internal bone animation
-        if (typeof obj.update === 'function') {
-            obj.update(elapsedTime, obstacles);
-        }
-        continue;
-    }
-    // Jellyfish: specific update
-    if (obj instanceof Jellyfish) {
-        obj.visible = this.jellyfishVisible;
-        obj.update(oldDelta, {
-            spinEnabled: this.jellyTentacleSpinEnabled,
-            spinSpeed: this.jellyTentacleSpinSpeed
+
+        // Traverse the lifeGroup ONCE to collect other obstacles (e.g., Jellyfish)
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Jellyfish) {
+                const worldPos = new THREE.Vector3();
+                obj.getWorldPosition(worldPos);
+                obstacles.push({
+                    position: worldPos,
+                    avoidanceRadius: obj.avoidanceRadius
+                });
+            }
         });
-        continue;
-    }
-    if (obj instanceof BlenderFish) {
-        obj.visible = this.fishVisible;
-        obj.update(elapsedTime);
-        continue;
-    }
-    // if (obj instanceof BlenderFish) {
-    //     // if (typeof obj.stepMovement === 'function') {
-    //     //     obj.stepMovement(delta, obstacles);
-    //     // }\n                //     // also updates internal bone animation
-    //     if (typeof obj.update === 'function') {
-    //         obj.update(elapsedTime);
-    //     }
-    //     continue;
-    // }
-}
-}
 
-// 5 - update plants and terrain
-if (elapsedTime % 0.05 < delta) {
-    const terrain = this.aquarium?.terrain;
-    if (terrain) {
-        // Apply plants visibility
-        if (terrain.plantsGroup) {
-            terrain.plantsGroup.visible = this.plantsVisible;
+        this.lights?.update(this.lightOptions);
+
+        // Update bubbles via Coral1 instances
+        if (this.bubblesVisible) {
+            this.aquarium?.object3D?.traverse?.((obj) => {
+                if (obj instanceof Coral1 && typeof obj.update === 'function') {
+                    try { obj._emitBubbles = true; } catch (e) { }
+                    obj.update();
+                }
+            });
         }
 
-        if (this.plantSwayEnabled && terrain.plantsGroup) {
-            terrain.plantsGroup.children.forEach((child) => {
-                if (child instanceof THREE.LOD) {
-                    const cam = this.app && this.app.cameraManager && this.app.cameraManager.activeCamera ? this.app.cameraManager.activeCamera : null;
-                    if (cam) child.update(cam);
-                    if (child.levels && child.levels.length > 0) {
-                        const highObj = child.levels[0].object;
-                        if (highObj && typeof highObj['update'] === 'function') {
-                            highObj['update'](oldDelta, this.plantSwaySpeed);
+        // this.blenderFish.update(elapsedTime);
+
+        // 4 - update all life forms (ONCE)
+        const lifeGroup = this.aquarium?.lifeGroup;
+        if (lifeGroup) {
+            for (const obj of lifeGroup.children) {
+                // Shoal: use update(delta, obstacles, bvhTree)
+                if (obj instanceof Shoal) {
+                    obj.visible = this.fishVisible;
+                    // Pass the global BVH tree instead of just a boolean
+                    obj.update(delta, obstacles, bvhTree);
+                    // Update individual fish within the shoal
+                    for (const fish of obj.children) {
+                        if (fish instanceof BlenderFish && typeof fish.update === 'function') {
+                            fish.update(elapsedTime);
+                        } else if (fish instanceof ComplexFish && typeof fish.update === 'function') {
+                            fish.update(elapsedTime, obstacles);
                         }
                     }
-                } else if (typeof child['update'] === 'function') {
-                    child['update'](oldDelta, this.plantSwaySpeed);
+                    continue;
                 }
-            });
+                // Individual fish (ComplexFish): move/avoid obstacles via stepMovement
+                if (obj instanceof ComplexFish) {
+                    obj.visible = this.fishVisible;
+                    if (typeof obj.stepMovement === 'function') {
+                        obj.stepMovement(delta, obstacles);
+                    }
+                    // also updates internal bone animation
+                    if (typeof obj.update === 'function') {
+                        obj.update(elapsedTime, obstacles);
+                    }
+                    continue;
+                }
+                // Jellyfish: specific update
+                if (obj instanceof Jellyfish) {
+                    obj.visible = this.jellyfishVisible;
+                    obj.update(oldDelta, {
+                        spinEnabled: this.jellyTentacleSpinEnabled,
+                        spinSpeed: this.jellyTentacleSpinSpeed
+                    });
+                    continue;
+                }
+                if (obj instanceof BlenderFish) {
+                    obj.visible = this.fishVisible;
+                    obj.update(elapsedTime);
+                    continue;
+                }
+            }
+        }
+
+        // 5 - update plants and terrain
+        if (elapsedTime % 0.05 < delta) {
+            const terrain = this.aquarium?.terrain;
+            if (terrain) {
+                // Apply plants visibility
+                if (terrain.plantsGroup) {
+                    terrain.plantsGroup.visible = this.plantsVisible;
+                }
+
+                if (this.plantSwayEnabled && terrain.plantsGroup) {
+                    terrain.plantsGroup.children.forEach((child) => {
+                        if (child instanceof THREE.LOD) {
+                            const cam = this.app && this.app.cameraManager && this.app.cameraManager.activeCamera ? this.app.cameraManager.activeCamera : null;
+                            if (cam) child.update(cam);
+                            if (child.levels && child.levels.length > 0) {
+                                const highObj = child.levels[0].object;
+                                if (highObj && typeof highObj['update'] === 'function') {
+                                    highObj['update'](oldDelta, this.plantSwaySpeed);
+                                }
+                            }
+                        } else if (typeof child['update'] === 'function') {
+                            child['update'](oldDelta, this.plantSwaySpeed);
+                        }
+                    });
+                }
+            }
+            // Update bubbles via Coral1 instances
+            if (this.bubbleMachineEnabled) {
+                this.aquarium?.object3D?.traverse?.((obj) => {
+                    if (obj instanceof Coral1 && typeof obj.update === 'function') {
+                        try { obj._emitBubbles = true; } catch (e) { }
+                        obj.update();
+                    }
+                });
+            }
         }
     }
-    // Update bubbles via Coral1 instances
-    if (this.bubbleMachineEnabled) {
-        this.aquarium?.object3D?.traverse?.((obj) => {
-            if (obj instanceof Coral1 && typeof obj.update === 'function') {
-                try { obj._emitBubbles = true; } catch (e) { }
-                obj.update();
+
+    /**
+     * Updates the raycasting visualization
+     */
+    updateRaycasting() {
+        this.raycastLinesGroup.clear();
+
+        if (!this.visualizeRaycasting || !this.app.cameraManager || !this.app.cameraManager.activeCamera) {
+            return;
+        }
+
+        const cameraPosition = new THREE.Vector3();
+        this.app.cameraManager.activeCamera.getWorldPosition(cameraPosition);
+
+        const fishMeshes = [];
+        this.app.scene.traverse((object) => {
+            if (object instanceof ComplexFish || object instanceof BlenderFish) {
+                // Traverse the fish object to find the mesh
+                object.traverse((child) => {
+                    if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
+                        fishMeshes.push(child);
+                    }
+                });
+            }
+        });
+
+        const raycaster = new THREE.Raycaster();
+        const uniqueFishMeshes = [...new Set(fishMeshes)];
+
+        for (const fishMesh of uniqueFishMeshes) {
+            const fishPosition = new THREE.Vector3();
+            fishMesh.getWorldPosition(fishPosition);
+
+            const direction = fishPosition.clone().sub(cameraPosition).normalize();
+            raycaster.set(cameraPosition, direction);
+
+            const intersects = raycaster.intersectObject(fishMesh, false);
+
+            if (intersects.length > 0) {
+                const distance = intersects[0].distance;
+                const points = [cameraPosition, fishPosition];
+                const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+                const line = new THREE.Line(geometry, material);
+                this.raycastLinesGroup.add(line);
+
+                // You can log the distance or display it somehow
+                console.log(`Distance to fish: ${distance.toFixed(2)}`);
+            }
+        }
+    }
+
+    /**
+     * Sets wireframe mode for all materials in the scene
+     * @param {boolean} enabled - Whether to enable wireframe mode
+     */
+    setWireframeMode(enabled) {
+        this.wireframeMode = enabled;
+        this.app.scene.traverse((object) => {
+            if (object instanceof THREE.Mesh) {
+                if (Array.isArray(object.material)) {
+                    object.material.forEach(mat => {
+                        if (mat.isMaterial) {
+                            mat.wireframe = enabled;
+                        }
+                    });
+                } else if (object.material && object.material.isMaterial) {
+                    object.material.wireframe = enabled;
+                }
             }
         });
     }
-}
-
-    }
-
-/**
- * Updates the raycasting visualization
- */
-updateRaycasting() {
-    this.raycastLinesGroup.clear();
-
-    if (!this.visualizeRaycasting || !this.app.activeCamera) {
-        return;
-    }
-
-    const cameraPosition = new THREE.Vector3();
-    this.app.activeCamera.getWorldPosition(cameraPosition);
-
-    const fishMeshes = [];
-    this.app.scene.traverse((object) => {
-        if (object instanceof ComplexFish || object instanceof BlenderFish) {
-            // Traverse the fish object to find the mesh
-            object.traverse((child) => {
-                if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
-                    fishMeshes.push(child);
-                }
-            });
-        }
-    });
-
-    const raycaster = new THREE.Raycaster();
-    const uniqueFishMeshes = [...new Set(fishMeshes)];
-
-    for (const fishMesh of uniqueFishMeshes) {
-        const fishPosition = new THREE.Vector3();
-        fishMesh.getWorldPosition(fishPosition);
-
-        const direction = fishPosition.clone().sub(cameraPosition).normalize();
-        raycaster.set(cameraPosition, direction);
-
-        const intersects = raycaster.intersectObject(fishMesh, false);
-
-        if (intersects.length > 0) {
-            const distance = intersects[0].distance;
-            const points = [cameraPosition, fishPosition];
-            const geometry = new THREE.BufferGeometry().setFromPoints(points);
-            const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
-            const line = new THREE.Line(geometry, material);
-            this.raycastLinesGroup.add(line);
-
-            // You can log the distance or display it somehow
-            console.log(`Distance to fish: ${distance.toFixed(2)}`);
-        }
-    }
-}
-
-/**
- * Sets wireframe mode for all materials in the scene
- * @param {boolean} enabled - Whether to enable wireframe mode
- */
-setWireframeMode(enabled) {
-    this.wireframeMode = enabled;
-    this.app.scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-            if (Array.isArray(object.material)) {
-                object.material.forEach(mat => {
-                    if (mat.isMaterial) {
-                        mat.wireframe = enabled;
-                    }
-                });
-            } else if (object.material && object.material.isMaterial) {
-                object.material.wireframe = enabled;
-            }
-        }
-    });
-}
 
 }
 
