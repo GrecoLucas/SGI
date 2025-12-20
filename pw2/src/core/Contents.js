@@ -100,10 +100,11 @@ class Contents {
 
         // Shoal fish type toggle
         this.useBlenderFish = false;
+        this.blenderFishScale = 3.55;
 
         // LOD (Level of Detail) parameters
         this.lodEnabled = false;
-        this.lodDistance = 50.0; // Distance threshold for switching
+        this.lodDistance = 35.0; // Distance threshold for switching
         this._lastLodState = null; // Track last LOD state to avoid unnecessary updates
 
         // Avoidance parameters
@@ -262,11 +263,11 @@ class Contents {
         this.app.cameraManager.cameras['Periscope'] = this.submarine.periscopeCamera;
 
         // TEST: Add a huge BlenderFish in the center to verify it's visible
-        console.log('Creating test BlenderFish...');
-        this.testBlenderFish = new BlenderFish(this.textureHelper, 5.0); // Huge scale
-        this.testBlenderFish.position.set(0, 25, -30); // Center of aquarium
-        this.app.scene.add(this.testBlenderFish);
-        console.log('Test BlenderFish added at position:', this.testBlenderFish.position);
+        // console.log('Creating test BlenderFish...');
+        // this.testBlenderFish = new BlenderFish(this.textureHelper, 5.0); // Huge scale
+        // this.testBlenderFish.position.set(0, 25, -30); // Center of aquarium
+        // this.app.scene.add(this.testBlenderFish);
+        // console.log('Test BlenderFish added at position:', this.testBlenderFish.position);
     }
 
 
@@ -363,7 +364,8 @@ class Contents {
 
             // Create new shoal with the selected fish type and same size
             const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
-            const newShoal = new Shoal(color, data.shoalSize, 1.0, this.textureHelper, false, FishClass);
+            const fishScale = this.useBlenderFish ? this.blenderFishScale : 0.3;
+            const newShoal = new Shoal(color, data.shoalSize, fishScale, this.textureHelper, false, FishClass);
 
             // Restore shoal position and rotation
             newShoal.position.copy(data.position);
@@ -375,7 +377,8 @@ class Contents {
                     const fishInfo = data.fishData[i];
                     fish.position.copy(fishInfo.position);
                     fish.rotation.copy(fishInfo.rotation);
-                    fish.scale.copy(fishInfo.scale);
+                    // Use the scale passed to Shoal constructor (already set in newShoal.children)
+                    // fish.scale.copy(fishInfo.scale); 
                     fish.userData.velocity = fishInfo.velocity.clone();
                 }
             });
@@ -485,7 +488,8 @@ class Contents {
             const newFish = new FishClass(this.textureHelper);
             newFish.position.copy(data.position);
             newFish.rotation.copy(data.rotation);
-            newFish.scale.copy(data.scale);
+            const s = this.useBlenderFish ? this.blenderFishScale : (data.scale.x || 0.3);
+            newFish.scale.set(s, s, s);
             newFish.userData.velocity = data.velocity.clone();
             newFish.userData.targets = data.targets;
             newFish.userData._targetIndex = data.targetIndex;
@@ -569,6 +573,18 @@ class Contents {
             }
         });
 
+    }
+
+    updateBlenderFishScale() {
+        this.aquarium?.lifeGroup?.traverse((obj) => {
+            if (obj instanceof BlenderFish) {
+                obj.scale.set(this.blenderFishScale, this.blenderFishScale, this.blenderFishScale);
+            }
+        });
+        // Also update test fish if it exists
+        if (this.testBlenderFish) {
+            this.testBlenderFish.scale.set(this.blenderFishScale, this.blenderFishScale, this.blenderFishScale);
+        }
     }
 
 

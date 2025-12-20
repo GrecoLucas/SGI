@@ -184,8 +184,7 @@ class GuiInterface {
     }
 
     fishFolder() {
-        // 1. Set default values on the 'contents' object, not 'this' (the GUI object).
-        //    (It's even better if these are set in the Contents constructor)
+        // 1. Set default values on the 'contents' object
         if (typeof this.contents.headLength === 'undefined') this.contents.headLength = 1.0;
         if (typeof this.contents.headHeight === 'undefined') this.contents.headHeight = 1.3;
         if (typeof this.contents.headWidth === 'undefined') this.contents.headWidth = 1.6;
@@ -196,55 +195,48 @@ class GuiInterface {
         if (typeof this.contents.swimSpeed === 'undefined') this.contents.swimSpeed = 2.5;
         if (typeof this.contents.swimAmplitude === 'undefined') this.contents.swimAmplitude = 0.25;
         if (typeof this.contents.fishHelpersVisible === 'undefined') this.contents.fishHelpersVisible = false;
+        if (typeof this.contents.blenderFishScale === 'undefined') this.contents.blenderFishScale = 0.5;
 
-        // 2. Define an update function to be called on any change
+        // 2. Define an update function for Complex Fish
         const regenerateFish = () => {
-            // This function is called *after* the slider has already updated
-            // the value on 'this.contents'.
-
-            // We just need to tell the app to re-process that data.
             if (this.app && typeof this.app.updateFishGeometry === 'function') {
                 this.app.updateFishGeometry();
-            } else {
-                // Log a warning if the update function doesn't exist
-                console.warn('Fish parameter changed. Implement this.app.updateFishGeometry() to see live updates.');
-
-                // This console.log is now correct, as it reads from 'this.contents'
-                console.log('New params:', {
-                    headLength: this.contents.headLength,
-                    headHeight: this.contents.headHeight,
-                    headWidth: this.contents.headWidth,
-                    bodyLength: this.contents.bodyLength,
-                    finHeight: this.contents.finHeight,
-                    finLength: this.contents.finLength,
-                    dorsalFinHeight: this.contents.dorsalFinHeight,
-                    swimSpeed: this.contents.swimSpeed,
-                    swimAmplitude: this.contents.swimAmplitude
-                });
             }
         };
 
-        // 3. Create the GUI folder
+        // 3. Define an update function for Blender Fish
+        const updateBlenderScale = () => {
+            if (this.contents && typeof this.contents.updateBlenderFishScale === 'function') {
+                this.contents.updateBlenderFishScale();
+            }
+        };
+
+        // 4. Create the GUI folder
         const fishFolder = this.datgui.addFolder('Fish');
 
-        // 4. Add sliders, binding directly to 'this.contents'
+        // 5. Add general controls
         fishFolder.add(this.contents, 'fishHelpersVisible').name('show skeleton helper').onChange((v) => {
             if (typeof this.contents.setFishHelpersVisible === 'function') {
                 this.contents.setFishHelpersVisible(v);
             }
         });
-        fishFolder.add(this.contents, 'headLength', 0.1, 3.0, 0.05).name('head length').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'headHeight', 0.1, 3.0, 0.05).name('head height').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'headWidth', 0.1, 4.0, 0.05).name('head width').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'bodyLength', 4, 10.0, 0.1).name('body length').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'finHeight', 0.1, 3.0, 0.05).name('fin height').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'finLength', 0.1, 3.0, 0.05).name('fin length').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'dorsalFinHeight', 0.1, 3.0, 0.05).name('dorsal fin height').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'swimSpeed', 0.1, 10.0, 0.1).name('swim speed').onChange(regenerateFish);
-        fishFolder.add(this.contents, 'swimAmplitude', 0.05, 1.0, 0.01).name('swim amplitude').onChange(regenerateFish);
 
+        // 6. Add Blender Fish specific controls
+        fishFolder.add(this.contents, 'blenderFishScale', 0.1, 5.0, 0.05).name('blender fish scale').onChange(updateBlenderScale);
 
-        // 5. Close the folder by default, just like cameraFolder
+        // 7. Add Complex Fish specific controls in a subfolder
+        const complexFishFolder = fishFolder.addFolder('Complex Fish');
+        complexFishFolder.add(this.contents, 'headLength', 0.1, 3.0, 0.05).name('head length').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'headHeight', 0.1, 3.0, 0.05).name('head height').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'headWidth', 0.1, 4.0, 0.05).name('head width').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'bodyLength', 4, 10.0, 0.1).name('body length').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'finHeight', 0.1, 3.0, 0.05).name('fin height').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'finLength', 0.1, 3.0, 0.05).name('fin length').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'dorsalFinHeight', 0.1, 3.0, 0.05).name('dorsal fin height').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'swimSpeed', 0.1, 10.0, 0.1).name('swim speed').onChange(regenerateFish);
+        complexFishFolder.add(this.contents, 'swimAmplitude', 0.05, 1.0, 0.01).name('swim amplitude').onChange(regenerateFish);
+        complexFishFolder.close();
+
         fishFolder.close();
     }
 
@@ -514,6 +506,8 @@ class GuiInterface {
                 }
             });
 
+        raycastingFolder.add(this.contents, 'visualizeRaycasting').name('Visualize Rays');
+
         raycastingFolder.close();
     }
 
@@ -680,11 +674,6 @@ class GuiInterface {
         lodFolder.close();
     }
 
-    raycastingFolder() {
-        const raycastingFolder = this.datgui.addFolder('Raycasting');
-        raycastingFolder.add(this.contents, 'visualizeRaycasting').name('Visualize Rays');
-        raycastingFolder.close();
-    }
 
     /**
      * Initialize the gui interface

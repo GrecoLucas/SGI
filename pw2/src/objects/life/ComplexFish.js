@@ -157,18 +157,16 @@ export default class ComplexFish extends THREE.Object3D {
             // We'll use a temporary instance context to calculate vertices
             this.geometry = geometry;
             this.vertices = vertices; // Reference for _buildGeometry
-            this.originalVertices = new Float32Array(numVertices * 3); // Still needed per instance? No, shared.
-            // Actually, _buildGeometry writes to this.vertices. 
-            // We should run it once for the shared geometry.
+            this.originalVertices = new Float32Array(numVertices * 3);
             this._buildGeometry();
         }
 
         this.geometry = ComplexFish.sharedGeometry;
-
-        // We still need this.vertices if we plan to modify it per instance, 
-        // BUT if we share geometry, we cannot modify vertices per instance without cloning.
-        // Since Shoal fish are identical, we don't modify vertices.
-        // If updateGeometry is called, we will need to clone.
+        this.vertices = this.geometry.getAttribute('position').array;
+        if (!this.originalVertices) {
+            this.originalVertices = new Float32Array(this.vertices.length);
+            this.originalVertices.set(this.vertices);
+        }
 
         const palettes = [
             { name: 'blue', h: 210 / 360, s: 0.65, l: 0.45 },
