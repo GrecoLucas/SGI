@@ -23,7 +23,7 @@ export class BubbleSystem extends THREE.Points {
         // CPU-side physics state
         const velocities = [];
 
-        const baseMaxLife = 5.0;
+        const baseMaxLife = 11.0;
 
         // Ensure we have at least one spawn point
         if (!spawnPoints || spawnPoints.length === 0) {

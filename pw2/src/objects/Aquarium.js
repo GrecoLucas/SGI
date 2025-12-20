@@ -37,13 +37,13 @@ class Aquarium {
         // Bubble System
         this.bubbleSystem = null;
         this._bubblesEnabled = true;
-        this._bubblesCount = 500;
+        this._bubblesCount = 120;
         this._bubblesSpeed = 1.0;
         this._bubblesColor = 0xffffff;
         this._bubblesSpawnCount = 5;
-        this._bubblesSize = 1.0;
-        this._bubblesOpacity = 1.0;
-        this._bubblesWobbleStrength = 1.0;
+        this._bubblesSize = 2.5;
+        this._bubblesOpacity = 0.9;
+        this._bubblesWobbleStrength = 3.0;
         this._bubblesLifespanVariation = 0.3;
 
         // Internal variables
