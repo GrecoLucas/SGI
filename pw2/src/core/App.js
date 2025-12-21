@@ -101,7 +101,7 @@ class App {
         this.raycaster.setFromCamera(this.mouse, this.cameraManager.activeCamera);
 
         // Always check for terrain clicks for sand puff effect (separate from object selection)
-        if (this.contents && this.contents.aquarium && this.contents.aquarium.terrain) {
+        if (this.contents && this.contents.aquarium && this.contents.aquarium.terrain && event.button === 0) {
             const terrainMesh = this.contents.aquarium.terrain.mesh;
             if (terrainMesh) {
                 const terrainIntersects = this.raycaster.intersectObject(terrainMesh, false);
@@ -109,7 +109,7 @@ class App {
                     const hitPoint = terrainIntersects[0].point;
                     // Spawn sand puff at the hit location
                     this.contents.aquarium.spawnSandPuff(hitPoint);
-                    // Don't return - still allow object selection to work
+                    // Don't return - so that object selection still works
                 }
             }
         }

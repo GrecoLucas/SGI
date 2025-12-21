@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * SandPuff creates a localized sand particle effect when clicking on the seabed.
+ * This SandPuff class creates a sand particle effect when clicking on the seabed.
  * Particles are projected from click location in a hemisphere distribution with noise
  * and perform a slow parabolic fall with oscillation, fading out over lifetime.
  */
