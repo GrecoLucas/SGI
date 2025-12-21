@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { getRandomBetweenInclusive } from '../../utils/utils.js';
 
 export default class BlenderFish extends THREE.Object3D {
     constructor(textureHelper = null, scale_factor = 0.12) {
@@ -84,6 +85,14 @@ export default class BlenderFish extends THREE.Object3D {
                             }
                         }
 
+                        // Apply random fish texture
+                        if (this.textureHelper) {
+                            const x = getRandomBetweenInclusive(1, 3);
+                            this.textureHelper.applyTextureToMaterial(child.material, `fish${x}`);
+                            child.material.metalness = 0.1;
+                            child.material.roughness = 0.5;
+                        }
+
                         child.castShadow = true;
                         child.receiveShadow = true;
                         child.visible = true;
@@ -96,6 +105,15 @@ export default class BlenderFish extends THREE.Object3D {
                                 side: THREE.DoubleSide
                             });
                         }
+
+                        // Apply random fish texture
+                        if (this.textureHelper) {
+                            const x = getRandomBetweenInclusive(1, 3);
+                            this.textureHelper.applyTextureToMaterial(child.material, `fish${x}`);
+                            child.material.metalness = 0.1;
+                            child.material.roughness = 0.5;
+                        }
+
                         child.visible = true;
                         foundMesh = true;
                     }
