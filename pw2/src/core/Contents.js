@@ -466,6 +466,7 @@ class Contents {
                     position: obj.position.clone(),
                     rotation: obj.rotation.clone(),
                     scale: obj.scale.clone(),
+                    originalScale: obj.userData.originalScale,
                     velocity: obj.userData.velocity ? obj.userData.velocity.clone() : new THREE.Vector3(),
                     targets: obj.userData.targets || [],
                     targetIndex: obj.userData._targetIndex || 0
@@ -488,8 +489,12 @@ class Contents {
             const newFish = new FishClass(this.textureHelper);
             newFish.position.copy(data.position);
             newFish.rotation.copy(data.rotation);
-            const s = this.useBlenderFish ? this.blenderFishScale : (data.scale.x || 0.3);
+
+            // Fix: Use originalScale when switching back to ComplexFish
+            const s = this.useBlenderFish ? this.blenderFishScale : (data.originalScale || 0.3);
             newFish.scale.set(s, s, s);
+            newFish.userData.originalScale = data.originalScale || s;
+
             newFish.userData.velocity = data.velocity.clone();
             newFish.userData.targets = data.targets;
             newFish.userData._targetIndex = data.targetIndex;
