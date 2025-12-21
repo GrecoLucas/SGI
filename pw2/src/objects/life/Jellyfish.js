@@ -54,9 +54,14 @@ class Jellyfish extends THREE.Object3D {
         if (textureHelper) textureHelper.applyTextureToMaterial(this.bodyMaterial, 'Jellyfish');
         if (textureHelper) textureHelper.applyTextureToMaterial(this.innerTentacleMaterial, 'Jellyfish2');
         if (textureHelper) textureHelper.applyTextureToMaterial(this.outerTentacleMaterial, 'Jellyfish2');
+
         // Avoidance properties
         this.avoidanceRadius = 1.5;
         this.avoidanceHelper = null;
+
+        // Spin properties
+        this.spinEnabled = true;
+        this.spinSpeed = 0.06;
 
         // Set radius for BVH optimization
         this.userData.radius = 2.5;
@@ -238,18 +243,17 @@ class Jellyfish extends THREE.Object3D {
     }
 
     // tentacle animation update;
-    update(delta = 0.016, options = {}) {
-        const enabled = options.spinEnabled !== undefined ? options.spinEnabled : true;
-        if (!enabled) return;
+    update(delta = 0.016, elapsedTime = 0) {
+        if (!this.spinEnabled) return;
 
         // compact defaults
-        const speed = options.spinSpeed !== undefined ? options.spinSpeed : 0.06;
+        const speed = this.spinSpeed;
         this._time = (this._time || 0) + delta;
 
         // outer tentacles
         this.updateTentacleGroup(this.tentacles, {
-            amp: options.outerWobbleAmp !== undefined ? options.outerWobbleAmp : this.outerTentacleLength * 0.06,
-            freq: options.outerWobbleFreq !== undefined ? options.outerWobbleFreq : speed * 0.4,
+            amp: this.outerTentacleLength * 0.06,
+            freq: speed * 0.4,
             phaseOffset: 0.1,
             rotXmul: 0.12,
             rotZphase: 0.5,
@@ -258,8 +262,8 @@ class Jellyfish extends THREE.Object3D {
 
         // inner tentacles (weaker motion)
         this.updateTentacleGroup(this.innerTentacles, {
-            amp: options.innerWobbleAmp !== undefined ? options.innerWobbleAmp : this.innerTentacleLength * 0.01,
-            freq: options.innerWobbleFreq !== undefined ? options.innerWobbleFreq : speed * 0.2,
+            amp: this.innerTentacleLength * 0.01,
+            freq: speed * 0.2,
             phaseOffset: 0.12,
             rotXmul: 0.2,
             rotZphase: 0.7,

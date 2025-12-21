@@ -212,9 +212,7 @@ class App {
     }
 
     updateFishGeometry() {
-        if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.updateFishGeometry === 'function') {
-            this.contents.aquarium.updateFishGeometry(this.contents.config.fish);
-        }
+        this.contents.aquarium.updateFishGeometry(this.contents.config.fish);
     }
 
     /**
@@ -261,11 +259,7 @@ class App {
             const sub = this.contents && this.contents.submarine ? this.contents.submarine : null;
             if (sub) {
                 const worldPos = new THREE.Vector3();
-                if (typeof sub.getWorldPosition === 'function') {
-                    sub.getWorldPosition(worldPos);
-                } else if (sub.position) {
-                    worldPos.copy(sub.position);
-                }
+                sub.getWorldPosition(worldPos);
                 const x = worldPos.x.toFixed(2);
                 const y = worldPos.y.toFixed(2);
                 const z = worldPos.z.toFixed(2);

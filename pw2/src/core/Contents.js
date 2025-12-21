@@ -21,7 +21,7 @@ class Contents {
         this.lights = null;
         this.skySphere = null;
         this.submarine = null;
-        this.submarine = null;
+
         // this.bvh is now managed by Aquarium, but we expose a getter for compatibility
         this.fishHelperMap = new Map();
         this.raycastLinesGroup = null;
@@ -30,9 +30,9 @@ class Contents {
         this.textureHelper = new TextureHelper();
         // Configure anisotropy to GPU maximum for best grazing-angle quality
         const caps = this.app?.renderer?.capabilities;
-        if (caps && typeof caps.getMaxAnisotropy === 'function') {
+        if (caps) {
             const maxAniso = caps.getMaxAnisotropy();
-            if (maxAniso && maxAniso > 1) this.textureHelper.setAnisotropy(maxAniso);
+            if (maxAniso > 1) this.textureHelper.setAnisotropy(maxAniso);
         }
 
         // Configuration
@@ -203,9 +203,9 @@ class Contents {
         this.skySphere = new SkySphere(this.textureHelper, { textureId: 'SkySphere', radius: 1000, segments: 32 });
         this.app.scene.add(this.skySphere.object3D);
 
-        if (typeof this.aquarium.setWallsVisible === 'function') {
-            this.aquarium.setWallsVisible(this.config.aquarium.wallsVisible);
-        }
+
+        this.aquarium.setWallsVisible(this.config.aquarium.wallsVisible);
+
 
         // Ensure terrain textures are in correct state
         this.updateTerrainTextures();
@@ -224,56 +224,61 @@ class Contents {
         this.app.cameraManager.cameras['Periscope'] = this.submarine.periscopeCamera;
     }
 
+    // --- Delegation Methods ---
+
     updateTerrainItems() {
-        if (this.aquarium && this.aquarium.terrain) {
-            this.aquarium.terrain.updateCounts(
-                this.config.terrain.rocksCount,
-                this.config.terrain.coralsCount,
-                this.config.terrain.plantsCount
-            );
+        if (this.aquarium) {
+            this.aquarium.updateTerrainCounts(this.config.terrain);
         }
     }
 
     updateTerrainTextures() {
-        if (this.aquarium && this.aquarium.terrain) {
-            // Update Corals
-            if (this.aquarium.terrain.coralsGroup) {
-                this.aquarium.terrain.coralsGroup.traverse(child => {
-                    if (typeof child.setTextureEnabled === 'function') {
-                        child.setTextureEnabled(this.config.terrain.coralTexturesEnabled);
-                    }
-                });
-            }
-
-            // Update Rocks
-            if (this.aquarium.terrain.rocksGroup) {
-                this.aquarium.terrain.rocksGroup.traverse(child => {
-                    if (typeof child.setTextureEnabled === 'function') {
-                        child.setTextureEnabled(this.config.terrain.rockTexturesEnabled);
-                    }
-                });
-            }
-
-            // Update Plants
-            if (this.aquarium.terrain.plantsGroup) {
-                this.aquarium.terrain.plantsGroup.traverse(child => {
-                    if (typeof child.setTextureEnabled === 'function') {
-                        child.setTextureEnabled(this.config.terrain.texturesEnabled);
-                    }
-                });
-            }
+        if (this.aquarium) {
+            this.aquarium.updateTerrainTextures(this.config.terrain, this.config.plants);
         }
     }
 
+    updateJellyfishSettings() {
+        if (this.aquarium) {
+            this.aquarium.updateJellyfishSettings(this.config.jellyfish);
+        }
+    }
 
+    updateFishSettings() {
+        if (this.aquarium) {
+            this.aquarium.updateFishGeometry(this.config.fish);
+        }
+    }
 
+    updateBlenderFishScale() {
+        if (this.aquarium) {
+            this.aquarium.updateBlenderFishScale(this.config.shoal);
+        }
+    }
 
+    setFishHelpersVisible(visible) {
+        if (this.aquarium) {
+            this.aquarium.setFishHelpersVisible(visible);
+        }
+    }
 
+    applyShoalSettings() {
+        if (this.aquarium) {
+            this.aquarium.applyShoalSettings(this.config.shoal);
+        }
+    }
 
+    rebuildShoals() {
+        if (this.aquarium) {
+            this.aquarium.rebuildShoals(this.config.shoal);
+        }
+    }
 
-
-
-
+    rebuildIndividualFish() {
+        if (this.aquarium) {
+            this.aquarium.rebuildIndividualFish(this.config.shoal);
+        }
+    }
 
     /**
      * Updates the scene based on aquarium enabled state
@@ -287,15 +292,8 @@ class Contents {
             this.app.cameraManager.update();
         }
 
-
-
         if (this.config.raycasting.visualize) {
             this.updateRaycasting();
-        }
-
-        // Update test BlenderFish
-        if (this.testBlenderFish && typeof this.testBlenderFish.update === 'function') {
-            this.testBlenderFish.update(elapsedTime);
         }
 
         // 2. Delegate World Update to Aquarium
@@ -328,7 +326,7 @@ class Contents {
         }
 
         // Update submarine
-        if (this.submarine && typeof this.submarine.update === 'function') {
+        if (this.submarine) {
             this.submarine.update(delta);
         }
 
@@ -352,12 +350,10 @@ class Contents {
             this.submarine.visible = this.config.submarine.visible;
         }
         if (this.aquarium) {
-            if (typeof this.aquarium.setWaterVisible === 'function') {
-                this.aquarium.setWaterVisible(this.config.aquarium.waterVisible);
-            }
-            if (typeof this.aquarium.setWallsVisible === 'function') {
-                this.aquarium.setWallsVisible(this.config.aquarium.wallsVisible);
-            }
+
+            this.aquarium.setWaterVisible(this.config.aquarium.waterVisible);
+            this.aquarium.setWallsVisible(this.config.aquarium.wallsVisible);
+
             if (this.aquarium.terrain) {
                 const terrain = this.aquarium.terrain;
                 if (terrain.mesh) terrain.mesh.visible = this.config.terrain.groundVisible;

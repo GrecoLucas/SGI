@@ -485,10 +485,13 @@ export default class ComplexFish extends THREE.Object3D {
     /**
      * Animation loop - now animates bones for horizontal swimming motion
      */
-    update(time, obstacles) {
+    update(delta = 0.016, elapsedTime = 0, obstacles = []) {
+        // Step movement first
+        this.stepMovement(delta, obstacles);
+
         // Animation parameters
-        const resolvedTime = typeof time === 'number'
-            ? time
+        const resolvedTime = typeof elapsedTime === 'number'
+            ? elapsedTime
             : ((typeof performance !== 'undefined' && typeof performance.now === 'function')
                 ? performance.now() * 0.001
                 : Date.now() * 0.001);

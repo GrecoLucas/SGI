@@ -146,7 +146,7 @@ export default class Shoal extends THREE.Object3D {
         this._currentGoal.copy(this.path[this.pathIndex]);
     }
 
-    update(delta = 0.016, obstacles = [], bvhTree = null) {
+    update(delta = 0.016, elapsedTime = 0, obstacles = [], bvhTree = null) {
         const dt = Math.min(Math.max(delta, 0.005), 0.03);
         const centroidLocal = this.computeLocalCentroid();
 

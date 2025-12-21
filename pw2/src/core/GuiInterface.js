@@ -172,16 +172,12 @@ class GuiInterface {
 
         // 2. Define an update function for Complex Fish
         const regenerateFish = () => {
-            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.updateFishGeometry === 'function') {
-                this.contents.aquarium.updateFishGeometry(this.contents.config.fish);
-            }
+            this.contents.updateFishSettings();
         };
 
         // 3. Define an update function for Blender Fish
         const updateBlenderScale = () => {
-            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.updateBlenderFishScale === 'function') {
-                this.contents.aquarium.updateBlenderFishScale(this.contents.config.shoal);
-            }
+            this.contents.updateBlenderFishScale();
         };
 
         // 4. Create the GUI folder
@@ -189,9 +185,7 @@ class GuiInterface {
 
         // 5. Add general controls
         fishFolder.add(this.contents.config.fish, 'helpersVisible').name('show skeleton helper').onChange((v) => {
-            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.setFishHelpersVisible === 'function') {
-                this.contents.aquarium.setFishHelpersVisible(v);
-            }
+            this.contents.setFishHelpersVisible(v);
         });
 
         // 6. Add Blender Fish specific controls
@@ -218,22 +212,16 @@ class GuiInterface {
 
 
         const applySettings = () => {
-            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.applyShoalSettings === 'function') {
-                this.contents.aquarium.applyShoalSettings(this.contents.config.shoal);
-            }
+            this.contents.applyShoalSettings();
         };
 
         const shoalFolder = this.datgui.addFolder('Shoal');
 
         // Fish type toggle (manual control when LOD is disabled)
         const fishTypeController = shoalFolder.add(this.contents.config.shoal, 'useBlenderFish').name('Use Blender Fish (manual)').onChange(() => {
-            if (!this.contents.config.lod.enabled && this.contents && this.contents.aquarium) {
-                if (typeof this.contents.aquarium.rebuildShoals === 'function') {
-                    this.contents.aquarium.rebuildShoals(this.contents.config.shoal);
-                }
-                if (typeof this.contents.aquarium.rebuildIndividualFish === 'function') {
-                    this.contents.aquarium.rebuildIndividualFish(this.contents.config.shoal);
-                }
+            if (!this.contents.config.lod.enabled) {
+                this.contents.rebuildShoals();
+                this.contents.rebuildIndividualFish();
             }
         });
 
@@ -272,7 +260,9 @@ class GuiInterface {
             .onChange((v) => {
                 if (this.contents.submarine) {
                     this.contents.submarine.avoidanceRadius = v;
-                    this.contents.submarine.updateAvoidanceHelper();
+                    if (typeof this.contents.submarine.updateAvoidanceHelper === 'function') {
+                        this.contents.submarine.updateAvoidanceHelper();
+                    }
                 }
             });
 
@@ -292,30 +282,13 @@ class GuiInterface {
         jellyfishFolder.add(this.contents.config.jellyfish, 'avoidanceRadius', 0, 10, 0.1)
             .name('avoidance radius')
             .onChange((v) => {
-                // Update all jellyfish in the aquarium
-                if (this.contents.aquarium && this.contents.aquarium.lifeGroup) {
-                    this.contents.aquarium.lifeGroup.traverse((obj) => {
-                        if (obj.constructor.name === 'Jellyfish') {
-                            obj.avoidanceRadius = v;
-                            if (typeof obj.updateAvoidanceHelper === 'function') {
-                                obj.updateAvoidanceHelper();
-                            }
-                        }
-                    });
-                }
+                this.contents.updateJellyfishSettings();
             });
 
         jellyfishFolder.add(this.contents.config.jellyfish, 'helperVisible')
             .name('show helper')
             .onChange((v) => {
-                // Update all jellyfish helpers visibility
-                if (this.contents.aquarium && this.contents.aquarium.lifeGroup) {
-                    this.contents.aquarium.lifeGroup.traverse((obj) => {
-                        if (obj.constructor.name === 'Jellyfish' && obj.avoidanceHelper) {
-                            obj.avoidanceHelper.visible = !!v;
-                        }
-                    });
-                }
+                this.contents.updateJellyfishSettings();
             });
 
         jellyfishFolder.close();
@@ -438,9 +411,7 @@ class GuiInterface {
         // Simple Model Toggle
         const simpleModelConf = { enabled: false };
         submarineFolder.add(simpleModelConf, 'enabled').name('simple model').onChange((v) => {
-            if (this.contents.submarine && typeof this.contents.submarine.toggleModel === 'function') {
-                this.contents.submarine.toggleModel(v);
-            }
+            this.contents.submarine.toggleModel(v);
         });
 
         submarineFolder.close();
@@ -463,12 +434,9 @@ class GuiInterface {
         raycastingFolder.add(this.contents.config.raycasting, 'enabled')
             .name('enabled')
             .onChange((v) => {
-                if (this.contents) {
-                    this.contents.config.raycasting.enabled = !!v;
-                    // If disabling raycasting, clear any current selection for clarity
-                    if (!v && this.app && typeof this.app.deselectObject === 'function') {
-                        this.app.deselectObject();
-                    }
+                this.contents.config.raycasting.enabled = !!v;
+                if (!v && this.app) {
+                    this.app.deselectObject();
                 }
             });
 
@@ -573,15 +541,11 @@ class GuiInterface {
         const terrainFolder = this.datgui.addFolder('Terrain');
 
         const updateTerrain = () => {
-            if (this.contents && typeof this.contents.updateTerrainItems === 'function') {
-                this.contents.updateTerrainItems();
-            }
+            this.contents.updateTerrainItems();
         };
 
         const updateTextures = () => {
-            if (this.contents && typeof this.contents.updateTerrainTextures === 'function') {
-                this.contents.updateTerrainTextures();
-            }
+            this.contents.updateTerrainTextures();
         };
 
         // Corals Subfolder

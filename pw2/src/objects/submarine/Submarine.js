@@ -74,6 +74,12 @@ export class Submarine extends THREE.Group {
         this.createPeriscope();
     }
 
+    // updateAvoidanceHelper() {
+    //     if (this.avoidanceHelper) {
+    //         this.avoidanceHelper.position.copy(this.position);
+    //     }
+    // }
+
     setShieldVisible(visible) {
         this.shieldVisible = visible;
         if (this.shield) {

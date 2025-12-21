@@ -154,9 +154,9 @@ export default class BlenderFish extends THREE.Object3D {
         );
     }
 
-    update(elapsedTime) {
+    update(delta = 0.016, elapsedTime = 0) {
         if (!this.skeleton) {
-            console.log('No skeleton found yet'); // Debug
+            // console.log('No skeleton found yet'); // Debug
             return;
         }
 
