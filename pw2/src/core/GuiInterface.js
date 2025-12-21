@@ -172,15 +172,15 @@ class GuiInterface {
 
         // 2. Define an update function for Complex Fish
         const regenerateFish = () => {
-            if (this.app && typeof this.app.updateFishGeometry === 'function') {
-                this.app.updateFishGeometry();
+            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.updateFishGeometry === 'function') {
+                this.contents.aquarium.updateFishGeometry(this.contents.config.fish);
             }
         };
 
         // 3. Define an update function for Blender Fish
         const updateBlenderScale = () => {
-            if (this.contents && typeof this.contents.updateBlenderFishScale === 'function') {
-                this.contents.updateBlenderFishScale();
+            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.updateBlenderFishScale === 'function') {
+                this.contents.aquarium.updateBlenderFishScale(this.contents.config.shoal);
             }
         };
 
@@ -189,8 +189,8 @@ class GuiInterface {
 
         // 5. Add general controls
         fishFolder.add(this.contents.config.fish, 'helpersVisible').name('show skeleton helper').onChange((v) => {
-            if (typeof this.contents.setFishHelpersVisible === 'function') {
-                this.contents.setFishHelpersVisible(v);
+            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.setFishHelpersVisible === 'function') {
+                this.contents.aquarium.setFishHelpersVisible(v);
             }
         });
 
@@ -218,10 +218,8 @@ class GuiInterface {
 
 
         const applySettings = () => {
-            if (this.contents && typeof this.contents.applyShoalSettings === 'function') {
-                this.contents.applyShoalSettings();
-            } else if (this.app && this.app.contents && typeof this.app.contents.applyShoalSettings === 'function') {
-                this.app.contents.applyShoalSettings();
+            if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.applyShoalSettings === 'function') {
+                this.contents.aquarium.applyShoalSettings(this.contents.config.shoal);
             }
         };
 
@@ -229,8 +227,13 @@ class GuiInterface {
 
         // Fish type toggle (manual control when LOD is disabled)
         const fishTypeController = shoalFolder.add(this.contents.config.shoal, 'useBlenderFish').name('Use Blender Fish (manual)').onChange(() => {
-            if (!this.contents.config.lod.enabled && this.contents && typeof this.contents.rebuildShoals === 'function') {
-                this.contents.rebuildShoals();
+            if (!this.contents.config.lod.enabled && this.contents && this.contents.aquarium) {
+                if (typeof this.contents.aquarium.rebuildShoals === 'function') {
+                    this.contents.aquarium.rebuildShoals(this.contents.config.shoal);
+                }
+                if (typeof this.contents.aquarium.rebuildIndividualFish === 'function') {
+                    this.contents.aquarium.rebuildIndividualFish(this.contents.config.shoal);
+                }
             }
         });
 

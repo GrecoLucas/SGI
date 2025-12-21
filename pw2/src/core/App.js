@@ -212,9 +212,8 @@ class App {
     }
 
     updateFishGeometry() {
-        if (this.contents) {
-            // Call a new method on your Contents class
-            this.contents.updateFishGeometry();
+        if (this.contents && this.contents.aquarium && typeof this.contents.aquarium.updateFishGeometry === 'function') {
+            this.contents.aquarium.updateFishGeometry(this.contents.config.fish);
         }
     }
 

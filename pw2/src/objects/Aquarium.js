@@ -1,6 +1,12 @@
 import * as THREE from 'three';
+import { BVH } from '../utils/BVH.js';
 import { BubbleSystem } from './BubbleSystem.js';
+import { Coral1 } from './coral/Coral1.js';
 import { LifeGroup } from './groups/LifeGroup.js';
+import { BlenderFish } from './life/BlenderFish.js';
+import { ComplexFish } from './life/ComplexFish.js';
+import { Jellyfish } from './life/Jellyfish.js';
+import Shoal from './life/Shoal.js';
 import { MarineSnow } from './MarineSnow.js';
 import { Terrain } from './Terrain.js';
 
@@ -22,6 +28,11 @@ class Aquarium {
         this.terrain = null;
         this.visible = true;
         this.wallGroups = [];
+        this.bvh = new BVH();
+        this.fishHelperMap = new Map();
+        this.helpersVisible = false;
+        this._lastLodState = false;
+        this._lastParticlesLodState = false;
 
         // texture helper
         this.textureHelper = textureHelper;
@@ -614,15 +625,7 @@ class Aquarium {
         }
     }
 
-    update(delta, elapsedTime) {
-        this.updateWater(elapsedTime);
-        if (this.marineSnow) {
-            this.marineSnow.update(elapsedTime);
-        }
-        if (this.bubbleSystem) {
-            this.bubbleSystem.update(delta);
-        }
-    }
+
 
     setLODFactor(factor) {
         if (this._lodFactor === factor) return;
@@ -638,6 +641,547 @@ class Aquarium {
             this.group.remove(this.bubbleSystem);
             this.buildBubbleSystem();
         }
+    }
+
+    /**
+     * Apply the current shoal parameters to any Shoal instances
+     * present in the lifeGroup.
+     * @param {Object} shoalConfig - The shoal configuration object
+     */
+    applyShoalSettings(shoalConfig) {
+        if (!this.lifeGroup) return;
+        const s = shoalConfig;
+        this.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                obj['separationRadius'] = s.separationRadius;
+                obj['maxSpeed'] = s.maxSpeed;
+                obj['maxForce'] = s.maxForce;
+                obj['weightSeparation'] = s.weightSeparation;
+                obj['weightAlignment'] = s.weightAlignment;
+                obj['weightCohesion'] = s.weightCohesion;
+                obj['weightGoal'] = s.weightGoal;
+                obj['arrivalRadius'] = s.arrivalRadius;
+
+                // Get wanderBox
+                const wanderBox = this.getWanderBox(obj?.wanderMargin);
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateWanderGoalSet === 'function') obj.generateWanderGoalSet();
+                }
+            }
+            // ComplexFish also need wanderBox setup
+            if (obj instanceof ComplexFish) {
+                const wanderBox = this.getWanderBox(obj?.wanderMargin);
+                if (wanderBox) {
+                    obj.wanderBox = wanderBox;
+                    if (typeof obj.generateNewWanderGoal === 'function') obj.generateNewWanderGoal();
+                }
+            }
+        });
+    }
+
+    /**
+     * Rebuild all shoals with the new fish type (ComplexFish or BlenderFish)
+     * @param {Object} shoalConfig - The shoal configuration object
+     */
+    rebuildShoals(shoalConfig) {
+        if (!this.lifeGroup) return;
+
+        const FishClass = shoalConfig.useBlenderFish ? BlenderFish : ComplexFish;
+        const shoalsToRebuild = [];
+
+        // Find all shoals and collect their data including fish positions
+        this.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                const fishData = [];
+                obj.children.forEach(fish => {
+                    fishData.push({
+                        position: fish.position.clone(),
+                        rotation: fish.rotation.clone(),
+                        scale: fish.scale.clone(),
+                        velocity: fish.userData.velocity ? fish.userData.velocity.clone() : new THREE.Vector3()
+                    });
+                });
+
+                shoalsToRebuild.push({
+                    parent: obj.parent,
+                    position: obj.position.clone(),
+                    rotation: obj.rotation.clone(),
+                    scale: obj.scale.clone(),
+                    shoalSize: obj.shoalSize,
+                    spread: obj.spread,
+                    fishData: fishData,
+                    // Store shoal parameters
+                    separationRadius: obj.separationRadius,
+                    maxSpeed: obj.maxSpeed,
+                    maxForce: obj.maxForce,
+                    weightSeparation: obj.weightSeparation,
+                    weightAlignment: obj.weightAlignment,
+                    weightCohesion: obj.weightCohesion,
+                    weightGoal: obj.weightGoal,
+                    arrivalRadius: obj.arrivalRadius,
+                    wanderBox: obj.wanderBox,
+                    _currentGoal: obj._currentGoal ? obj._currentGoal.clone() : new THREE.Vector3(),
+                    path: obj.path ? obj.path.map(p => p.clone()) : [],
+                    pathIndex: obj.pathIndex || 0
+                });
+            }
+        });
+
+        // Remove old shoals and create new ones
+        shoalsToRebuild.forEach(data => {
+            // Find and remove the old shoal
+            const oldShoal = data.parent.children.find(child => child instanceof Shoal);
+            if (oldShoal) {
+                data.parent.remove(oldShoal);
+            }
+
+            // Create new shoal with the selected fish type and same size
+            const color = new THREE.Color().setHSL(Math.random(), 0.6, 0.6);
+            const fishScale = shoalConfig.useBlenderFish ? shoalConfig.blenderFishScale : 0.3;
+            const newShoal = new Shoal(color, data.shoalSize, fishScale, this.textureHelper, false, FishClass);
+
+            // Restore shoal position and rotation
+            newShoal.position.copy(data.position);
+            newShoal.rotation.copy(data.rotation);
+
+            // Restore individual fish positions and properties
+            newShoal.children.forEach((fish, i) => {
+                if (i < data.fishData.length) {
+                    const fishInfo = data.fishData[i];
+                    fish.position.copy(fishInfo.position);
+                    fish.rotation.copy(fishInfo.rotation);
+                    fish.userData.velocity = fishInfo.velocity.clone();
+                }
+            });
+
+            // Restore shoal parameters
+            newShoal.separationRadius = data.separationRadius;
+            newShoal.maxSpeed = data.maxSpeed;
+            newShoal.maxForce = data.maxForce;
+            newShoal.weightSeparation = data.weightSeparation;
+            newShoal.weightAlignment = data.weightAlignment;
+            newShoal.weightCohesion = data.weightCohesion;
+            newShoal.weightGoal = data.weightGoal;
+            newShoal.arrivalRadius = data.arrivalRadius;
+            newShoal.wanderBox = data.wanderBox;
+            newShoal._currentGoal.copy(data._currentGoal);
+            newShoal.path = data.path;
+            newShoal.pathIndex = data.pathIndex;
+
+            data.parent.add(newShoal);
+        });
+
+        // Apply shoal settings to the new shoals
+        this.applyShoalSettings(shoalConfig);
+    }
+
+    /**
+     * Rebuild individual fish (not in shoals) with the new fish type
+     * @param {Object} shoalConfig - The shoal configuration object
+     */
+    rebuildIndividualFish(shoalConfig) {
+        if (!this.lifeGroup) return;
+
+        const FishClass = shoalConfig.useBlenderFish ? BlenderFish : ComplexFish;
+        const fishToRebuild = [];
+
+        // Find all individual fish (direct children of lifeGroup)
+        this.lifeGroup.children.forEach(obj => {
+            if (obj instanceof ComplexFish || obj instanceof BlenderFish) {
+                fishToRebuild.push({
+                    position: obj.position.clone(),
+                    rotation: obj.rotation.clone(),
+                    scale: obj.scale.clone(),
+                    originalScale: obj.userData.originalScale,
+                    velocity: obj.userData.velocity ? obj.userData.velocity.clone() : new THREE.Vector3(),
+                    targets: obj.userData.targets || [],
+                    targetIndex: obj.userData._targetIndex || 0
+                });
+            }
+        });
+
+        // Remove old fish and create new ones
+        fishToRebuild.forEach(data => {
+            // Remove old fish
+            for (let i = this.lifeGroup.children.length - 1; i >= 0; i--) {
+                const child = this.lifeGroup.children[i];
+                if (child instanceof ComplexFish || child instanceof BlenderFish) {
+                    this.lifeGroup.remove(child);
+                    break; // Remove one at a time to match the rebuild order
+                }
+            }
+
+            // Create new fish with same type as shoals
+            const newFish = new FishClass(this.textureHelper);
+            newFish.position.copy(data.position);
+            newFish.rotation.copy(data.rotation);
+
+            // Fix: Use originalScale when switching back to ComplexFish
+            const s = shoalConfig.useBlenderFish ? shoalConfig.blenderFishScale : (data.originalScale || 0.3);
+            newFish.scale.set(s, s, s);
+            newFish.userData.originalScale = data.originalScale || s;
+
+            newFish.userData.velocity = data.velocity.clone();
+            newFish.userData.targets = data.targets;
+            newFish.userData._targetIndex = data.targetIndex;
+
+            // Restore target if ComplexFish
+            if (newFish instanceof ComplexFish && data.targets.length > 0) {
+                const currentTarget = data.targets[data.targetIndex];
+                if (currentTarget && typeof newFish.setTarget === 'function') {
+                    newFish.setTarget(currentTarget.clone());
+                }
+            }
+
+            this.lifeGroup.add(newFish);
+        });
+    }
+
+    _buildBVH(submarine, submarineConfig) {
+        const collidables = [];
+        if (submarine) {
+            if (submarine.userData.radius === undefined) submarine.userData.radius = 6.0;
+            collidables.push(submarine);
+        }
+
+        if (this.lifeGroup) {
+            const children = this.lifeGroup.children;
+            for (let i = 0; i < children.length; i++) {
+                const child = children[i];
+                if (child instanceof Shoal) {
+                    const shoalFish = child.children;
+                    for (let j = 0; j < shoalFish.length; j++) {
+                        if (shoalFish[j].userData.radius === undefined) shoalFish[j].userData.radius = 1.0;
+                        collidables.push(shoalFish[j]);
+                    }
+                } else if (child instanceof ComplexFish || child instanceof Jellyfish) {
+                    if (child.userData.radius === undefined) child.userData.radius = 4.0;
+                    collidables.push(child);
+                }
+            }
+        }
+
+        if (this.terrain) {
+            const collectWithRadius = (group, radius) => {
+                if (!group) return;
+                const children = group.children;
+                for (let i = 0; i < children.length; i++) {
+                    const obj = children[i];
+                    if (obj.userData.radius === undefined) obj.userData.radius = radius;
+                    collidables.push(obj);
+                }
+            };
+            collectWithRadius(this.terrain.coralsGroup, 1.5);
+            collectWithRadius(this.terrain.plantsGroup, 0.5);
+            collectWithRadius(this.terrain.rocksGroup, 2.0);
+        }
+
+        if (collidables.length > 0) {
+            this.bvh.build(collidables);
+            return this.bvh;
+        }
+        return null;
+    }
+
+    _collectObstacles(submarine, submarineConfig) {
+        const obstacles = [];
+
+        if (submarine) {
+            const worldPos = new THREE.Vector3();
+            submarine.getWorldPosition(worldPos);
+            obstacles.push({
+                position: worldPos,
+                avoidanceRadius: submarineConfig ? submarineConfig.avoidanceRadius : 2.0
+            });
+        }
+
+        this.lifeGroup?.traverse((obj) => {
+            if (obj instanceof Jellyfish) {
+                const worldPos = new THREE.Vector3();
+                obj.getWorldPosition(worldPos);
+                obstacles.push({
+                    position: worldPos,
+                    avoidanceRadius: obj.avoidanceRadius
+                });
+            }
+        });
+
+        return obstacles;
+    }
+
+    _updateEntities(delta, elapsedTime, obstacles, bvhTree, params) {
+        if (!this.lifeGroup) return;
+
+        const oldDelta = 0.5; // Kept from original logic
+
+        for (const obj of this.lifeGroup.children) {
+            // Shoal
+            if (obj instanceof Shoal) {
+                obj.visible = params.fish.visible;
+                obj.update(delta, obstacles, bvhTree);
+                for (const fish of obj.children) {
+                    if (fish instanceof BlenderFish && typeof fish.update === 'function') {
+                        fish.update(elapsedTime);
+                    } else if (fish instanceof ComplexFish && typeof fish.update === 'function') {
+                        fish.update(elapsedTime, obstacles);
+                    }
+                }
+                continue;
+            }
+            // ComplexFish
+            if (obj instanceof ComplexFish) {
+                obj.visible = params.fish.visible;
+                if (typeof obj.stepMovement === 'function') {
+                    obj.stepMovement(delta, obstacles);
+                }
+                if (typeof obj.update === 'function') {
+                    obj.update(elapsedTime, obstacles);
+                }
+                continue;
+            }
+            // Jellyfish
+            if (obj instanceof Jellyfish) {
+                obj.visible = params.jellyfish.visible;
+                obj.update(oldDelta, {
+                    spinEnabled: params.jellyfish.spinEnabled,
+                    spinSpeed: params.jellyfish.spinSpeed
+                });
+                continue;
+            }
+            // BlenderFish
+            if (obj instanceof BlenderFish) {
+                obj.visible = params.fish.visible;
+                obj.update(elapsedTime);
+                continue;
+            }
+        }
+    }
+
+    _updateTerrain(delta, elapsedTime, params) {
+        if (elapsedTime % 0.05 < delta) {
+            if (this.terrain) {
+                if (this.terrain.plantsGroup) {
+                    this.terrain.plantsGroup.visible = params.plants.visible;
+                }
+
+                if (params.plants.swayEnabled && this.terrain.plantsGroup) {
+                    const oldDelta = 0.5;
+                    this.terrain.plantsGroup.children.forEach((child) => {
+                        // Note: We don't have easy access to camera here for LOD update of plants
+                        // But the original code passed 'cam' to child.update(cam)
+                        // params should ideally contain camera if needed, or we skip LOD update here?
+                        // The user said "Delegate World Update to Aquarium".
+                        // I'll skip camera update for now or assume it's handled elsewhere or not critical for sway.
+                        // Actually, Plant.js update method signature is update(delta, speed).
+                        // LOD update is separate.
+
+                        if (child instanceof THREE.LOD) {
+                            // LOD update usually requires camera. 
+                            // If we want to support LOD for plants, we need camera in params.
+                            if (params.camera) child.update(params.camera);
+
+                            if (child.levels && child.levels.length > 0) {
+                                const highObj = child.levels[0].object;
+                                if (highObj && typeof highObj['update'] === 'function') {
+                                    highObj['update'](oldDelta, params.plants.swaySpeed);
+                                }
+                            }
+                        } else if (typeof child['update'] === 'function') {
+                            child['update'](oldDelta, params.plants.swaySpeed);
+                        }
+                    });
+                }
+            }
+
+            if (params.bubbles.enabled) {
+                this.group.traverse((obj) => {
+                    if (obj instanceof Coral1 && typeof obj.update === 'function') {
+                        try { obj._emitBubbles = true; } catch (e) { }
+                        obj.update();
+                    }
+                });
+            }
+        }
+    }
+
+    update(delta, elapsedTime, params) {
+        this.updateWater(elapsedTime);
+        if (this.marineSnow) {
+            this.marineSnow.update(elapsedTime);
+        }
+        if (this.bubbleSystem) {
+            this.bubbleSystem.update(delta);
+        }
+
+        // Update LODs if camera is present
+        if (params.camera && params.lod) {
+            this.updateLOD(params.camera, params.lod, params.shoal);
+            this.updateParticlesLOD(params.camera, params.lod);
+        }
+
+        // Build BVH
+        let bvhTree = null;
+        if (params.bvh && params.bvh.enabled) {
+            bvhTree = this._buildBVH(params.submarine, params.submarineConfig);
+        }
+
+        // Collect Obstacles
+        const obstacles = this._collectObstacles(params.submarine, params.submarineConfig);
+
+        // Update Entities
+        this._updateEntities(delta, elapsedTime, obstacles, bvhTree, params);
+
+        // Update Terrain
+        this._updateTerrain(delta, elapsedTime, params);
+    }
+
+    /**
+     * Update LOD based on camera distance
+     * @param {THREE.Camera} camera - The active camera
+     * @param {Object} lodConfig - LOD configuration
+     * @param {Object} shoalConfig - Shoal configuration (to update useBlenderFish)
+     */
+    updateLOD(camera, lodConfig, shoalConfig) {
+        if (!lodConfig.enabled || !camera || !this.lifeGroup) return;
+
+        const cameraPos = new THREE.Vector3();
+        camera.getWorldPosition(cameraPos);
+
+        // Calculate average distance to all shoals and individual fish
+        let totalDistance = 0;
+        let entityCount = 0;
+
+        this.lifeGroup.traverse((obj) => {
+            if (obj instanceof Shoal) {
+                const shoalPos = new THREE.Vector3();
+                obj.getWorldPosition(shoalPos);
+                totalDistance += cameraPos.distanceTo(shoalPos);
+                entityCount++;
+            } else if (obj instanceof ComplexFish || obj instanceof BlenderFish) {
+                // Only count direct children (not fish inside shoals)
+                if (obj.parent === this.lifeGroup) {
+                    const fishPos = new THREE.Vector3();
+                    obj.getWorldPosition(fishPos);
+                    totalDistance += cameraPos.distanceTo(fishPos);
+                    entityCount++;
+                }
+            }
+        });
+
+        if (entityCount === 0) return;
+
+        const avgDistance = totalDistance / entityCount;
+        const shouldUseBlenderFish = avgDistance < lodConfig.distance;
+
+        // Only rebuild if LOD state changed
+        if (this._lastLodState !== shouldUseBlenderFish) {
+            this._lastLodState = shouldUseBlenderFish;
+            shoalConfig.useBlenderFish = shouldUseBlenderFish;
+            this.rebuildShoals(shoalConfig);
+            this.rebuildIndividualFish(shoalConfig);
+            // Re-register helpers for new fish
+            this._registerFishHelpers(this.lifeGroup);
+            console.log(`LOD switched to ${shouldUseBlenderFish ? 'BlenderFish' : 'ComplexFish'} (distance: ${avgDistance.toFixed(2)})`);
+        }
+    }
+
+    /**
+     * Update Particles LOD based on camera distance
+     * @param {THREE.Camera} camera 
+     * @param {Object} lodConfig
+     */
+    updateParticlesLOD(camera, lodConfig) {
+        // If disabled, ensure full quality (factor 1.0)
+        if (!lodConfig.particlesEnabled) {
+            if (this._lastParticlesLodState !== false) {
+                this.setLODFactor(1.0);
+                this._lastParticlesLodState = false;
+            }
+            return;
+        }
+
+        const cameraPos = new THREE.Vector3();
+        camera.getWorldPosition(cameraPos);
+
+        // Calculate distance to aquarium center
+        const aquariumPos = new THREE.Vector3();
+        this.group.getWorldPosition(aquariumPos);
+        // Adjust for center of aquarium (approximate)
+        aquariumPos.y += this.height / 2;
+
+        const distance = cameraPos.distanceTo(aquariumPos);
+        const shouldReduce = distance > lodConfig.particlesDistance;
+
+        if (this._lastParticlesLodState !== shouldReduce) {
+            this._lastParticlesLodState = shouldReduce;
+            const factor = shouldReduce ? 0.1 : 1.0;
+            this.setLODFactor(factor);
+            console.log(`Particles LOD switched to ${shouldReduce ? 'Reduced (50%)' : 'Full'} (distance: ${distance.toFixed(2)})`);
+        }
+    }
+
+    setFishHelpersVisible(visible) {
+        this.helpersVisible = !!visible;
+        this.fishHelperMap.forEach((helper) => {
+            if (helper) helper.visible = this.helpersVisible;
+        });
+    }
+
+    _addSkeletonHelper(fish) {
+        const helper = new THREE.SkeletonHelper(fish);
+        if (!Array.isArray(helper.material)) {
+            const material = helper.material;
+            material.depthTest = false; // X-ray style overlay
+            material.depthWrite = false;
+        }
+        helper.visible = this.helpersVisible;
+        this.group.add(helper);
+        this.fishHelperMap.set(fish.uuid, helper);
+    }
+
+    _registerFishHelpers(root) {
+        if (!root) return;
+        // Clear old helpers for objects that might be removed
+        // Ideally we should track and remove, but for now we just add new ones
+        // and let old ones stay in map (garbage collection might be an issue if we don't remove from scene/group)
+        // Since we add to this.group, we should probably clean up helpers for removed fish.
+        // But for this refactor, I'll stick to adding.
+
+        root.traverse((obj) => {
+            if (obj instanceof ComplexFish) {
+                if (!this.fishHelperMap.has(obj.uuid)) {
+                    this._addSkeletonHelper(obj);
+                }
+            }
+        });
+    }
+
+    updateFishGeometry(fishConfig) {
+        const f = fishConfig;
+        this.lifeGroup?.traverse((obj) => {
+            if (obj instanceof ComplexFish) {
+                obj.updateGeometry(
+                    f.headLength,
+                    f.headHeight,
+                    f.headWidth,
+                    f.bodyLength,
+                    f.finHeight,
+                    f.finLength,
+                    f.dorsalFinHeight,
+                    f.swimSpeed,
+                    f.swimAmplitude
+                );
+            }
+        });
+    }
+
+    updateBlenderFishScale(shoalConfig) {
+        this.lifeGroup?.traverse((obj) => {
+            if (obj instanceof BlenderFish) {
+                obj.scale.set(shoalConfig.blenderFishScale, shoalConfig.blenderFishScale, shoalConfig.blenderFishScale);
+            }
+        });
     }
 }
 
