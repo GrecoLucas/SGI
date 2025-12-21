@@ -62,6 +62,11 @@ export class SandPuff extends THREE.Points {
                     
                     // Point size with distance attenuation
                     gl_PointSize = uSize * (300.0 / -mvPosition.z);
+                    
+                    // Hide dead particles
+                    if (life >= uLifetime) {
+                        gl_PointSize = 0.0;
+                    }
                 }
             `,
             fragmentShader: `
