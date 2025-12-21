@@ -94,16 +94,30 @@ class App {
     }
 
     onPointerDown(event) {
-        // If raycasting is disabled via GUI/Contents, do nothing
-        if (!this.contents || this.contents.config.raycasting.enabled === false) {
-            return;
-        }
-
         // Calculate mouse position in normalized device coordinates
         this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
         this.raycaster.setFromCamera(this.mouse, this.cameraManager.activeCamera);
+
+        // Always check for terrain clicks for sand puff effect (separate from object selection)
+        if (this.contents && this.contents.aquarium && this.contents.aquarium.terrain) {
+            const terrainMesh = this.contents.aquarium.terrain.mesh;
+            if (terrainMesh) {
+                const terrainIntersects = this.raycaster.intersectObject(terrainMesh, false);
+                if (terrainIntersects.length > 0) {
+                    const hitPoint = terrainIntersects[0].point;
+                    // Spawn sand puff at the hit location
+                    this.contents.aquarium.spawnSandPuff(hitPoint);
+                    // Don't return - still allow object selection to work
+                }
+            }
+        }
+
+        // If raycasting is disabled via GUI/Contents, skip object selection
+        if (!this.contents || this.contents.config.raycasting.enabled === false) {
+            return;
+        }
 
         let intersects = [];
         if (this.contents && this.contents.config.bvh.enabled && this.contents.bvh && this.contents.bvh.root) {

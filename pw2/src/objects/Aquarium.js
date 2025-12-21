@@ -8,6 +8,7 @@ import { ComplexFish } from './life/ComplexFish.js';
 import { Jellyfish } from './life/Jellyfish.js';
 import Shoal from './life/Shoal.js';
 import { MarineSnow } from './MarineSnow.js';
+import { SandPuff } from './SandPuff.js';
 import { Terrain } from './Terrain.js';
 import { Water } from './Water.js';
 
@@ -57,6 +58,11 @@ class Aquarium {
 
         // LOD Factor for particles
         this._lodFactor = 1.0;
+
+        // Sand Puff particle effects
+        this.sandPuffs = [];
+        this.sandPuffTexture = null;
+        this._loadSandPuffTexture();
 
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
@@ -284,6 +290,71 @@ class Aquarium {
         this.bubbleSystem.acceleration = 0.8 * this._bubblesSpeed;
 
         this.group.add(this.bubbleSystem);
+    }
+
+    _loadSandPuffTexture() {
+        // Load sand texture for sand puff particles
+        const loader = new THREE.TextureLoader();
+        loader.load('./src/assets/textures/sand.jpg', (texture) => {
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            this.sandPuffTexture = texture;
+        });
+    }
+
+    /**
+     * Spawn a sand puff effect at the given world position
+     * @param {THREE.Vector3} worldPosition - The world position where the puff spawns
+     */
+    spawnSandPuff(worldPosition) {
+        if (!this.sandPuffTexture) {
+            console.warn('SandPuff texture not loaded yet');
+            return;
+        }
+
+        // Convert world position to local position relative to aquarium group
+        const localPosition = worldPosition.clone();
+        this.group.worldToLocal(localPosition);
+
+        // Create sand puff with configuration
+        const sandPuff = new SandPuff(localPosition, this.sandPuffTexture, {
+            count: 100,              // Number of particles
+            radius: 1.5,             // Spread radius
+            initialSpeed: 2.0,       // Initial upward speed (slow)
+            gravity: -0.8,           // Slow gravity for underwater feel
+            lifetime: 5.0,           // Particle lifetime
+            particleSize: 0.12,      // Particle size
+            oscillationStrength: 0.4, // Drift oscillation
+            oscillationFreq: 2.0     // Oscillation frequency
+        });
+
+        this.group.add(sandPuff);
+        this.sandPuffs.push(sandPuff);
+    }
+
+    /**
+     * Update all active sand puffs and remove completed ones
+     * @param {number} delta - Time since last frame
+     */
+    _updateSandPuffs(delta) {
+        // Get terrain height function for collision detection
+        const getHeightAt = this.terrain ? (x, z) => {
+            // Convert to terrain local coords and get height
+            return this.terrain.getHeightAt(x, z) + this.thickness;
+        } : null;
+
+        // Update each sand puff
+        for (let i = this.sandPuffs.length - 1; i >= 0; i--) {
+            const puff = this.sandPuffs[i];
+            puff.update(delta, getHeightAt);
+
+            // Remove completed puffs
+            if (puff.isComplete()) {
+                this.group.remove(puff);
+                puff.dispose();
+                this.sandPuffs.splice(i, 1);
+            }
+        }
     }
 
     buildMarineSnow() {
@@ -849,7 +920,10 @@ class Aquarium {
             this.bubbleSystem.update(delta, elapsedTime);
         }
 
-        // 8. Update Helpers
+        // 8. Update Sand Puffs
+        this._updateSandPuffs(delta);
+
+        // 9. Update Helpers
         this._registerFishHelpers();
     }
 }

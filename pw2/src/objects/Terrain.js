@@ -33,6 +33,8 @@ class Terrain {
         this.mesh.receiveShadow = true;
         this.mesh.rotation.x = -Math.PI / 2;
         this.mesh.receiveShadow = true;
+        this.mesh.name = 'TerrainMesh';
+        this.mesh.userData.isTerrain = true;
         this.group.add(this.mesh);
 
         this.buildTerrain();
