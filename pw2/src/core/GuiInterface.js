@@ -98,27 +98,7 @@ class GuiInterface {
             }
         });
 
-        const marineSnow = aquariumFolder.addFolder('Marine Snow');
-        marineSnow.add(this.contents.aquarium, 'marineSnowEnabled').name('enabled');
-        marineSnow.add(this.contents.aquarium, 'marineSnowCount', 0, 10000, 100).name('count');
-        marineSnow.add(this.contents.aquarium, 'marineSnowSize', 0.1, 2.0, 0.1).name('size');
-        marineSnow.add(this.contents.aquarium, 'marineSnowSpeed', 0.1, 5.0, 0.1).name('speed');
-        marineSnow.addColor(this.contents.aquarium, 'marineSnowColor').name('color');
-        marineSnow.close();
 
-        const bubbles = aquariumFolder.addFolder('Bubbles');
-        bubbles.add(this.contents.aquarium, 'bubblesEnabled').name('enabled');
-        bubbles.add(this.contents.aquarium, 'bubblesCount', 0, 1000, 10).name('count');
-        bubbles.add(this.contents.aquarium, 'bubblesSpeed', 0.1, 5.0, 0.1).name('speed');
-        bubbles.addColor(this.contents.aquarium, 'bubblesColor').name('color');
-
-        bubbles.add(this.contents.aquarium, 'bubblesSpawnCount', 1, 20, 1).name('spawn count');
-        bubbles.add(this.contents.aquarium, 'bubblesSize', 0.1, 5.0, 0.1).name('size');
-        bubbles.add(this.contents.aquarium, 'bubblesOpacity', 0.0, 1.0, 0.01).name('opacity');
-        bubbles.add(this.contents.aquarium, 'bubblesWobbleStrength', 0.0, 3.0, 0.1).name('wobble strength');
-        bubbles.add(this.contents.aquarium, 'bubblesLifespanVariation', 0.0, 1.0, 0.01).name('lifespan variation');
-
-        bubbles.close();
 
         aquariumFolder.close();
     }
@@ -674,6 +654,52 @@ class GuiInterface {
         lodFolder.close();
     }
 
+    particlesFolder() {
+        const particlesFolder = this.datgui.addFolder('Particles');
+
+        // LOD Controls
+        const lodFolder = particlesFolder.addFolder('LOD');
+        lodFolder.add(this.contents, 'particlesLodEnabled').name('enabled').onChange((v) => {
+            if (!v) {
+                // Reset to full quality immediately when disabled
+                this.contents._lastParticlesLodState = null;
+                if (this.contents.aquarium) {
+                    this.contents.aquarium.setLODFactor(1.0);
+                }
+            }
+        });
+        lodFolder.add(this.contents, 'particlesLodDistance', 10, 200, 1).name('distance').onChange(() => {
+            // Force re-evaluation
+            this.contents._lastParticlesLodState = null;
+        });
+        lodFolder.open();
+
+        // Marine Snow
+        const marineSnow = particlesFolder.addFolder('Marine Snow');
+        marineSnow.add(this.contents.aquarium, 'marineSnowEnabled').name('enabled');
+        marineSnow.add(this.contents.aquarium, 'marineSnowCount', 0, 10000, 100).name('count');
+        marineSnow.add(this.contents.aquarium, 'marineSnowSize', 0.1, 2.0, 0.1).name('size');
+        marineSnow.add(this.contents.aquarium, 'marineSnowSpeed', 0.1, 5.0, 0.1).name('speed');
+        marineSnow.addColor(this.contents.aquarium, 'marineSnowColor').name('color');
+        marineSnow.close();
+
+        // Bubbles
+        const bubbles = particlesFolder.addFolder('Bubbles');
+        bubbles.add(this.contents.aquarium, 'bubblesEnabled').name('enabled');
+        bubbles.add(this.contents.aquarium, 'bubblesCount', 0, 1000, 10).name('count');
+        bubbles.add(this.contents.aquarium, 'bubblesSpeed', 0.1, 5.0, 0.1).name('speed');
+        bubbles.addColor(this.contents.aquarium, 'bubblesColor').name('color');
+
+        bubbles.add(this.contents.aquarium, 'bubblesSpawnCount', 1, 20, 1).name('spawn count');
+        bubbles.add(this.contents.aquarium, 'bubblesSize', 0.1, 5.0, 0.1).name('size');
+        bubbles.add(this.contents.aquarium, 'bubblesOpacity', 0.0, 1.0, 0.01).name('opacity');
+        bubbles.add(this.contents.aquarium, 'bubblesWobbleStrength', 0.0, 3.0, 0.1).name('wobble strength');
+        bubbles.add(this.contents.aquarium, 'bubblesLifespanVariation', 0.0, 1.0, 0.01).name('lifespan variation');
+        bubbles.close();
+
+        particlesFolder.close();
+    }
+
 
     /**
      * Initialize the gui interface
@@ -683,6 +709,7 @@ class GuiInterface {
         this.cameraFolder()
 
         this.aquariumFolder()
+        this.particlesFolder()
         this.terrainFolder()
         this.lightFolder()
         this.renderingFolder()

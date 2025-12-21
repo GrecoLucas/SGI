@@ -102,10 +102,14 @@ class Contents {
         this.useBlenderFish = false;
         this.blenderFishScale = 3.55;
 
-        // LOD (Level of Detail) parameters
         this.lodEnabled = false;
         this.lodDistance = 35.0; // Distance threshold for switching
         this._lastLodState = null; // Track last LOD state to avoid unnecessary updates
+
+        // Particles LOD parameters
+        this.particlesLodEnabled = false;
+        this.particlesLodDistance = 60.0;
+        this._lastParticlesLodState = null; // null: unknown, true: reduced, false: full
 
         // Avoidance parameters
         this.submarineAvoidanceRadius = 2.0;
@@ -451,6 +455,42 @@ class Contents {
     }
 
     /**
+     * Update Particles LOD based on camera distance
+     * @param {THREE.Camera} camera 
+     */
+    updateParticlesLOD(camera) {
+        if (!this.aquarium) return;
+
+        // If disabled, ensure full quality (factor 1.0)
+        if (!this.particlesLodEnabled) {
+            if (this._lastParticlesLodState !== false) {
+                this.aquarium.setLODFactor(1.0);
+                this._lastParticlesLodState = false;
+            }
+            return;
+        }
+
+        const cameraPos = new THREE.Vector3();
+        camera.getWorldPosition(cameraPos);
+
+        // Calculate distance to aquarium center
+        const aquariumPos = new THREE.Vector3();
+        this.aquarium.object3D.getWorldPosition(aquariumPos);
+        // Adjust for center of aquarium (approximate)
+        aquariumPos.y += this.aquarium.height / 2;
+
+        const distance = cameraPos.distanceTo(aquariumPos);
+        const shouldReduce = distance > this.particlesLodDistance;
+
+        if (this._lastParticlesLodState !== shouldReduce) {
+            this._lastParticlesLodState = shouldReduce;
+            const factor = shouldReduce ? 0.1 : 1.0;
+            this.aquarium.setLODFactor(factor);
+            console.log(`Particles LOD switched to ${shouldReduce ? 'Reduced (50%)' : 'Full'} (distance: ${distance.toFixed(2)})`);
+        }
+    }
+
+    /**
      * Rebuild individual fish (not in shoals) with the new fish type
      */
     rebuildIndividualFish() {
@@ -604,6 +644,7 @@ class Contents {
         // Update LOD based on camera distance (before updating entities)
         if (this.app && this.app.cameraManager && this.app.cameraManager.activeCamera) {
             this.updateLOD(this.app.cameraManager.activeCamera);
+            this.updateParticlesLOD(this.app.cameraManager.activeCamera);
         }
 
         if (this.visualizeRaycasting) {

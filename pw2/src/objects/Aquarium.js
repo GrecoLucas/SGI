@@ -46,6 +46,9 @@ class Aquarium {
         this._bubblesWobbleStrength = 3.0;
         this._bubblesLifespanVariation = 0.3;
 
+        // LOD Factor for particles
+        this._lodFactor = 1.0;
+
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
         this._waterOpacity = 0.4;
@@ -180,7 +183,7 @@ class Aquarium {
     set marineSnowCount(val) {
         this._marineSnowCount = val;
         if (this.marineSnow) {
-            this.marineSnow.setCount(val);
+            this.marineSnow.setCount(Math.floor(val * this._lodFactor));
         }
     }
 
@@ -327,7 +330,8 @@ class Aquarium {
 
         const spawnPoints = this.generateSpawnPoints(this._bubblesSpawnCount);
 
-        this.bubbleSystem = new BubbleSystem(spawnPoints, this._bubblesCount, texture);
+        const effectiveCount = Math.floor(this._bubblesCount * this._lodFactor);
+        this.bubbleSystem = new BubbleSystem(spawnPoints, effectiveCount, texture);
         this.bubbleSystem.visible = this._bubblesEnabled;
         this.bubbleSystem.material.uniforms.uColor.value.set(this._bubblesColor);
         this.bubbleSystem.setSize(this._bubblesSize);
@@ -344,7 +348,8 @@ class Aquarium {
         if (!inner) return;
 
         // Create Marine Snow
-        this.marineSnow = new MarineSnow(this._marineSnowCount, {
+        const effectiveCount = Math.floor(this._marineSnowCount * this._lodFactor);
+        this.marineSnow = new MarineSnow(effectiveCount, {
             width: inner.innerWidth,
             height: inner.waterHeight,
             depth: inner.innerDepth
@@ -616,6 +621,22 @@ class Aquarium {
         }
         if (this.bubbleSystem) {
             this.bubbleSystem.update(delta);
+        }
+    }
+
+    setLODFactor(factor) {
+        if (this._lodFactor === factor) return;
+        this._lodFactor = factor;
+
+        // Update Marine Snow
+        if (this.marineSnow) {
+            this.marineSnow.setCount(Math.floor(this._marineSnowCount * this._lodFactor));
+        }
+
+        // Update Bubbles (Rebuild required)
+        if (this.bubbleSystem) {
+            this.group.remove(this.bubbleSystem);
+            this.buildBubbleSystem();
         }
     }
 }
