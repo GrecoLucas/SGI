@@ -95,7 +95,7 @@ class App {
 
     onPointerDown(event) {
         // If raycasting is disabled via GUI/Contents, do nothing
-        if (!this.contents || this.contents.raycastingEnabled === false) {
+        if (!this.contents || this.contents.config.raycasting.enabled === false) {
             return;
         }
 
@@ -106,7 +106,7 @@ class App {
         this.raycaster.setFromCamera(this.mouse, this.cameraManager.activeCamera);
 
         let intersects = [];
-        if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+        if (this.contents && this.contents.config.bvh.enabled && this.contents.bvh && this.contents.bvh.root) {
             // Use BVH for picking
             intersects = this.contents.bvh.raycast(this.raycaster);
         } else {
@@ -121,7 +121,7 @@ class App {
 
             let hitObject = null;
 
-            if (this.contents && this.contents.useBVH && this.contents.bvh && this.contents.bvh.root) {
+            if (this.contents && this.contents.config.bvh.enabled && this.contents.bvh && this.contents.bvh.root) {
                 // BVH returns the object directly (e.g. ComplexFish instance)
                 if (intersects.length > 0) {
                     hitObject = intersects[0].object;
