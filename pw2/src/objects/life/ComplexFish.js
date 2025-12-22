@@ -507,61 +507,6 @@ export default class ComplexFish extends THREE.Object3D {
         // Animate bone3 (tail) - more extreme movement
         this.bones[3].rotation.y = Math.sin(swimArg + Math.PI) * this.swimAmplitude * 1.5;
     }
-
-    /**
-     * Resolve collision with a solid obstacle (like the submarine)
-     * "Pushes" the fish out of the obstacle if it's inside.
-     * @param {THREE.Object3D} obstacle 
-     */
-    resolveCollision(obstacle) {
-        if (!obstacle) return;
-
-        // Check if obstacle has a bounding box method
-        let box = null;
-        if (typeof obstacle.getWorldBoundingBox === 'function') {
-            box = obstacle.getWorldBoundingBox();
-        } else {
-            // Fallback: compute AABB
-            box = new THREE.Box3().setFromObject(obstacle);
-        }
-
-        if (!box) return;
-
-        // Check if fish is inside
-        if (box.containsPoint(this.position)) {
-            // Find nearest face to exit
-            const p = this.position;
-            const min = box.min;
-            const max = box.max;
-
-            // Distances to each face
-            const dxMin = Math.abs(p.x - min.x);
-            const dxMax = Math.abs(p.x - max.x);
-            const dyMin = Math.abs(p.y - min.y);
-            const dyMax = Math.abs(p.y - max.y);
-            const dzMin = Math.abs(p.z - min.z);
-            const dzMax = Math.abs(p.z - max.z);
-
-            // Find minimum penetration
-            const minPenetration = Math.min(dxMin, dxMax, dyMin, dyMax, dzMin, dzMax);
-
-            // Push out
-            const push = new THREE.Vector3();
-            const margin = 0.5; // Push a bit extra
-
-            if (minPenetration === dxMin) push.x = -(dxMin + margin);
-            else if (minPenetration === dxMax) push.x = (dxMax + margin);
-            else if (minPenetration === dyMin) push.y = -(dyMin + margin);
-            else if (minPenetration === dyMax) push.y = (dyMax + margin);
-            else if (minPenetration === dzMin) push.z = -(dzMin + margin);
-            else if (minPenetration === dzMax) push.z = (dzMax + margin);
-
-            this.position.add(push);
-
-            // Also kill velocity into the wall to prevent sticking
-            // Simple way: reflect or zero out. Let's just nudge for now.
-        }
-    }
 }
 
 export { ComplexFish };

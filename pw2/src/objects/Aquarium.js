@@ -33,15 +33,8 @@ class Aquarium {
         this._lastLodState = false;
         this._lastParticlesLodState = false;
 
-        // Collision Helpers
-        this.collisionHelpersGroup = new THREE.Group();
-        this.group.add(this.collisionHelpersGroup);
-        this.collisionHelpersGroup.visible = false;
-        this.collisionsEnabled = true;
-
         // texture helper
         this.textureHelper = textureHelper;
-
 
         // Marine Snow
         this.marineSnow = null;
@@ -717,33 +710,6 @@ class Aquarium {
     _updateEntities(delta, elapsedTime, config) {
         const obstacles = this._collectObstacles();
 
-        // Update Submarine if present (handle collisions)
-        if (config.submarine && typeof config.submarine.update === 'function') {
-            // Pass aquarium boundaries to submarine for collision detection
-            // IMPORTANT: Submarine is in World Space, but Aquarium bounds are Local to Aquarium.
-            // We need to convert Aquarium bounds to World Space.
-            // Since Aquarium is at this.group.position, we add that offset.
-
-            const inner = this.getInnerDimensions();
-            if (inner && this.collisionsEnabled) {
-                // Local bounds
-                const minLocal = new THREE.Vector3(-inner.innerWidth / 2, this.thickness, -inner.innerDepth / 2);
-                const maxLocal = new THREE.Vector3(inner.innerWidth / 2, this.thickness + inner.waterHeight, inner.innerDepth / 2);
-
-                // World bounds (assuming no rotation/scale for now, or just position offset)
-                const worldOffset = this.group.position;
-
-                const bounds = {
-                    min: minLocal.clone().add(worldOffset),
-                    max: maxLocal.clone().add(worldOffset)
-                };
-
-                config.submarine.userData.bounds = bounds;
-            } else {
-                config.submarine.userData.bounds = null;
-            }
-        }
-
         if (this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
                 // Update Fish/Shoals
@@ -753,13 +719,6 @@ class Aquarium {
                     obj.update(delta, elapsedTime, obstacles, config.bvh.enabled ? this.bvh : null);
                 }
 
-                // Hard collision resolution for fish vs submarine
-                if (this.collisionsEnabled && config.submarine && (obj instanceof ComplexFish || obj instanceof BlenderFish)) {
-                    if (typeof obj.resolveCollision === 'function') {
-                        obj.resolveCollision(config.submarine);
-                    }
-                }
-
                 // Update Jellyfish
                 if (obj instanceof Jellyfish) {
                     obj.spinEnabled = config.jellyfish.spinEnabled;
@@ -767,58 +726,6 @@ class Aquarium {
                     obj.avoidanceRadius = config.jellyfish.avoidanceRadius;
                 }
             });
-        }
-    }
-
-    setFishCollisionHelpersVisible(visible) {
-        if (this.lifeGroup) {
-            this.lifeGroup.traverse((obj) => {
-                if (obj instanceof ComplexFish || obj instanceof BlenderFish) {
-                    // Check if helper already exists
-                    let helper = obj.children.find(c => c.userData.isCollisionHelper);
-
-                    if (visible) {
-                        if (!helper) {
-                            // Create helper
-                            const box = new THREE.Box3().setFromObject(obj);
-                            const size = new THREE.Vector3();
-                            box.getSize(size);
-
-                            const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
-                            const material = new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: true });
-                            helper = new THREE.Mesh(geometry, material);
-                            helper.userData.isCollisionHelper = true;
-                            obj.add(helper);
-                        }
-                        helper.visible = true;
-                    } else {
-                        if (helper) {
-                            helper.visible = false;
-                        }
-                    }
-                }
-            });
-        }
-    }
-
-    setGroundCollisionHelperVisible(visible) {
-        if (this.terrain && this.terrain.group) {
-            let helper = this.collisionHelpersGroup.children.find(c => c.userData.isGroundCollisionHelper);
-            if (visible) {
-                if (!helper) {
-                    // Terrain bounds
-                    if (this.terrain.mesh) {
-                        const box = new THREE.Box3().setFromObject(this.terrain.mesh);
-                        const helperObj = new THREE.Box3Helper(box, 0xffff00);
-                        helperObj.userData.isGroundCollisionHelper = true;
-                        this.collisionHelpersGroup.add(helperObj);
-                        helper = helperObj;
-                    }
-                }
-                if (helper) helper.visible = true;
-            } else {
-                if (helper) helper.visible = false;
-            }
         }
     }
 
@@ -885,7 +792,50 @@ class Aquarium {
         }
     }
 
+    setFishHelpersVisible(visible) {
+        this.helpersVisible = visible;
+        if (this.lifeGroup) {
+            this.lifeGroup.traverse((obj) => {
+                if (obj instanceof ComplexFish) {
+                    // If we have a helper for this fish, toggle it
+                    if (this.fishHelperMap.has(obj.id)) {
+                        this.fishHelperMap.get(obj.id).visible = visible;
+                    } else if (visible) {
+                        // Create helper if it doesn't exist and we want it visible
+                        this._addSkeletonHelper(obj);
+                    }
+                }
+            });
+        }
+    }
 
+    _addSkeletonHelper(fish) {
+        const mesh = fish.children.find(c => c instanceof THREE.SkinnedMesh);
+        if (mesh) {
+            const helper = new THREE.SkeletonHelper(mesh);
+            helper.visible = this.helpersVisible;
+            this.group.add(helper);
+            this.fishHelperMap.set(fish.id, helper);
+        }
+    }
+
+    _registerFishHelpers() {
+        // Clean up invalid helpers
+        for (const [id, helper] of this.fishHelperMap.entries()) {
+            if (!helper.parent) {
+                this.fishHelperMap.delete(id);
+            }
+        }
+
+        // Register new ones if needed
+        if (this.helpersVisible && this.lifeGroup) {
+            this.lifeGroup.traverse((obj) => {
+                if (obj instanceof ComplexFish && !this.fishHelperMap.has(obj.id)) {
+                    this._addSkeletonHelper(obj);
+                }
+            });
+        }
+    }
 
     updateFishGeometry(fishConfig) {
         if (!this.lifeGroup) return;
@@ -995,7 +945,8 @@ class Aquarium {
         // 8. Update Sand Puffs
         this._updateSandPuffs(delta);
 
-
+        // 9. Update Helpers
+        this._registerFishHelpers();
     }
 }
 
