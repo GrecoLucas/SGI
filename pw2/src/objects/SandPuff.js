@@ -24,14 +24,14 @@ export class SandPuff extends THREE.Points {
             // Random direction in hemisphere (upward)
             const angle = Math.random() * Math.PI * 2;          // Random angle around Y axis
             const elevation = Math.random() * Math.PI * 0.4;     // 0 to ~70 degrees up
-            
+
             const speed = initialSpeed * (0.5 + Math.random() * 0.5);  // Variable speed
-            
+
             // Convert to velocity vector
             const vx = Math.cos(angle) * Math.sin(elevation) * speed;
             const vy = Math.cos(elevation) * speed;               // Upward component
             const vz = Math.sin(angle) * Math.sin(elevation) * speed;
-            
+
             velocities.push(vx, vy, vz);
             lives.push(0);  // All start alive
         }
@@ -55,6 +55,7 @@ export class SandPuff extends THREE.Points {
                 void main() {
                     // Calculate alpha based on lifetime (fade out as life increases)
                     vAlpha = 1.0 - (life / uLifetime);
+                    vAlpha = clamp(vAlpha, 0.0, 1.0);
                     
                     // Standard vertex transformation
                     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
@@ -66,6 +67,7 @@ export class SandPuff extends THREE.Points {
                     // Hide dead particles
                     if (life >= uLifetime) {
                         gl_PointSize = 0.0;
+                        gl_Position = vec4(2.0, 2.0, 2.0, 0.0); // Move out of clip space
                     }
                 }
             `,
@@ -74,6 +76,8 @@ export class SandPuff extends THREE.Points {
                 varying float vAlpha;
                 
                 void main() {
+                    if (vAlpha <= 0.01) discard;
+
                     // Create circular particle
                     float dist = length(gl_PointCoord - vec2(0.5));
                     if (dist > 0.5) discard;  // Discard pixels outside circle
@@ -110,11 +114,11 @@ export class SandPuff extends THREE.Points {
 
         for (let i = 0; i < this.count; i++) {
             const i3 = i * 3;
-            
+
             // Update lifetime
             lives[i] += delta;
             if (lives[i] >= this.lifetime) continue;  // Particle is dead
-            
+
             anyAlive = true;
 
             // Apply gravity to velocity
@@ -127,7 +131,7 @@ export class SandPuff extends THREE.Points {
 
             // Check terrain collision
             const terrainHeight = getHeightAt ? getHeightAt(positions[i3], positions[i3 + 2]) : this.groundY;
-            
+
             if (positions[i3 + 1] <= terrainHeight) {
                 positions[i3 + 1] = terrainHeight;  // Stop at ground
                 this.velocities[i3 + 1] = 0;        // Stop vertical movement

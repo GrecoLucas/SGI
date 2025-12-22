@@ -658,6 +658,15 @@ class GuiInterface {
         bubbles.add(this.contents.aquarium, 'bubblesLifespanVariation', 0.0, 1.0, 0.01).name('lifespan variation');
         bubbles.close();
 
+        // Sand Puffs
+        const sandPuffs = particlesFolder.addFolder('Sand Puffs');
+        sandPuffs.add(this.contents.aquarium, 'sandPuffCount', 10, 500, 10).name('particle count');
+        sandPuffs.add(this.contents.aquarium, 'sandPuffSpeed', 0.1, 10.0, 0.1).name('initial speed');
+        sandPuffs.add(this.contents.aquarium, 'sandPuffGravity', -5.0, 0.0, 0.1).name('gravity');
+        sandPuffs.add(this.contents.aquarium, 'sandPuffLifetime', 0.1, 10.0, 0.1).name('lifetime');
+        sandPuffs.add(this.contents.aquarium, 'sandPuffSize', 0.01, 0.5, 0.01).name('particle size');
+        sandPuffs.close();
+
         particlesFolder.close();
     }
 

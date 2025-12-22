@@ -63,6 +63,11 @@ class Aquarium {
         this.sandPuffs = [];
         this.sandPuffTexture = null;
         this._loadSandPuffTexture();
+        this._sandPuffCount = 100;
+        this._sandPuffSpeed = 2.0;
+        this._sandPuffGravity = -0.8;
+        this._sandPuffLifetime = 5.0;
+        this._sandPuffSize = 0.12;
 
         // Internal variables
         this._waterColor = new THREE.Color(0x4a9dbf);
@@ -250,6 +255,23 @@ class Aquarium {
         }
     }
 
+    // --- SAND PUFF GETTERS/SETTERS ---
+
+    get sandPuffCount() { return this._sandPuffCount; }
+    set sandPuffCount(val) { this._sandPuffCount = val; }
+
+    get sandPuffSpeed() { return this._sandPuffSpeed; }
+    set sandPuffSpeed(val) { this._sandPuffSpeed = val; }
+
+    get sandPuffGravity() { return this._sandPuffGravity; }
+    set sandPuffGravity(val) { this._sandPuffGravity = val; }
+
+    get sandPuffLifetime() { return this._sandPuffLifetime; }
+    set sandPuffLifetime(val) { this._sandPuffLifetime = val; }
+
+    get sandPuffSize() { return this._sandPuffSize; }
+    set sandPuffSize(val) { this._sandPuffSize = val; }
+
     generateSpawnPoints(count) {
         const points = [];
         const inner = this.getInnerDimensions();
@@ -318,12 +340,12 @@ class Aquarium {
 
         // Create sand puff with configuration
         const sandPuff = new SandPuff(localPosition, this.sandPuffTexture, {
-            count: 100,              // Number of particles
+            count: this._sandPuffCount,              // Number of particles
             radius: 1.5,             // Spread radius
-            initialSpeed: 2.0,       // Initial upward speed (slow)
-            gravity: -0.8,           // Slow gravity for underwater feel
-            lifetime: 5.0,           // Particle lifetime
-            particleSize: 0.12,      // Particle size
+            initialSpeed: this._sandPuffSpeed,       // Initial upward speed (slow)
+            gravity: this._sandPuffGravity,           // Slow gravity for underwater feel
+            lifetime: this._sandPuffLifetime,           // Particle lifetime
+            particleSize: this._sandPuffSize,      // Particle size
             oscillationStrength: 0.4, // Drift oscillation
             oscillationFreq: 2.0     // Oscillation frequency
         });
