@@ -563,9 +563,9 @@ export class Submarine extends THREE.Group {
                 collided = true;
             }
             
-            // Clamp Y (ceiling only - floor is handled by terrain)
-            if (this.position.y > worldMaxY) {
-                this.position.y = worldMaxY;
+            // Clamp Y to water level (ceiling)
+            if (this.position.y > worldMaxY + 5) {
+                this.position.y = worldMaxY + 5;
                 collided = true;
             }
         }
