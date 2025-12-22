@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { GUI } from '../../../lib/jsm/libs/lil-gui.module.min.js';
 import { App } from "./App.js";
 
@@ -671,6 +672,63 @@ class GuiInterface {
     }
 
 
+    collisionFolder() {
+        const collisionFolder = this.datgui.addFolder('Collision');
+
+        const params = {
+            showWallBounds: false,
+            showSubmarineBounds: false,
+            showFishBounds: false,
+            showGroundBounds: false
+        };
+
+        // General Collision Toggle
+        collisionFolder.add(this.contents.aquarium, 'collisionsEnabled').name('collisions enabled');
+
+        // Wall Bounds
+        collisionFolder.add(params, 'showWallBounds').name('show wall bounds').onChange((v) => {
+            if (this.contents.aquarium && this.contents.aquarium.collisionHelpersGroup) {
+                this.contents.aquarium.collisionHelpersGroup.visible = !!v;
+
+                // If we haven't built the wall helpers yet, do it now
+                if (v && this.contents.aquarium.collisionHelpersGroup.children.length === 0) {
+                    const inner = this.contents.aquarium.getInnerDimensions();
+                    if (inner) {
+                        const box = new THREE.Box3(
+                            new THREE.Vector3(-inner.innerWidth / 2, this.contents.aquarium.thickness, -inner.innerDepth / 2),
+                            new THREE.Vector3(inner.innerWidth / 2, this.contents.aquarium.thickness + inner.waterHeight, inner.innerDepth / 2)
+                        );
+                        const helper = new THREE.Box3Helper(box, 0x00ff00);
+                        this.contents.aquarium.collisionHelpersGroup.add(helper);
+                    }
+                }
+            }
+        });
+
+        // Submarine Bounds
+        collisionFolder.add(params, 'showSubmarineBounds').name('show sub bounds').onChange((v) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setCollisionHelperVisible(!!v);
+            }
+        });
+
+        // Fish Bounds
+        collisionFolder.add(params, 'showFishBounds').name('show fish bounds').onChange((v) => {
+            if (this.contents.aquarium) {
+                this.contents.aquarium.setFishCollisionHelpersVisible(!!v);
+            }
+        });
+
+        // Ground Bounds
+        collisionFolder.add(params, 'showGroundBounds').name('show ground bounds').onChange((v) => {
+            if (this.contents.aquarium) {
+                this.contents.aquarium.setGroundCollisionHelperVisible(!!v);
+            }
+        });
+
+        collisionFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -693,6 +751,7 @@ class GuiInterface {
         this.waterFolder()
         this.visibilityFolder()
         this.darkFolder()
+        this.collisionFolder()
     }
 }
 export { GuiInterface };
