@@ -433,8 +433,15 @@ class Aquarium {
         if (!camera) return;
         const inner = this.getInnerDimensions();
         if (!inner) return;
-        const localCameraPos = camera.position.clone();
+        
+        // Get camera world position (important for submarine camera which is parented)
+        const cameraWorldPos = new THREE.Vector3();
+        camera.getWorldPosition(cameraWorldPos);
+        
+        // Convert to aquarium local space
+        const localCameraPos = cameraWorldPos.clone();
         this.group.worldToLocal(localCameraPos);
+        
         const isInside = (
             Math.abs(localCameraPos.x) < inner.innerWidth / 2 &&
             localCameraPos.y > this.thickness &&
@@ -680,18 +687,29 @@ class Aquarium {
         });
     }
 
-    _buildBVH() {
+    _buildBVH(config) {
         if (!this.bvh) return;
-        this.bvh.clear();
-
-        // Add all entities to BVH
+        
+        // Collect all entities that need to be indexed in BVH
+        const objects = [];
+        
         if (this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
-                if (obj.constructor.name === 'ComplexFish' || obj.constructor.name === 'BlenderFish' || obj.constructor.name === 'Jellyfish') {
-                    this.bvh.insert(obj);
+                if (obj.constructor.name === 'ComplexFish' || 
+                    obj.constructor.name === 'BlenderFish' || 
+                    obj.constructor.name === 'Jellyfish') {
+                    objects.push(obj);
                 }
             });
         }
+        
+        // Add submarine to BVH if available (for picking and collision detection)
+        if (config && config.submarine) {
+            objects.push(config.submarine);
+        }
+        
+        // Build the BVH tree with all collected objects
+        this.bvh.build(objects);
     }
 
     _collectObstacles() {
@@ -709,6 +727,11 @@ class Aquarium {
 
     _updateEntities(delta, elapsedTime, config) {
         const obstacles = this._collectObstacles();
+        
+        // Add submarine to obstacles so fish can avoid it
+        if (config.submarine) {
+            obstacles.push(config.submarine);
+        }
 
         if (this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
@@ -923,9 +946,14 @@ class Aquarium {
         this.updateLOD(config.camera, config.lod);
         this.updateParticlesLOD(config.camera, config.lod);
 
-        // 4. Build BVH for collision detection
+        // 4. Build BVH for collision detection (throttled to avoid performance issues)
         if (config.bvh.enabled) {
-            this._buildBVH();
+            this._bvhRebuildTimer = (this._bvhRebuildTimer || 0) + delta;
+            // Rebuild BVH every 100ms instead of every frame
+            if (this._bvhRebuildTimer >= 0.1) {
+                this._buildBVH(config);
+                this._bvhRebuildTimer = 0;
+            }
         }
 
         // 5. Update Entities (Fish, Jellyfish, etc.)

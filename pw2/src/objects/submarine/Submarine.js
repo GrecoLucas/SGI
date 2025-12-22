@@ -102,11 +102,12 @@ export class Submarine extends THREE.Group {
                         node.castShadow = true;
                         node.receiveShadow = true;
 
+                        // Disable fog for submarine materials so it doesn't get foggy
                         if (node.material) {
                             if (Array.isArray(node.material)) {
-                                node.material.forEach(mat => mat.fog = true);
+                                node.material.forEach(mat => mat.fog = false);
                             } else {
-                                node.material.fog = true;
+                                node.material.fog = false;
                             }
                         }
                     }
@@ -387,13 +388,20 @@ export class Submarine extends THREE.Group {
 
     /**
      * Update method for animation and movement
+     * @param {number} deltaTime - Time since last frame
+     * @param {Object} collisionInfo - Optional collision info { terrain, bounds, aquariumPosition }
      */
-    update(deltaTime) {
+    update(deltaTime, collisionInfo = null) {
         if (!deltaTime) return;
 
         if (this.mixer) {
             this.mixer.update(deltaTime);
         }
+
+        // Store previous position for collision rollback
+        const prevX = this.position.x;
+        const prevY = this.position.y;
+        const prevZ = this.position.z;
 
         // Acceleration/deceleration (W/S)
         if (this.keys.w) {
@@ -437,6 +445,11 @@ export class Submarine extends THREE.Group {
         }
         if (this.keys.l) {
             this.position.y -= this.verticalSpeed * deltaTime;
+        }
+
+        // --- Collision Detection ---
+        if (collisionInfo) {
+            this._resolveCollisions(collisionInfo, prevX, prevY, prevZ);
         }
 
         // --- Pitch and Roll Logic ---
@@ -485,6 +498,82 @@ export class Submarine extends THREE.Group {
         // Update Periscope (warning light and camera)
         if (this.periscope && typeof this.periscope.update === 'function') {
             this.periscope.update(deltaTime);
+        }
+    }
+
+    /**
+     * Resolve collisions with terrain and aquarium walls
+     * @param {Object} collisionInfo - { terrain, bounds, aquariumPosition }
+     * @param {number} prevX - Previous X position
+     * @param {number} prevY - Previous Y position  
+     * @param {number} prevZ - Previous Z position
+     */
+    _resolveCollisions(collisionInfo, prevX, prevY, prevZ) {
+        const { terrain, bounds, aquariumPosition } = collisionInfo;
+        
+        // Submarine collision radius
+        const subRadius = this.avoidanceRadius;
+        
+        // Convert submarine position to aquarium local space for terrain/bounds checks
+        const localX = this.position.x - (aquariumPosition?.x || 0);
+        const localY = this.position.y - (aquariumPosition?.y || 0);
+        const localZ = this.position.z - (aquariumPosition?.z || 0);
+        
+        let collided = false;
+        
+        // 1. Check terrain collision (floor)
+        if (terrain && typeof terrain.getHeightAt === 'function') {
+            // Get terrain height at submarine's local XZ position
+            const terrainHeight = terrain.getHeightAt(localX, localZ);
+            // Add aquarium base offset (thickness) and terrain group Y offset
+            const terrainY = (aquariumPosition?.y || 0) + (terrain.group?.position?.y || 0) + terrainHeight;
+            const minY = terrainY + subRadius;
+            
+            if (this.position.y < minY) {
+                this.position.y = minY;
+                collided = true;
+            }
+        }
+        
+        // 2. Check aquarium bounds (walls and ceiling)
+        if (bounds) {
+            const { min, max } = bounds;
+            
+            // Convert bounds to world space
+            const worldMinX = (aquariumPosition?.x || 0) + min.x + subRadius;
+            const worldMaxX = (aquariumPosition?.x || 0) + max.x - subRadius;
+            const worldMinZ = (aquariumPosition?.z || 0) + min.z + subRadius;
+            const worldMaxZ = (aquariumPosition?.z || 0) + max.z - subRadius;
+            const worldMaxY = (aquariumPosition?.y || 0) + max.y - subRadius;
+            
+            // Clamp X
+            if (this.position.x < worldMinX) {
+                this.position.x = worldMinX;
+                collided = true;
+            } else if (this.position.x > worldMaxX) {
+                this.position.x = worldMaxX;
+                collided = true;
+            }
+            
+            // Clamp Z
+            if (this.position.z < worldMinZ) {
+                this.position.z = worldMinZ;
+                collided = true;
+            } else if (this.position.z > worldMaxZ) {
+                this.position.z = worldMaxZ;
+                collided = true;
+            }
+            
+            // Clamp Y to water level (ceiling)
+            if (this.position.y > worldMaxY + 5) {
+                this.position.y = worldMaxY + 5;
+                collided = true;
+            }
+        }
+        
+        // If collided, reduce speed to prevent "pushing" into walls
+        if (collided) {
+            this.currentSpeed *= 0.5;
         }
     }
 

@@ -325,9 +325,16 @@ class Contents {
             this.skySphere.setPosition(camPos);
         }
 
-        // Update submarine
+        // Update submarine with collision info
         if (this.submarine) {
-            this.submarine.update(delta);
+            // Prepare collision info for submarine
+            const collisionInfo = this.aquarium ? {
+                terrain: this.aquarium.terrain,
+                bounds: this.aquarium.getWanderBox(0), // Use 0 margin for actual wall collision
+                aquariumPosition: this.aquarium.group.position
+            } : null;
+            
+            this.submarine.update(delta, collisionInfo);
         }
 
         // Update Lights
