@@ -411,8 +411,15 @@ class Aquarium {
         if (!camera) return;
         const inner = this.getInnerDimensions();
         if (!inner) return;
-        const localCameraPos = camera.position.clone();
+        
+        // Get camera world position (important for submarine camera which is parented)
+        const cameraWorldPos = new THREE.Vector3();
+        camera.getWorldPosition(cameraWorldPos);
+        
+        // Convert to aquarium local space
+        const localCameraPos = cameraWorldPos.clone();
         this.group.worldToLocal(localCameraPos);
+        
         const isInside = (
             Math.abs(localCameraPos.x) < inner.innerWidth / 2 &&
             localCameraPos.y > this.thickness &&
