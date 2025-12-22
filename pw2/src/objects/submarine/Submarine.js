@@ -102,11 +102,12 @@ export class Submarine extends THREE.Group {
                         node.castShadow = true;
                         node.receiveShadow = true;
 
+                        // Disable fog for submarine materials so it doesn't get foggy
                         if (node.material) {
                             if (Array.isArray(node.material)) {
-                                node.material.forEach(mat => mat.fog = true);
+                                node.material.forEach(mat => mat.fog = false);
                             } else {
-                                node.material.fog = true;
+                                node.material.fog = false;
                             }
                         }
                     }
