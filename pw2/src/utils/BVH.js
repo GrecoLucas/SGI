@@ -63,6 +63,15 @@ export class BVH {
     }
 
     /**
+     * Clears the BVH, removing all objects and resetting the tree.
+     */
+    clear() {
+        this.root = null;
+        this.objects = [];
+        this.nodePool.reset();
+    }
+
+    /**
      * Builds the BVH from an array of Object3D instances.
      * Each object MUST have a valid world position.
      * We compute a bounding box for each object.
