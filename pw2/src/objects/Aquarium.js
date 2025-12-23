@@ -32,6 +32,7 @@ class Aquarium {
         this.helpersVisible = false;
         this._lastLodState = false;
         this._lastParticlesLodState = false;
+        this.collisionsEnabled = true;
 
         // texture helper
         this.textureHelper = textureHelper;
@@ -433,15 +434,15 @@ class Aquarium {
         if (!camera) return;
         const inner = this.getInnerDimensions();
         if (!inner) return;
-        
+
         // Get camera world position (important for submarine camera which is parented)
         const cameraWorldPos = new THREE.Vector3();
         camera.getWorldPosition(cameraWorldPos);
-        
+
         // Convert to aquarium local space
         const localCameraPos = cameraWorldPos.clone();
         this.group.worldToLocal(localCameraPos);
-        
+
         const isInside = (
             Math.abs(localCameraPos.x) < inner.innerWidth / 2 &&
             localCameraPos.y > this.thickness &&
@@ -689,25 +690,25 @@ class Aquarium {
 
     _buildBVH(config) {
         if (!this.bvh) return;
-        
+
         // Collect all entities that need to be indexed in BVH
         const objects = [];
-        
+
         if (this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
-                if (obj.constructor.name === 'ComplexFish' || 
-                    obj.constructor.name === 'BlenderFish' || 
+                if (obj.constructor.name === 'ComplexFish' ||
+                    obj.constructor.name === 'BlenderFish' ||
                     obj.constructor.name === 'Jellyfish') {
                     objects.push(obj);
                 }
             });
         }
-        
+
         // Add submarine to BVH if available (for picking and collision detection)
         if (config && config.submarine) {
             objects.push(config.submarine);
         }
-        
+
         // Build the BVH tree with all collected objects
         this.bvh.build(objects);
     }
@@ -726,8 +727,8 @@ class Aquarium {
     }
 
     _updateEntities(delta, elapsedTime, config) {
-        const obstacles = this._collectObstacles();
-        
+        const obstacles = this.collisionsEnabled ? this._collectObstacles() : [];
+
         // Add submarine to obstacles so fish can avoid it
         if (config.submarine) {
             obstacles.push(config.submarine);
@@ -819,7 +820,7 @@ class Aquarium {
         this.helpersVisible = visible;
         if (this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
-                if (obj instanceof ComplexFish) {
+                if (obj instanceof ComplexFish || obj instanceof BlenderFish) {
                     // If we have a helper for this fish, toggle it
                     if (this.fishHelperMap.has(obj.id)) {
                         this.fishHelperMap.get(obj.id).visible = visible;
@@ -833,7 +834,9 @@ class Aquarium {
     }
 
     _addSkeletonHelper(fish) {
-        const mesh = fish.children.find(c => c instanceof THREE.SkinnedMesh);
+        const mesh = fish.children.find(c => c instanceof THREE.SkinnedMesh) ||
+            (fish.children[0] && fish.children[0].children ? fish.children[0].children.find(c => c instanceof THREE.SkinnedMesh) : null);
+
         if (mesh) {
             const helper = new THREE.SkeletonHelper(mesh);
             helper.visible = this.helpersVisible;
@@ -853,11 +856,50 @@ class Aquarium {
         // Register new ones if needed
         if (this.helpersVisible && this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
-                if (obj instanceof ComplexFish && !this.fishHelperMap.has(obj.id)) {
+                if ((obj instanceof ComplexFish || obj instanceof BlenderFish) && !this.fishHelperMap.has(obj.id)) {
                     this._addSkeletonHelper(obj);
                 }
             });
         }
+    }
+
+    setWallsCollisionHelperVisible(visible) {
+        if (visible) {
+            if (!this.wallsHelper) {
+                const bounds = this.getWanderBox(0);
+                if (bounds) {
+                    const { min, max } = bounds;
+                    // Create a box geometry matching the bounds
+                    const width = max.x - min.x;
+                    const height = max.y - min.y;
+                    const depth = max.z - min.z;
+
+                    const geometry = new THREE.BoxGeometry(width, height, depth);
+                    const edges = new THREE.EdgesGeometry(geometry);
+                    this.wallsHelper = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xff0000 }));
+
+                    // Position center
+                    this.wallsHelper.position.set(
+                        (min.x + max.x) / 2,
+                        (min.y + max.y) / 2,
+                        (min.z + max.z) / 2
+                    );
+
+                    this.group.add(this.wallsHelper);
+                }
+            }
+            if (this.wallsHelper) this.wallsHelper.visible = true;
+        } else {
+            if (this.wallsHelper) this.wallsHelper.visible = false;
+        }
+    }
+
+    setGroundCollisionHelperVisible(visible) {
+        if (this.terrain) this.terrain.setCollisionHelperVisible(visible);
+    }
+
+    setWaterCollisionHelperVisible(visible) {
+        if (this.water) this.water.setCollisionHelperVisible(visible);
     }
 
     updateFishGeometry(fishConfig) {

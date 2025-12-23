@@ -225,6 +225,32 @@ class Terrain {
         this.plantsCount = plants;
         this.buildThings();
     }
+
+    setCollisionHelperVisible(visible) {
+        if (visible) {
+            if (!this.helper) {
+                // Create a wireframe mesh to visualize the actual terrain geometry
+                const geometry = this.mesh.geometry.clone();
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0xff0000,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.5
+                });
+                this.helper = new THREE.Mesh(geometry, material);
+
+                // Match the transform of the original mesh
+                this.helper.position.copy(this.mesh.position);
+                this.helper.rotation.copy(this.mesh.rotation);
+                this.helper.scale.copy(this.mesh.scale);
+
+                this.group.add(this.helper);
+            }
+            this.helper.visible = true;
+        } else {
+            if (this.helper) this.helper.visible = false;
+        }
+    }
 }
 
 export { Terrain };

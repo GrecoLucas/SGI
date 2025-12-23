@@ -671,6 +671,36 @@ class GuiInterface {
     }
 
 
+    collisionsFolder() {
+        const collisionsFolder = this.datgui.addFolder('Collisions');
+
+        collisionsFolder.add(this.contents.config.collisions, 'enabled').name('toggle collisions').onChange((v) => {
+            this.contents.setCollisionsEnabled(v);
+        });
+
+        collisionsFolder.add(this.contents.config.collisions, 'submarineHelper').name('show sub collision').onChange((v) => {
+            this.contents.setSubmarineCollisionHelperVisible(v);
+        });
+
+        collisionsFolder.add(this.contents.config.collisions, 'fishHelper').name('show fish collision').onChange((v) => {
+            this.contents.setFishHelpersVisible(v);
+        });
+
+        collisionsFolder.add(this.contents.config.collisions, 'wallsHelper').name('show walls collision').onChange((v) => {
+            this.contents.setWallsCollisionHelperVisible(v);
+        });
+
+        collisionsFolder.add(this.contents.config.collisions, 'groundHelper').name('show floor collision').onChange((v) => {
+            this.contents.setGroundCollisionHelperVisible(v);
+        });
+
+        collisionsFolder.add(this.contents.config.collisions, 'waterHelper').name('show water collision').onChange((v) => {
+            this.contents.setWaterCollisionHelperVisible(v);
+        });
+
+        collisionsFolder.close();
+    }
+
     /**
      * Initialize the gui interface
      */
@@ -679,6 +709,7 @@ class GuiInterface {
         this.cameraFolder()
 
         this.aquariumFolder()
+        this.collisionsFolder()
         this.particlesFolder()
         this.terrainFolder()
         this.lightFolder()
