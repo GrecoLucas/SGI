@@ -5,7 +5,6 @@ import { App } from './App.js';
 import { Lights } from './Lights.js';
 import { SkySphere } from './SkySphere.js';
 import { TextureHelper } from './TextureHelper.js';
-import Shark from '../objects/life/Shark.js';
 
 /**
  * This class contains the contents of the scene
@@ -181,9 +180,6 @@ class Contents {
         this.raycastLinesGroup = new THREE.Group();
         this.app.scene.add(this.raycastLinesGroup);
 
-        const shark = new Shark(1); // scale_factor opcional
-        shark.position.set(0, 19, 0);
-        this.app.scene.add(shark);
         // Initialize lights via Lights manager
         const lightOpts = {
             ambientEnabled: this.config.lights.ambient.enabled,

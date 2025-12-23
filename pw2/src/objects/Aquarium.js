@@ -7,6 +7,7 @@ import { BlenderFish } from './life/BlenderFish.js';
 import { ComplexFish } from './life/ComplexFish.js';
 import { Jellyfish } from './life/Jellyfish.js';
 import Shoal from './life/Shoal.js';
+import Shark from './life/Shark.js';
 import { MarineSnow } from './MarineSnow.js';
 import { SandPuff } from './SandPuff.js';
 import { Terrain } from './Terrain.js';
@@ -32,6 +33,9 @@ class Aquarium {
         this.helpersVisible = false;
         this._lastLodState = false;
         this._lastParticlesLodState = false;
+
+        // Shark
+        this.shark = null;
 
         // Collision Helpers
         this.collisionHelpersGroup = new THREE.Group();
@@ -426,6 +430,31 @@ class Aquarium {
         this.lifeGroup = new LifeGroup(this.numLifes, innerWidth, innerDepth, waterHeight, 0.05, textureHelper);
         this.lifeGroup.position.y = this.thickness;
         this.group.add(this.lifeGroup);
+
+        // Create Shark
+        this.buildShark();
+    }
+
+    buildShark() {
+        // Create shark with scale factor
+        this.shark = new Shark(0.6);
+        
+        // Position shark in the middle-upper area of the aquarium
+        const inner = this.getInnerDimensions();
+        if (inner) {
+            this.shark.position.set(0, inner.waterHeight * 0.6, 0);
+        } else {
+            this.shark.position.set(0, 25, 0);
+        }
+        
+        // Set up wanderBox for shark (with larger margin because it's long)
+        const sharkWanderBox = this.getWanderBox(this.shark.wanderMargin);
+        if (sharkWanderBox) {
+            this.shark.wanderBox = sharkWanderBox;
+            this.shark.generateWanderGoalSet(this.shark.count, this.shark.maxHeight);
+        }
+        
+        this.group.add(this.shark);
     }
 
     setWallsVisible(visible) {
@@ -701,7 +730,7 @@ class Aquarium {
         }
     }
 
-    _collectObstacles() {
+    _collectObstacles(submarine = null) {
         const obstacles = [];
         // Add walls
         if (this.walls && this.walls.wallGroups) {
@@ -711,18 +740,23 @@ class Aquarium {
         if (this.terrain && this.terrain.rocksGroup) {
             this.terrain.rocksGroup.children.forEach(rock => obstacles.push(rock));
         }
+        // Add shark as obstacle
+        if (this.shark) {
+            obstacles.push(this.shark);
+        }
+        // Add submarine as obstacle
+        if (submarine) {
+            obstacles.push(submarine);
+        }
         return obstacles;
     }
 
     _updateEntities(delta, elapsedTime, config) {
-        const obstacles = this._collectObstacles();
+        const obstacles = this._collectObstacles(config.submarine);
 
         // Update Submarine if present (handle collisions)
         if (config.submarine && typeof config.submarine.update === 'function') {
-            // Pass aquarium boundaries to submarine for collision detection
-            // IMPORTANT: Submarine is in World Space, but Aquarium bounds are Local to Aquarium.
-            // We need to convert Aquarium bounds to World Space.
-            // Since Aquarium is at this.group.position, we add that offset.
+
 
             const inner = this.getInnerDimensions();
             if (inner && this.collisionsEnabled) {
@@ -742,6 +776,11 @@ class Aquarium {
             } else {
                 config.submarine.userData.bounds = null;
             }
+        }
+
+        // Update Shark
+        if (this.shark) {
+            this.shark.update(delta, elapsedTime);
         }
 
         if (this.lifeGroup) {
