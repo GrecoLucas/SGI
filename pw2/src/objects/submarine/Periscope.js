@@ -24,12 +24,11 @@ class Periscope extends THREE.Object3D {
 
         this.camera.position.set(0, 2.0, 0.6); // Position slightly in front of the lens
 
-        // Create target for periscope camera
-        this.cameraTarget = new THREE.Object3D();
-        this.cameraTarget.position.set(0, 2.0, 50); // Look far forward (Z+)
-        this.add(this.cameraTarget);
-
         this.add(this.camera);
+
+        // Rotate camera to face forward (submarine's +Z is forward)
+        // Camera's default -Z is forward, so rotate 180° around Y
+        this.camera.rotation.y = Math.PI;
     }
 
     setCameraAspect(aspectVal) {
@@ -78,12 +77,8 @@ class Periscope extends THREE.Object3D {
         const color = isOn ? this.lightColor : 0x330000;
         this.bulbMat.emissive.setHex(color);
 
-        // Update camera lookAt
-        if (this.camera && this.cameraTarget) {
-            const targetWorld = new THREE.Vector3();
-            this.cameraTarget.getWorldPosition(targetWorld);
-            this.camera.lookAt(targetWorld);
-        }
+        // Periscope automatically rotates with submarine since it's a child object
+        // Don't use lookAt so the camera can inherit submarine's roll rotation
     }
 
     buildPeriscope() {

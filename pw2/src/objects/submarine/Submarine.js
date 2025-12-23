@@ -26,7 +26,7 @@ export class Submarine extends THREE.Group {
 
         // Rotation limits and smoothing
         this.maxPitch = Math.PI / 8; // Max inclination on X axis
-        this.maxRoll = Math.PI / 8;  // Max inclination on Z axis
+        this.maxRoll = Math.PI / 6;  // Max inclination on Z axis (30 degrees for visible banking)
         this.rotationSmoothing = 3.0;
 
         // Avoidance properties
@@ -153,18 +153,12 @@ export class Submarine extends THREE.Group {
         // place camera at rear-top relative to submarine
         cam.position.set(posx, posy, -posz);
 
-        // create a local forward target so the camera always looks in the sub's forward direction
-        this.cameraTarget = new THREE.Object3D();
-        this.cameraTarget.position.set(0, 0, 1);
-        this.add(this.cameraTarget);
-
         // parent the camera so it follows submarine transforms
         this.add(cam);
 
-        // initial orientation: look at local forward
-        const targetWorld = new THREE.Vector3();
-        this.cameraTarget.getWorldPosition(targetWorld);
-        cam.lookAt(targetWorld);
+        // Rotate camera to face forward (submarine's +Z is forward)
+        // Camera's default -Z is forward, so rotate 180° around Y
+        cam.rotation.y = Math.PI;
 
         // expose camera and helper setter for resize
         this.camera = cam;
@@ -492,11 +486,8 @@ export class Submarine extends THREE.Group {
             this.camera.updateProjectionMatrix();
         }
 
-        if (this.camera && this.cameraTarget) {
-            const worldTarget = new THREE.Vector3();
-            this.cameraTarget.getWorldPosition(worldTarget);
-            this.camera.lookAt(worldTarget);
-        }
+        // Don't use lookAt on submarine camera so it can show roll rotation
+        // The camera is a child of the submarine and will inherit all rotations
 
         // Update Periscope (warning light and camera)
         if (this.periscope && typeof this.periscope.update === 'function') {

@@ -868,18 +868,18 @@ class Aquarium {
 
         if (this.lifeGroup) {
             this.lifeGroup.traverse((obj) => {
-                // Update Fish/Shoals
-                if (typeof obj.update === 'function') {
-                    // Pass necessary context to update
-                    // Standard signature: update(delta, elapsedTime, obstacles, bvh)
-                    obj.update(delta, elapsedTime, obstacles, config.bvh.enabled ? this.bvh : null);
-                }
-
-                // Update Jellyfish
+                // Update Jellyfish settings BEFORE calling update
                 if (obj instanceof Jellyfish) {
                     obj.spinEnabled = config.jellyfish.spinEnabled;
                     obj.spinSpeed = config.jellyfish.spinSpeed;
                     obj.avoidanceRadius = config.jellyfish.avoidanceRadius;
+                }
+
+                // Update Fish/Shoals/Jellyfish
+                if (typeof obj.update === 'function') {
+                    // Pass necessary context to update
+                    // Standard signature: update(delta, elapsedTime, obstacles, bvh)
+                    obj.update(delta, elapsedTime, obstacles, config.bvh.enabled ? this.bvh : null);
                 }
             });
         }
@@ -1036,7 +1036,7 @@ class Aquarium {
 
     setWaterCollisionHelperVisible(visible) {
         if (this.water) this.water.setCollisionHelperVisible(visible);
-    }
+     }
 
     updateFishGeometry(fishConfig) {
         if (!this.lifeGroup) return;

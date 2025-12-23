@@ -27,7 +27,7 @@ export class CameraManager {
             dofEnabled: true
         };
 
-        // DoF params
+        // DoF params - restore original defaults
         this.dofParams = {
             focus: 50.0,
             aperture: 0.0001,
@@ -151,12 +151,7 @@ export class CameraManager {
         // Clamp underwater camera if needed
         this.clampUnderwaterCamera();
 
-        // Update DoF uniforms
-        if (this.bokehPass) {
-            this.bokehPass.uniforms['focus'].value = this.dofParams.focus;
-            this.bokehPass.uniforms['aperture'].value = this.dofParams.aperture;
-            this.bokehPass.uniforms['maxblur'].value = this.dofParams.maxblur;
-        }
+        // DOF uniforms are now handled in render() method to allow per-camera settings
     }
 
     checkUnderwaterEffect() {
@@ -273,6 +268,26 @@ export class CameraManager {
         const useHUD = this.activeCameraName === 'Periscope';
         const useDoF = this.options.dofEnabled; // Apply to all cameras if enabled
 
+        // Apply DoF uniforms BEFORE rendering
+        if (this.bokehPass) {
+            if (useDoF && useHUD) {
+                // Stronger DOF for periscope view
+                this.bokehPass.enabled = true;
+                this.bokehPass.uniforms['focus'].value = 25.0;
+                this.bokehPass.uniforms['aperture'].value = 0.0005;
+                this.bokehPass.uniforms['maxblur'].value = 0.015;
+            } else if (useDoF) {
+                // Default DOF for other cameras
+                this.bokehPass.enabled = true;
+                this.bokehPass.uniforms['focus'].value = this.dofParams.focus;
+                this.bokehPass.uniforms['aperture'].value = this.dofParams.aperture;
+                this.bokehPass.uniforms['maxblur'].value = this.dofParams.maxblur;
+            } else {
+                // Disable DOF if not enabled
+                this.bokehPass.enabled = false;
+            }
+        }
+
         if (useHUD) {
             // Initialize periscope HUD if needed
             if (!this.periscopeHUD) {
@@ -304,8 +319,12 @@ export class CameraManager {
             }
 
             // Render with HUD shader
-            // Pass composer if we want effects (DoF, OutputPass) inside the periscope view
-            this.periscopeHUD.render(this.composer);
+            // DoF uniforms already set above
+            if (useDoF && this.composer) {
+                this.periscopeHUD.render(this.composer);
+            } else {
+                this.periscopeHUD.render(null);
+            }
         } else if (useDoF && this.composer) {
             this.composer.render();
         } else {

@@ -49,7 +49,7 @@ class Contents {
             },
             jellyfish: {
                 spinEnabled: true,
-                spinSpeed: 0.12,
+                spinSpeed: 2.0,
                 avoidanceRadius: 1.5,
                 helperVisible: false,
                 visible: true,
