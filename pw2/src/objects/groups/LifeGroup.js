@@ -3,6 +3,7 @@ import { getRandomBetweenInclusive } from '../../utils/utils.js';
 import { ComplexFish } from '../life/ComplexFish.js';
 import { Jellyfish } from '../life/Jellyfish.js';
 
+import Shark from '../life/Shark.js';
 import Shoal from '../life/Shoal.js';
 class LifeGroup extends THREE.Object3D {
 
@@ -36,6 +37,7 @@ class LifeGroup extends THREE.Object3D {
 
         this.populate(this.count);
         this.addShoal();
+        this.addShark();
         this.assignRandomTargetsToFishes(3);
     }
 
@@ -49,6 +51,29 @@ class LifeGroup extends THREE.Object3D {
         shoal.position.copy(shoalPosition);
         this.add(shoal);
 
+    }
+
+    addShark() {
+        const shark = new Shark(0.6); // Scale factor 0.6
+
+        // Set wander box for the shark
+        const margin = 5.0;
+        const min = new THREE.Vector3(
+            -this.areaWidth / 2 + margin,
+            margin,
+            -this.areaDepth / 2 + margin
+        );
+        const max = new THREE.Vector3(
+            this.areaWidth / 2 - margin,
+            Math.max(margin + 0.1, this.areaHeight - margin),
+            this.areaDepth / 2 - margin
+        );
+        shark.wanderBox = { min, max };
+
+        // Initial position
+        shark.position.set(0, this.areaHeight / 2, 0);
+
+        this.add(shark);
     }
 
 

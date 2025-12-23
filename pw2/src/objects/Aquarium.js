@@ -698,7 +698,8 @@ class Aquarium {
             this.lifeGroup.traverse((obj) => {
                 if (obj.constructor.name === 'ComplexFish' ||
                     obj.constructor.name === 'BlenderFish' ||
-                    obj.constructor.name === 'Jellyfish') {
+                    obj.constructor.name === 'Jellyfish' ||
+                    obj.constructor.name === 'Shark') {
                     objects.push(obj);
                 }
             });
