@@ -31,24 +31,23 @@ export default class Shark extends THREE.Object3D {
         // Store references for animation
         this.animationTime = 0;
 
-        // === MOVEMENT SYSTEM (like Shoal) ===
         // Velocity and steering
         this.velocity = new THREE.Vector3();
-        this.maxSpeed = 5.0;      // Shark is faster than fish
-        this.maxForce = 1.5;      // But turns slower (more inertia)
-        this.turnSpeed = 1.5;     // Smooth turning
+        this.maxSpeed = 5.0;      
+        this.maxForce = 1.5;      
+        this.turnSpeed = 1.5;    
 
         // Wandering system
         this.wanderBox = null;
-        this.wanderMargin = 8.0;  // Larger margin because shark is long
+        this.wanderMargin = 8.0;  
         this._currentGoal = new THREE.Vector3();
-        this.arrivalRadius = 5.0; // When to pick new goal
+        this.arrivalRadius = 5.0; 
         this.path = [];
         this.pathIndex = 0;
-        this.count = 6;           // Number of waypoints in path
-        this.maxHeight = 35.0;    // Max height for wandering
+        this.count = 6;
+        this.maxHeight = 35.0;    
 
-        // Avoidance radius for fish fleeing (spherical)
+        // Avoidance radius for fish fleeing 
         this.avoidanceRadius = 8.0 * scale_factor;
 
         // Temporary vectors for calculations
@@ -135,20 +134,19 @@ export default class Shark extends THREE.Object3D {
         // Create the main group for animation
         this.sharkGroup = new THREE.Group();
 
-        // === BODY (centro do tubarão) ===
+        // === BODY  ===
         this.body = new THREE.Group();
         this.body.position.set(0, 0, 0);
         
-        // Adiciona a geometria do corpo
         this.bodyMesh = createBody(this.materials);
         this.body.add(this.bodyMesh);
 
-        // === HEAD (grudada ao corpo) ===
+        // === HEAD ===
         this.head = createHead(this.materials);
         this.head.position.set(2.8, 0, 0);
         this.body.add(this.head);
 
-        // === DORSAL FINS (grudadas ao corpo) ===
+        // === DORSAL FINS  ===
         // Main dorsal fin (front)
         this.dorsalFinMain = createDorsalFin(this.materials, true);
         this.dorsalFinMain.position.set(-0.5, 0.65, 0);
@@ -161,7 +159,7 @@ export default class Shark extends THREE.Object3D {
         this.dorsalFinSecondary.rotation.z = Math.PI * 0.2;
         this.body.add(this.dorsalFinSecondary);
 
-        // === PECTORAL FINS (grudadas ao corpo) ===
+        // === PECTORAL FINS  ===
         // Right pectoral fin
         this.pectoralFinRight = createPectoralFin(this.materials, true);
         this.pectoralFinRight.position.set(0.5, -0.5, 0.9);
@@ -174,7 +172,7 @@ export default class Shark extends THREE.Object3D {
         this.pectoralFinLeft.rotation.y = Math.PI * 0.6;
         this.body.add(this.pectoralFinLeft);
 
-        // === PELVIC FINS (grudadas ao corpo) ===
+        // === PELVIC FINS ===
         // Right pelvic fin
         this.pelvicFinRight = createPelvicFin(this.materials, true);
         this.pelvicFinRight.position.set(-3.2, -0.45, 0.6);
@@ -189,33 +187,28 @@ export default class Shark extends THREE.Object3D {
         this.pelvicFinLeft.rotation.z = Math.PI * 0.05;
         this.body.add(this.pelvicFinLeft);
 
-        // === VENTRAL FIN (grudada ao corpo) ===
+        // === VENTRAL FIN ===
         this.ventralFin = createVentralFin(this.materials);
         this.ventralFin.position.set(-4.8, -0.4, 0);
         this.body.add(this.ventralFin);
 
-        // === TAIL (grudada ao corpo, mas com articulação) ===
+        // === TAIL ===
         this.tail = createTail(this.materials);
         this.tail.position.set(-6.6, 0, 0);
         this.body.add(this.tail);
 
-        // Adiciona o corpo ao grupo principal
         this.sharkGroup.add(this.body);
 
-        // Add the complete shark to this object
         this.add(this.sharkGroup);
     }
 
     // === MOVEMENT METHODS ===
-
-    // Clamp vector length to maxLen (mutates input)
     limitVector(v, maxLen) {
         const l2 = v.lengthSq();
         if (l2 > maxLen * maxLen) v.multiplyScalar(maxLen / Math.sqrt(l2));
         return v;
     }
 
-    // Compute steering vector to steer towards target with optional arrival slowdown
     seek(target, arrivalRadius = 0) {
         const desired = this._tmp.sum.subVectors(target, this.position);
         const dist = desired.length();
@@ -232,7 +225,6 @@ export default class Shark extends THREE.Object3D {
         return this.limitVector(steer, this.maxForce);
     }
 
-    // Generate a new set of random waypoints inside the wanderBox
     generateWanderGoalSet(count, maxHeight) {
         this.path = [];
         this.pathIndex = 0;
@@ -269,7 +261,7 @@ export default class Shark extends THREE.Object3D {
         this._currentGoal.copy(this.path[this.pathIndex]);
     }
 
-    // Main update method - call this every frame
+    // Main update method 
     update(delta, elapsedTime = 0) {
         if (delta <= 0) return;
         const dt = Math.min(Math.max(delta, 0.005), 0.03);
@@ -282,7 +274,7 @@ export default class Shark extends THREE.Object3D {
         // Check progress towards current goal
         const currentGoalDistance = this.position.distanceTo(this._currentGoal);
 
-        // Stuck detection - if not making progress, skip to next waypoint
+        // Stuck detection 
         if (Math.abs(currentGoalDistance - this._lastGoalDistance) < 0.05) {
             this._stuckTimer += dt;
             if (this._stuckTimer > 3.0) { // 3 seconds stuck threshold
@@ -309,7 +301,7 @@ export default class Shark extends THREE.Object3D {
         // Integrate position
         this.position.addScaledVector(this.velocity, dt);
 
-        // Face velocity direction smoothly (align model +X to velocity)
+        // Face velocity direction smoothly 
         if (this.velocity.lengthSq() > 1e-6) {
             this._tmp.fwd.copy(this.velocity).normalize();
             const desiredQuat = new THREE.Quaternion().setFromUnitVectors(
@@ -325,25 +317,21 @@ export default class Shark extends THREE.Object3D {
         this.animateTailSwim(this.animationTime);
     }
 
-    // Swimming animation - body sway and tail movement
+    // Swimming animation 
     animateTailSwim(time) {
         if (this.body) {
-            // Corpo balança suavemente de um lado para o outro
             const bodySwing = Math.sin(time * 2.5) * 0.08;
             this.body.rotation.y = bodySwing;
             
-            // Pequeno movimento vertical para simular ondulação
             const bodyBob = Math.sin(time * 2.5) * 0.02;
             this.body.rotation.x = bodyBob;
         }
         
         if (this.tail) {
-            // Cauda balança mais que o corpo para propulsão
             const tailSwing = Math.sin(time * 2.5 + 0.5) * 0.25;
             this.tail.rotation.y = tailSwing;
         }
         
-        // Barbatanas pectorais se movem levemente para estabilização
         if (this.pectoralFinRight) {
             const finSwing = Math.sin(time * 2.0) * 0.1;
             this.pectoralFinRight.rotation.z = finSwing;
