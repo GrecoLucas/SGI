@@ -101,7 +101,7 @@ class GuiInterface {
         const jellyfish = aquariumFolder.addFolder('Jellyfish');
         jellyfish.add(this.contents.config.jellyfish, 'spinEnabled').name('jelly spin enabled').onChange(() => {
         });
-        jellyfish.add(this.contents.config.jellyfish, 'spinSpeed', 0, 0.5, 0.01).name('jelly spin speed (rad/s)').onChange(() => {
+        jellyfish.add(this.contents.config.jellyfish, 'spinSpeed', 0, 10, 0.1).name('jelly spin speed').onChange(() => {
         });
         jellyfish.close();
 
