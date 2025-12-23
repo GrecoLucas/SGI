@@ -7,67 +7,87 @@
 | Gustavo Poção Mateus| 202403109 | up202403109@fe.up.pt |
 | Lucas Greco do Espírito Santo Jorge | 202208296 | up202208296@fe.up.pt |
 
-----
-## Project information
 
-- (items describing main strong points)
-- Scene
-  - (Brief description of the created scene)
-  - (relative link to the scene)
+### [PW2 - Underwater ecosystem](pw2)
 
-## Issues/Problems
 
-- (items describing unimplemented features, bugs, problems, etc.)
+#### Distribution of work among the students
 
-## TO-DO
+The work was divided equally among the three group members.
+While each member had specific responsibilities, everyone contributed to the overall project development, including coding, debugging, and testing.
 
-### Week 6 (November 10th): Indexing techniques, intersection and collision detection
-(Note: The acceleration features presented next must coexist with the so far,
-non-accelerated version of code)
-version 20251117 4
+Gustavo Poção Mateus:
+- Underwater scene setup, underwater fog, water surface simulation and water "cube".
+- Fish models, fish animation with skeletons and LOD management, excluding shoals. Design of the blender and complex fish models.
+- Particle system for bubbles and marine snow, including LOD.
+- Efforts in ensuring all relevant configurations are adjustable via the GUI.
+- Depth of Field effect implementation.
+- Some help with colisions
+- Improve the placement and configuration of directional lights in the scene.
+- Help with cleaning and organizing the codebase.
 
-- [ ] Integrate a Bounding Volume Hierarchy (BVH) structure that works with three.js
-geometry (such as https://github.com/gkjohnson/three-mesh-bvh ) to efficiently index
-scene objects.
-- [ ] Implement a 2D GUI control that allows the user to enable/disable acceleration,
-switching between the BVH-based and the exhaustive/brute-force implementation for
-the proximity checks below.
-- [ ] The BVH should consider bounding boxes for the submarine, any larger
-keyframe-animated fish (like sharks), and the individual boids (flocking fish). You
-must ensure that BufferGeometries are correctly indexed by BVH
-- [ ] Use the BVH structure to accelerate flocking computations by quickly identifying the
-relevant neighbors of a fish (both other fish, sharks, corals and submarine) -
-proximity query. This will allow each fish to calculate the necessary accelerations
-without iterating through all fish/entities in the scene.
-- [ ] Integrate the BVH into an object selection process (picking), in which the user can
-use the mouse to select one of the entities - intersection query. The selected entity
-should be highlighted by changing its material in some way (if another entity was
-selected, it should be deselected).
-- [ ] Milestone: Efficient spatial queries supporting flocking and avoidance.
-- [ ] Git tag: acceleration
+Fernando da Silva Pereira Borges Afonso:
+- Extensive work on the submarine model, including its design, texturing, and animation.
+- Implementation of the BVH structure for collision and click detection.
+- Implementation of sand puffs uppon clicking on the sand.
 
-### Week 7 (November 17th): Advanced textures
-- [ ] Texturize objects of your choosing in the scene (e.g., corals, the submarine, fish, the
-terrain). In some of these cases, consider a set of Advanced Texture techniques to
-simulate complex material properties.
-- [ ] Select at least one object and apply a texture to it, also including a bump map, to
-simulate fine surface irregularities like grooves or small cracks.
-- [ ] Select at least one tessellated object and apply a texture to it, also including a
-displacement map to enhance detail and realism.
-- [ ] Select an object that can be viewed at distinct distances (from near to far). Ensure
-textures are loaded with MIPMAPs to optimize rendering at various distances and
-prevent aliasing artifacts like shimmering/flickering, which can be caused by
-minification without proper filtering.
-- [ ] Select an object that can be viewed at a steep angle and ensure the texture's filter is
-set to use Anisotropic Filtering to improve the visual quality of the texture when
-viewed at steep angles.
-- [ ] Ensure the scene has at least one video texture over two objects.
-- [ ] Ensure textures are small (from 128x128 to 1024x1024 or similar). Texture image
-size matters!
-- [ ] Write a simple GLSL shader to generate and apply Perlin Noise to a specific object
-(fish's skin, coral or seaweed).The noise should be used to simulate a subtle, natural,
-and non-repeating pattern (e.g., wave distortion, swirling skin patterns, or color
-variation).
-- [ ] Milestone: Improved object appearance with optimized, custom materials and
-correct filtering.
-- [ ] Git tag: textures
+Lucas Greco do Espírito Santo Jorge:
+- Work on shoals of fish, including their behavior, movement patterns, avoidance, etc.
+- Work on the shark model, including its design, texturing, and animation.
+- Extensive work with textures, including video textures, sprites, Shaders and HUD for the submarine periscope.
+
+
+Here is the updated text with those specific changes and the em-dashes removed.
+
+### Design Choices
+
+We approached this project with a modular mindset to keep everything organized. The logic is split up so that the main Aquarium scene manages the smaller parts, like the water, walls, and terrain. This made it much easier for us to debug issues or add new features without breaking the whole system.
+
+For the fish, we used a hybrid method. We built a system to generate some fish entirely through code, which gave us total control over how they move and swim. To ensure the scene looked high-quality, we also integrated external 3D models. We set it up so both the coded fish and the imported models share the same movement rules, allowing them to be replaced by one another based on the distance from the camera to the fishes.
+
+**The Interface (GUI)**
+A big part of our design philosophy was making the simulation easy to demonstrate. We made a conscious effort to put almost every variable onto the GUI. Since there are so many settings, from lighting positions to how the fish flock together, we wanted them accessible right on the screen so we could easily tweak and showcase different configurations in real-time.
+
+### Optimizations
+
+To keep the application running smoothly, especially when the tank is full of life, we added several performance improvements:
+
+* **Smarter Collisions:** Instead of checking every single object against every other object, we used a hierarchy system (BVH) to quickly ignore things that are too far apart to collide.
+* **Level of Detail:** We set up the particle systems (like snow and bubbles) and plants to reduce by 90% the number of particles when the camera gets far away.
+* **Memory Management:** We optimized how we load textures and geometry to ensure we aren't using more memory than necessary.
+
+### Visual Effects (Shaders)
+
+We wrote custom shader code for effects that needed a specific look or movement that standard materials couldn't handle:
+
+* **Water Surface:** We manipulate the water's surface to create dynamic, moving waves rather than a flat plane.
+* **Bubbles:** To make the bubbles look natural, we used a shader to give them a "wobble" effect as they float up, and to handle fading them out smoothly as they pop.
+
+### Current Limitations
+
+There are a few areas where we kept things simple or didn't quite get to:
+
+* **Physics:** We are using a basic collision system rather than a full-scale physics engine. This means objects interact mostly via simple bounding boxes, so you might see slight overlapping now and then.
+* **Fish behavior:** The fish behavior is heavily scripted and doesn't react great to collisions. Fishes that are in shoals never break from the shoal, and fishes not in shoals just move randomly.
+* **Advanced Lighting:** We focused on the core simulation, so we haven't implemented heavy visual effects like light shafts (caustics) or advanced post-processing filters yet.
+
+
+
+### Images
+
+![Screenshot](/pw2/screenshots/photo1.png)
+![Screenshot](/pw2/screenshots/photo2.png)
+![Screenshot](/pw2/screenshots/photo3.png)
+![Screenshot](/pw2/screenshots/photo4.png)
+![Screenshot](/pw2/screenshots/photo5.png)
+![Screenshot](/pw2/screenshots/photo6.png)
+![Screenshot](/pw2/screenshots/photo7.png)
+![Screenshot](/pw2/screenshots/photo8.png)
+![Screenshot](/pw2/screenshots/photo9.png)
+![Screenshot](/pw2/screenshots/photo10.png)
+![Screenshot](/pw2/screenshots/photo11.png)
+![Screenshot](/pw2/screenshots/photo12.png)
+![Screenshot](/pw2/screenshots/photo13.png)
+![Screenshot](/pw2/screenshots/photo14.png)
+![Screenshot](/pw2/screenshots/photo15.png)
+
