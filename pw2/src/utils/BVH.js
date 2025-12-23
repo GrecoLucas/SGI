@@ -103,23 +103,23 @@ export class BVH {
             item.obj = obj;
             
             // Try to get a precise bounding box
-            if (obj.userData.radius) {
+            if (obj.userData && obj.userData.radius) {
                 // Fast approximation using radius (preferred method)
                 const r = obj.userData.radius;
                 obj.getWorldPosition(this._tempVec);
-                const size = 2 * r;
                 item.box.min.set(this._tempVec.x - r, this._tempVec.y - r, this._tempVec.z - r);
                 item.box.max.set(this._tempVec.x + r, this._tempVec.y + r, this._tempVec.z + r);
             } else if (obj.geometry && obj.geometry.boundingBox) {
                 // @ts-ignore
                 item.box.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
             } else {
-                // Fallback: compute from object (can be inaccurate for complex hierarchies)
+                // Fallback: compute from object - WARNING: includes ALL children!
+                // For Groups like Submarine, this includes lights, cameras, etc.
+                console.warn('BVH: Using setFromObject for', obj.constructor.name, '- may be inaccurate');
                 item.box.setFromObject(obj);
             }
             
-            // Expand slightly for safety
-            item.box.expandByScalar(0.1);
+            // Don't expand - keep it tight to the actual radius/geometry
             item.box.getCenter(item.center);
 
             activeItems.push(item);

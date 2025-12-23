@@ -751,37 +751,41 @@ class Aquarium {
         const group = new THREE.Group();
         if (!node || !node.boundingBox) return group;
 
-        // Only visualize leaf nodes (the actual object bounding boxes) for clarity
-        // This prevents overlapping boxes and makes the structure much clearer
+        // Only visualize leaf nodes - but show INDIVIDUAL object boxes, not the leaf box
         const isLeaf = node.isLeaf || (!node.left && !node.right);
         
-        if (isLeaf) {
-            const box = node.boundingBox;
-            const size = new THREE.Vector3();
-            box.getSize(size);
-            const center = new THREE.Vector3();
-            box.getCenter(center);
+        if (isLeaf && node.objects) {
+            // Show each individual object's bounding box
+            for (const item of node.objects) {
+                if (!item || !item.box) continue;
+                
+                const box = item.box;
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                const center = new THREE.Vector3();
+                box.getCenter(center);
 
-            // Skip invalid boxes
-            if (size.x === 0 || size.y === 0 || size.z === 0) return group;
+                // Skip invalid boxes
+                if (size.x === 0 || size.y === 0 || size.z === 0) continue;
 
-            const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
-            
-            // Use green for leaf nodes (actual objects)
-            const material = new THREE.MeshBasicMaterial({
-                color: 0x00ff00,
-                wireframe: true,
-                transparent: true,
-                opacity: 0.6,
-                depthTest: true
-            });
+                const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
+                
+                // Use green for individual objects
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0x00ff00,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.6,
+                    depthTest: true
+                });
 
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.copy(center);
-            group.add(mesh);
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.copy(center);
+                group.add(mesh);
+            }
         }
 
-        // Recursively process children (but only add leaf nodes)
+        // Recursively process children
         if (node.left) {
             group.add(this._createBVHVisualization(node.left, depth + 1));
         }
