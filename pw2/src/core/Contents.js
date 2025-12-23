@@ -86,6 +86,7 @@ class Contents {
             },
             bvh: {
                 enabled: false,
+                visualize: false,
             },
             bubbles: {
                 enabled: true,
@@ -467,10 +468,15 @@ class Contents {
                 const distance = intersects[0].distance;
                 const points = [cameraPosition, fishPosition];
                 const geometry = new THREE.BufferGeometry().setFromPoints(points);
-                const material = new THREE.LineBasicMaterial({ color: 0xff0000 });
+                // Green for visible fish, thicker line
+                const material = new THREE.LineBasicMaterial({ 
+                    color: 0x00ff00,
+                    linewidth: 2,
+                    transparent: true,
+                    opacity: 0.6
+                });
                 const line = new THREE.Line(geometry, material);
                 this.raycastLinesGroup.add(line);
-                console.log(`Distance to fish: ${distance.toFixed(2)}`);
             }
         }
     }

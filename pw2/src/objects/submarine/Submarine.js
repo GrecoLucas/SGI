@@ -8,6 +8,12 @@ export class Submarine extends THREE.Group {
     constructor(includePeriscope = true) {
         super();
 
+        // IMPORTANT: Set userData.radius FIRST before any children are added
+        // This ensures BVH uses sphere approximation instead of expensive setFromObject()
+        this.userData = {
+            radius: 3.5  // Tighter fit around submarine body (diameter ~7 units)
+        };
+
         this.includePeriscope = includePeriscope;
 
         // Movement properties
@@ -26,9 +32,6 @@ export class Submarine extends THREE.Group {
         // Avoidance properties
         this.avoidanceRadius = 3.7;
         this.avoidanceHelper = null;
-
-        // Set radius for BVH optimization (covers the scaled model length ~10 units)
-        this.userData.radius = 6.0;
 
         // Keyboard state
         this.keys = {
