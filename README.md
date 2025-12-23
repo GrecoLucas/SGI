@@ -48,3 +48,37 @@ Lucas Greco do Espírito Santo Jorge:
 - Extensive work with textures, including video textures, sprites, Shaders and HUD for the submarine periscope.
 
 
+Here is the updated text with those specific changes and the em-dashes removed.
+
+### Design Choices
+
+We approached this project with a modular mindset to keep everything organized. The logic is split up so that the main Aquarium scene manages the smaller parts, like the water, walls, and terrain. This made it much easier for us to debug issues or add new features without breaking the whole system.
+
+For the fish, we used a hybrid method. We built a system to generate some fish entirely through code, which gave us total control over how they move and swim. To ensure the scene looked high-quality, we also integrated external 3D models. We set it up so both the coded fish and the imported models share the same movement rules, allowing them to be replaced by one another based on the distance from the camera to the fishes.
+
+**The Interface (GUI)**
+A big part of our design philosophy was making the simulation easy to demonstrate. We made a conscious effort to put almost every variable onto the GUI. Since there are so many settings, from lighting positions to how the fish flock together, we wanted them accessible right on the screen so we could easily tweak and showcase different configurations in real-time.
+
+### Optimizations
+
+To keep the application running smoothly, especially when the tank is full of life, we added several performance improvements:
+
+* **Smarter Collisions:** Instead of checking every single object against every other object, we used a hierarchy system (BVH) to quickly ignore things that are too far apart to collide.
+* **Level of Detail:** We set up the particle systems (like snow and bubbles) and plants to reduce by 90% the number of particles when the camera gets far away.
+* **Memory Management:** We optimized how we load textures and geometry to ensure we aren't using more memory than necessary.
+
+### Visual Effects (Shaders)
+
+We wrote custom shader code for effects that needed a specific look or movement that standard materials couldn't handle:
+
+* **Water Surface:** We manipulate the water's surface to create dynamic, moving waves rather than a flat plane.
+* **Bubbles:** To make the bubbles look natural, we used a shader to give them a "wobble" effect as they float up, and to handle fading them out smoothly as they pop.
+
+### Current Limitations
+
+There are a few areas where we kept things simple or didn't quite get to:
+
+* **Physics:** We are using a basic collision system rather than a full-scale physics engine. This means objects interact mostly via simple bounding boxes, so you might see slight overlapping now and then.
+* **Fish behavior:** The fish behavior is heavily scripted and doesn't react great to collisions. Fishes that are in shoals never break from the shoal, and fishes not in shoals just move randomly.
+* **Advanced Lighting:** We focused on the core simulation, so we haven't implemented heavy visual effects like light shafts (caustics) or advanced post-processing filters yet.
+
