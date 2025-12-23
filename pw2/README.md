@@ -27,11 +27,15 @@ Gustavo Poção Mateus:
 - Help with cleaning and organizing the codebase.
 
 Fernando da Silva Pereira Borges Afonso:
-- Extensive work on the submarine model, including its design, texturing, and animation.
+- Extensive work on the submarine model, including its design, texturing, animation and movement.
 - Implementation of the BVH structure for collision and click detection.
-- Implementation of sand puffs uppon clicking on the sand.
+- Development of initial shadows.
+- Helped with development and improvement of Fog, DOF, periscope, etc.
+- Implementation of sand puffs uppon clicking on the sand (with GLSL shaders).
 
 Lucas Greco do Espírito Santo Jorge:
+- Development of the terrain mesh and aquarium boundaries.
+- Creation of many of the life group objects (plants, jellyfishes, etc.) and rocks.
 - Work on shoals of fish, including their behavior, movement patterns, avoidance, etc.
 - Work on the shark model, including its design, texturing, and animation.
 - Extensive work with textures, including video textures, sprites, Shaders and HUD for the submarine periscope.
