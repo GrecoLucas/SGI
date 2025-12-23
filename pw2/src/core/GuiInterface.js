@@ -426,6 +426,15 @@ class GuiInterface {
                 console.log(`BVH acceleration ${v ? 'enabled' : 'disabled'}`);
             });
 
+        accelerationFolder.add(this.contents.config.bvh, 'visualize')
+            .name('Visualize BVH')
+            .onChange((v) => {
+                if (this.contents.aquarium) {
+                    this.contents.aquarium.setBVHHelperVisible(v);
+                }
+                console.log(`BVH visualization ${v ? 'enabled' : 'disabled'}`);
+            });
+
         accelerationFolder.close();
     }
     raycastingFolder() {

@@ -28,6 +28,8 @@ class Aquarium {
         this.terrain = null;
         this.visible = true;
         this.bvh = new BVH();
+        this.bvhHelper = null;
+        this._bvhHelperVisible = false;
         this.fishHelperMap = new Map();
         this.helpersVisible = false;
         this._lastLodState = false;
@@ -688,6 +690,108 @@ class Aquarium {
         });
     }
 
+    /**
+     * Toggle BVH visualization
+     * @param {boolean} visible - Whether the BVH helper should be visible
+     */
+    setBVHHelperVisible(visible) {
+        this._bvhHelperVisible = visible;
+        if (this.bvhHelper) {
+            this.bvhHelper.visible = visible;
+            if (!visible) {
+                // Remove from scene when hidden
+                if (this.bvhHelper.parent) {
+                    this.bvhHelper.parent.remove(this.bvhHelper);
+                }
+                this.bvhHelper = null;
+            }
+        }
+        if (visible) {
+            this._updateBVHHelper();
+        }
+    }
+
+    /**
+     * Update the BVH visualization helper
+     */
+    _updateBVHHelper() {
+        // Remove old helper from scene
+        if (this.bvhHelper) {
+            if (this.bvhHelper.parent) {
+                this.bvhHelper.parent.remove(this.bvhHelper);
+            }
+            // Dispose of all geometries and materials
+            this.bvhHelper.traverse((obj) => {
+                if (obj instanceof THREE.Mesh) {
+                    if (obj.geometry) obj.geometry.dispose();
+                    if (obj.material) obj.material.dispose();
+                }
+            });
+            this.bvhHelper = null;
+        }
+
+        // Create new helper if enabled and BVH exists
+        if (this._bvhHelperVisible && this.bvh && this.bvh.root) {
+            this.bvhHelper = this._createBVHVisualization(this.bvh.root);
+            this.bvhHelper.visible = true;
+            // Add to scene directly (not to group) since BVH boxes are in world space
+            if (this.group.parent) {
+                this.group.parent.add(this.bvhHelper);
+            }
+        }
+    }
+
+    /**
+     * Recursively create wireframe boxes for BVH nodes
+     * @param {object} node - The BVH node to visualize
+     * @param {number} depth - Current tree depth (for color coding)
+     * @returns {THREE.Group} Group containing visualization meshes
+     */
+    _createBVHVisualization(node, depth = 0) {
+        const group = new THREE.Group();
+        if (!node || !node.boundingBox) return group;
+
+        // Only visualize leaf nodes (the actual object bounding boxes) for clarity
+        // This prevents overlapping boxes and makes the structure much clearer
+        const isLeaf = node.isLeaf || (!node.left && !node.right);
+        
+        if (isLeaf) {
+            const box = node.boundingBox;
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const center = new THREE.Vector3();
+            box.getCenter(center);
+
+            // Skip invalid boxes
+            if (size.x === 0 || size.y === 0 || size.z === 0) return group;
+
+            const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
+            
+            // Use green for leaf nodes (actual objects)
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x00ff00,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.6,
+                depthTest: true
+            });
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.copy(center);
+            group.add(mesh);
+        }
+
+        // Recursively process children (but only add leaf nodes)
+        if (node.left) {
+            group.add(this._createBVHVisualization(node.left, depth + 1));
+        }
+        if (node.right) {
+            group.add(this._createBVHVisualization(node.right, depth + 1));
+        }
+
+        return group;
+    }
+
     _buildBVH(config) {
         if (!this.bvh) return;
 
@@ -712,6 +816,11 @@ class Aquarium {
 
         // Build the BVH tree with all collected objects
         this.bvh.build(objects);
+        
+        // Update visualization if enabled
+        if (this._bvhHelperVisible) {
+            this._updateBVHHelper();
+        }
     }
 
     _collectObstacles() {

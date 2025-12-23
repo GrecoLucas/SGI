@@ -103,22 +103,18 @@ export class BVH {
             item.obj = obj;
             
             // Try to get a precise bounding box
-            // @ts-ignore
-            if (obj.geometry && obj.geometry.boundingBox) {
-                // @ts-ignore
-                item.box.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
-            } else if (obj.userData.radius) {
-                // Fast approximation using radius
+            if (obj.userData.radius) {
+                // Fast approximation using radius (preferred method)
                 const r = obj.userData.radius;
-                // Use world position directly
                 obj.getWorldPosition(this._tempVec);
-                item.box.setFromCenterAndSize(this._tempVec, this._tempVec.set(r*2, r*2, r*2)); 
-
                 const size = 2 * r;
                 item.box.min.set(this._tempVec.x - r, this._tempVec.y - r, this._tempVec.z - r);
                 item.box.max.set(this._tempVec.x + r, this._tempVec.y + r, this._tempVec.z + r);
+            } else if (obj.geometry && obj.geometry.boundingBox) {
+                // @ts-ignore
+                item.box.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
             } else {
-                // Fallback: compute from object (slower, but accurate for Groups like Submarine)
+                // Fallback: compute from object (can be inaccurate for complex hierarchies)
                 item.box.setFromObject(obj);
             }
             
