@@ -71,7 +71,15 @@ class Contents {
                     enabled: true,
                     intensity: 2.0,
                     color: 0xffffff,
-                    position: { x: 5, y: 10, z: 7.5 }
+                    position: { x: -79.5, y: 66.1, z: -200 },
+                    helperVisible: false
+                },
+                directional2: {
+                    enabled: true,
+                    intensity: 1.0,
+                    color: 0xffffff,
+                    position: { x: 0, y: 50, z: 0 },
+                    helperVisible: false
                 },
                 warning: {
                     color: 0xff0000,
@@ -119,6 +127,9 @@ class Contents {
             },
             lod: {
                 enabled: false,
+
+
+
                 distance: 65.0,
                 particlesEnabled: false,
                 particlesDistance: 60.0,
@@ -171,6 +182,7 @@ class Contents {
         // Store initial values for dark mode
         this.originalAmbientIntensity = this.config.lights.ambient.intensity;
         this.originalDirectionalIntensity = this.config.lights.directional.intensity;
+        this.originalDirectional2Intensity = this.config.lights.directional2.intensity;
     }
 
     get bvh() {
@@ -201,6 +213,12 @@ class Contents {
             directionalX: this.config.lights.directional.position.x,
             directionalY: this.config.lights.directional.position.y,
             directionalZ: this.config.lights.directional.position.z,
+            directional2Enabled: this.config.lights.directional2.enabled,
+            directional2Intensity: this.config.lights.directional2.intensity,
+            directional2Color: this.config.lights.directional2.color,
+            directional2X: this.config.lights.directional2.position.x,
+            directional2Y: this.config.lights.directional2.position.y,
+            directional2Z: this.config.lights.directional2.position.z,
         };
         this.lights = new Lights(this.app.scene, lightOpts);
 
@@ -404,8 +422,28 @@ class Contents {
             directionalX: this.config.lights.directional.position.x,
             directionalY: this.config.lights.directional.position.y,
             directionalZ: this.config.lights.directional.position.z,
+            directional2Enabled: this.config.lights.directional2.enabled,
+            directional2Intensity: this.config.lights.directional2.intensity,
+            directional2Color: this.config.lights.directional2.color,
+            directional2X: this.config.lights.directional2.position.x,
+            directional2Y: this.config.lights.directional2.position.y,
+            directional2Z: this.config.lights.directional2.position.z,
         };
         this.lights?.update(lightOpts);
+    }
+
+    setDirectionalLightHelperVisible(visible) {
+        this.config.lights.directional.helperVisible = visible;
+        if (this.lights) {
+            this.lights.setDirectionalLightHelperVisible(visible);
+        }
+    }
+
+    setDirectionalLight2HelperVisible(visible) {
+        this.config.lights.directional2.helperVisible = visible;
+        if (this.lights) {
+            this.lights.setDirectionalLight2HelperVisible(visible);
+        }
     }
 
     _updateVisibility() {

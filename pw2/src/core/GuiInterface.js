@@ -49,21 +49,49 @@ class GuiInterface {
         DirectionalLight.add(this.contents.config.lights.directional, 'intensity', 0, 4, 0.01).name('intensity').onChange((v) => {
             if (this.contents.dirLight) this.contents.dirLight.intensity = v;
         });
+        DirectionalLight.add(this.contents.config.lights.directional, 'helperVisible').name('show helper').onChange((v) => {
+            this.contents.setDirectionalLightHelperVisible(v);
+        });
 
         // Position controls for the directional light
         const posFolder = DirectionalLight.addFolder('position');
-        posFolder.add(this.contents.config.lights.directional.position, 'x', -50, 50, 0.1).name('x').onChange((v) => {
+        posFolder.add(this.contents.config.lights.directional.position, 'x', -200, 200, 0.1).name('x').onChange((v) => {
             if (this.contents.dirLight) this.contents.dirLight.position.x = v;
         });
-        posFolder.add(this.contents.config.lights.directional.position, 'y', -50, 50, 0.1).name('y').onChange((v) => {
+        posFolder.add(this.contents.config.lights.directional.position, 'y', -200, 200, 0.1).name('y').onChange((v) => {
             if (this.contents.dirLight) this.contents.dirLight.position.y = v;
         });
-        posFolder.add(this.contents.config.lights.directional.position, 'z', -50, 50, 0.1).name('z').onChange((v) => {
+        posFolder.add(this.contents.config.lights.directional.position, 'z', -200, 200, 0.1).name('z').onChange((v) => {
             if (this.contents.dirLight) this.contents.dirLight.position.z = v;
         });
         posFolder.close();
 
         DirectionalLight.close();
+
+        // Directional Light 2 controls
+        const DirectionalLight2 = lightFolder.addFolder('Directional Light 2 (Top)');
+        DirectionalLight2.add(this.contents.config.lights.directional2, 'enabled').name('enabled').onChange((v) => {
+            if (this.contents.lights && this.contents.lights.dirLight2) this.contents.lights.dirLight2.visible = !!v;
+        });
+        DirectionalLight2.add(this.contents.config.lights.directional2, 'intensity', 0, 4, 0.01).name('intensity').onChange((v) => {
+            if (this.contents.lights && this.contents.lights.dirLight2) this.contents.lights.dirLight2.intensity = v;
+        });
+        DirectionalLight2.add(this.contents.config.lights.directional2, 'helperVisible').name('show helper').onChange((v) => {
+            this.contents.setDirectionalLight2HelperVisible(v);
+        });
+
+        const posFolder2 = DirectionalLight2.addFolder('position');
+        posFolder2.add(this.contents.config.lights.directional2.position, 'x', -200, 200, 0.1).name('x').onChange((v) => {
+            if (this.contents.lights && this.contents.lights.dirLight2) this.contents.lights.dirLight2.position.x = v;
+        });
+        posFolder2.add(this.contents.config.lights.directional2.position, 'y', -200, 200, 0.1).name('y').onChange((v) => {
+            if (this.contents.lights && this.contents.lights.dirLight2) this.contents.lights.dirLight2.position.y = v;
+        });
+        posFolder2.add(this.contents.config.lights.directional2.position, 'z', -200, 200, 0.1).name('z').onChange((v) => {
+            if (this.contents.lights && this.contents.lights.dirLight2) this.contents.lights.dirLight2.position.z = v;
+        });
+        posFolder2.close();
+        DirectionalLight2.close();
         lightFolder.close();
     }
 
@@ -584,9 +612,11 @@ class GuiInterface {
             if (v) {
                 this.contents.config.lights.ambient.intensity = 0.02;
                 this.contents.config.lights.directional.intensity = 0.0;
+                this.contents.config.lights.directional2.intensity = 0.0;
             } else {
                 this.contents.config.lights.ambient.intensity = this.contents.originalAmbientIntensity;
                 this.contents.config.lights.directional.intensity = this.contents.originalDirectionalIntensity;
+                this.contents.config.lights.directional2.intensity = this.contents.originalDirectional2Intensity;
             }
             if (this.contents.lights) {
                 const lightOpts = {
@@ -599,6 +629,12 @@ class GuiInterface {
                     directionalX: this.contents.config.lights.directional.position.x,
                     directionalY: this.contents.config.lights.directional.position.y,
                     directionalZ: this.contents.config.lights.directional.position.z,
+                    directional2Enabled: this.contents.config.lights.directional2.enabled,
+                    directional2Intensity: this.contents.config.lights.directional2.intensity,
+                    directional2Color: this.contents.config.lights.directional2.color,
+                    directional2X: this.contents.config.lights.directional2.position.x,
+                    directional2Y: this.contents.config.lights.directional2.position.y,
+                    directional2Z: this.contents.config.lights.directional2.position.z,
                 };
                 this.contents.lights.update(lightOpts);
             }
