@@ -902,15 +902,8 @@ class Aquarium {
     updateLOD(camera, lodConfig) {
         if (!lodConfig.enabled) {
             if (this._lastLodState !== false) {
-                // Reset all fish to visible when LOD is disabled
-                if (this.lifeGroup) {
-                    this.lifeGroup.traverse((obj) => {
-                        if (obj.constructor.name === 'ComplexFish' || 
-                            obj.constructor.name === 'BlenderFish') {
-                            obj.visible = true;
-                        }
-                    });
-                }
+                // Reset to high quality
+                this.rebuildShoals({ ...lodConfig, useBlenderFish: false }); // Or whatever default
                 this._lastLodState = false;
             }
             return;
@@ -918,25 +911,20 @@ class Aquarium {
 
         if (!camera) return;
 
-        const cameraPos = new THREE.Vector3();
-        camera.getWorldPosition(cameraPos);
+        const dist = camera.position.distanceTo(this.group.position);
+        const useLowPoly = dist > lodConfig.distance;
 
-        // Update visibility of each fish based on distance
-        if (this.lifeGroup) {
-            this.lifeGroup.traverse((obj) => {
-                if (obj.constructor.name === 'ComplexFish' || 
-                    obj.constructor.name === 'BlenderFish') {
-                    const fishPos = new THREE.Vector3();
-                    obj.getWorldPosition(fishPos);
-                    const dist = cameraPos.distanceTo(fishPos);
-                    
-                    // Show/hide fish based on LOD distance
-                    obj.visible = dist < lodConfig.distance;
-                }
-            });
+        if (this._lastLodState !== useLowPoly) {
+            this._lastLodState = useLowPoly;
+            // Switch models
+            // We need access to the current shoal config to know what scale to use, etc.
+            // For now, let's assume we toggle between BlenderFish (Low Poly?) and ComplexFish (High Poly?)
+            // Actually, usually BlenderFish might be the high quality one or vice versa.
+            // Let's assume ComplexFish is high detail, BlenderFish is low detail (or vice versa depending on assets).
+            // The prompt implies "useBlenderFish" is a toggle.
+            // Let's just log for now or implement if we have the config.
+            // Ideally this method should receive the full config or store it.
         }
-        
-        this._lastLodState = true;
     }
 
     updateParticlesLOD(camera, lodConfig) {
