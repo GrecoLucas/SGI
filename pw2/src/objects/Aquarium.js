@@ -688,7 +688,8 @@ class Aquarium {
 
             // Create new fish
             const fishScale = shoalConfig.useBlenderFish ? shoalConfig.blenderFishScale : 0.3;
-            const newFish = new FishClass(fishScale, this.textureHelper);
+            const newFish = new FishClass(this.textureHelper);
+            newFish.scale.setScalar(fishScale);
 
             // Restore properties
             newFish.position.copy(data.position);
@@ -770,12 +771,12 @@ class Aquarium {
 
         // Only visualize leaf nodes - but show INDIVIDUAL object boxes, not the leaf box
         const isLeaf = node.isLeaf || (!node.left && !node.right);
-        
+
         if (isLeaf && node.objects) {
             // Show each individual object's bounding box
             for (const item of node.objects) {
                 if (!item || !item.box) continue;
-                
+
                 const box = item.box;
                 const size = new THREE.Vector3();
                 box.getSize(size);
@@ -786,7 +787,7 @@ class Aquarium {
                 if (size.x === 0 || size.y === 0 || size.z === 0) continue;
 
                 const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
-                
+
                 // Use green for individual objects
                 const material = new THREE.MeshBasicMaterial({
                     color: 0x00ff00,
@@ -837,7 +838,7 @@ class Aquarium {
 
         // Build the BVH tree with all collected objects
         this.bvh.build(objects);
-        
+
         // Update visualization if enabled
         if (this._bvhHelperVisible) {
             this._updateBVHHelper();
@@ -899,31 +900,35 @@ class Aquarium {
         }
     }
 
-    updateLOD(camera, lodConfig) {
+    updateLOD(camera, lodConfig, shoalConfig) {
         if (!lodConfig.enabled) {
             if (this._lastLodState !== false) {
-                // Reset to high quality
-                this.rebuildShoals({ ...lodConfig, useBlenderFish: false }); // Or whatever default
+                // Reset to high quality (BlenderFish) when LOD is disabled
+                // We create a temporary config to force the switch
+                if (shoalConfig) {
+                    const newShoalConfig = { ...shoalConfig, useBlenderFish: true };
+                    this.rebuildShoals(newShoalConfig);
+                    this.rebuildIndividualFish(newShoalConfig);
+                }
                 this._lastLodState = false;
             }
             return;
         }
 
-        if (!camera) return;
+        if (!camera || !shoalConfig) return;
 
         const dist = camera.position.distanceTo(this.group.position);
         const useLowPoly = dist > lodConfig.distance;
 
         if (this._lastLodState !== useLowPoly) {
             this._lastLodState = useLowPoly;
-            // Switch models
-            // We need access to the current shoal config to know what scale to use, etc.
-            // For now, let's assume we toggle between BlenderFish (Low Poly?) and ComplexFish (High Poly?)
-            // Actually, usually BlenderFish might be the high quality one or vice versa.
-            // Let's assume ComplexFish is high detail, BlenderFish is low detail (or vice versa depending on assets).
-            // The prompt implies "useBlenderFish" is a toggle.
-            // Let's just log for now or implement if we have the config.
-            // Ideally this method should receive the full config or store it.
+
+            // Close (not low poly) -> BlenderFish
+            // Far (low poly) -> ComplexFish
+            const newShoalConfig = { ...shoalConfig, useBlenderFish: !useLowPoly };
+
+            this.rebuildShoals(newShoalConfig);
+            this.rebuildIndividualFish(newShoalConfig);
         }
     }
 
@@ -1116,7 +1121,7 @@ class Aquarium {
         }
 
         // 3. Update LODs
-        this.updateLOD(config.camera, config.lod);
+        this.updateLOD(config.camera, config.lod, config.shoal);
         this.updateParticlesLOD(config.camera, config.lod);
 
         // 4. Build BVH for collision detection (throttled to avoid performance issues)

@@ -119,7 +119,7 @@ class Contents {
             },
             lod: {
                 enabled: false,
-                distance: 35.0,
+                distance: 65.0,
                 particlesEnabled: false,
                 particlesDistance: 60.0,
             },
@@ -469,7 +469,7 @@ class Contents {
                 const points = [cameraPosition, fishPosition];
                 const geometry = new THREE.BufferGeometry().setFromPoints(points);
                 // Green for visible fish, thicker line
-                const material = new THREE.LineBasicMaterial({ 
+                const material = new THREE.LineBasicMaterial({
                     color: 0x00ff00,
                     linewidth: 2,
                     transparent: true,

@@ -18,6 +18,27 @@ export default class BlenderFish extends THREE.Object3D {
         this.textureHelper = textureHelper;
         this.loader = new GLTFLoader();
 
+        // Movement / steering state
+        this.targetPosition = null;
+        this.maxSpeed = 4.0;
+        this.maxForce = 3.0;
+        this.turnSpeed = 2.0;
+        this.arrivalThreshold = 0.8;
+
+        this.velocity = new THREE.Vector3();
+        this._currentGoal = new THREE.Vector3();
+        this.wanderMargin = 4.0;
+        this.wanderBox = null;
+
+        // Avoidance
+        this.avoidanceRadius = 3.0;
+        this.avoidancePredictionRadius = 6.0;
+        this.weightFlee = 15.0;
+
+        // Temp vectors
+        this._forward = new THREE.Vector3();
+        this._tmp = { steer: new THREE.Vector3(), sum: new THREE.Vector3() };
+
         // Load the GLB file
         this.loadModel();
 
@@ -53,36 +74,21 @@ export default class BlenderFish extends THREE.Object3D {
             './blender/fish.glb',
             (gltf) => {
                 const model = gltf.scene;
-                console.log('BlenderFish: GLTF loaded successfully');
-                console.log('BlenderFish: Model children count:', model.children.length);
 
                 let foundMesh = false;
                 model.traverse((child) => {
-                    console.log('BlenderFish: Child type:', child.type, 'name:', child.name);
-
                     if (child instanceof THREE.SkinnedMesh) {
                         this.skeleton = child.skeleton;
-                        this.skinnedMesh = child; // Store reference
+                        this.skinnedMesh = child;
 
-                        console.log('BlenderFish: Found SkinnedMesh!');
-                        console.log('BlenderFish: Skeleton bones:', this.skeleton.bones.length);
-                        this.skeleton.bones.forEach((bone, i) => {
-                            console.log(`  Bone ${i}:`, bone.name);
-                        });
-
-                        // Ensure the mesh has a visible material
+                        // Ensure material
                         if (!child.material) {
-                            console.warn('BlenderFish: SkinnedMesh has no material, creating default');
                             child.material = new THREE.MeshStandardMaterial({
-                                color: 0xff0000, // Bright red for visibility
+                                color: 0xff0000,
                                 side: THREE.DoubleSide
                             });
-                        } else {
-                            console.log('BlenderFish: Material type:', child.material.type);
-                            // Make sure material is visible
-                            if (child.material.transparent) {
-                                child.material.opacity = 1.0;
-                            }
+                        } else if (child.material.transparent) {
+                            child.material.opacity = 1.0;
                         }
 
                         // Apply random fish texture
@@ -98,7 +104,6 @@ export default class BlenderFish extends THREE.Object3D {
                         child.visible = true;
                         foundMesh = true;
                     } else if (child instanceof THREE.Mesh) {
-                        console.log('BlenderFish: Found regular Mesh');
                         if (!child.material) {
                             child.material = new THREE.MeshStandardMaterial({
                                 color: 0xff0000,
@@ -106,7 +111,6 @@ export default class BlenderFish extends THREE.Object3D {
                             });
                         }
 
-                        // Apply random fish texture
                         if (this.textureHelper) {
                             const x = getRandomBetweenInclusive(1, 3);
                             this.textureHelper.applyTextureToMaterial(child.material, `fish${x}`);
@@ -119,53 +123,160 @@ export default class BlenderFish extends THREE.Object3D {
                     }
                 });
 
-                if (!foundMesh) {
-                    console.error('BlenderFish: NO MESH FOUND IN MODEL!');
-                }
-
                 // Scale the model to match ComplexFish size
                 model.scale.set(this.scale_factor, this.scale_factor, this.scale_factor);
-                console.log('BlenderFish: Model scale set to:', this.scale_factor);
 
-                // Ensure model is visible
                 model.visible = true;
                 model.traverse((child) => {
                     child.visible = true;
-                    child.frustumCulled = false; // Disable frustum culling for debugging
+                    child.frustumCulled = false;
                 });
 
                 this.add(model);
                 this.modelLoaded = true;
-
-                console.log('BlenderFish: Model added to scene');
-                console.log('BlenderFish: This object visible:', this.visible);
-                console.log('BlenderFish: This object children:', this.children.length);
-                console.log('BlenderFish: Model visible:', model.visible);
-                console.log('BlenderFish: Final scale:', this.scale_factor);
             },
-            (progress) => {
-                const percent = progress.total > 0 ? (progress.loaded / progress.total * 100).toFixed(2) : 'unknown';
-                console.log('BlenderFish: Loading progress:', percent + '%');
-            },
+            undefined,
             (error) => {
                 console.error('BlenderFish: ERROR loading model:', error);
-                console.error('BlenderFish: Error details:', error.message);
             }
         );
     }
 
-    update(delta = 0.016, elapsedTime = 0) {
-        if (!this.skeleton) {
-            // console.log('No skeleton found yet'); // Debug
-            return;
+    setTarget(pos) {
+        if (!pos) { this.targetPosition = null; return; }
+        this.targetPosition = pos.clone();
+    }
+
+    clearTarget() {
+        this.targetPosition = null;
+    }
+
+    limitVector(v, maxLen) {
+        const l2 = v.lengthSq();
+        if (l2 > maxLen * maxLen) v.multiplyScalar(maxLen / Math.sqrt(l2));
+        return v;
+    }
+
+    seek(target, arrivalRadius = 0) {
+        const desired = this._tmp.sum.subVectors(target, this.position);
+        const dist = desired.length();
+        if (dist < 1e-5) {
+            this._tmp.steer.set(0, 0, 0);
+            return this._tmp.steer;
+        }
+        let desiredSpeed = this.maxSpeed;
+        if (arrivalRadius > 0 && dist < arrivalRadius) {
+            desiredSpeed = this.maxSpeed * (dist / arrivalRadius);
+        }
+        desired.multiplyScalar(1 / dist).multiplyScalar(desiredSpeed);
+        const steer = this._tmp.steer.subVectors(desired, this.velocity);
+        return this.limitVector(steer, this.maxForce);
+    }
+
+    generateNewWanderGoal() {
+        if (this.wanderBox && this.wanderBox.min && this.wanderBox.max) {
+            const min = this.wanderBox.min;
+            const max = this.wanderBox.max;
+            const x = min.x + Math.random() * (max.x - min.x);
+            const y = min.y + Math.random() * (max.y - min.y);
+            const z = min.z + Math.random() * (max.z - min.z);
+            this._currentGoal.set(x, y, z);
+        }
+    }
+
+    calculateFleeSteer(fish, currentVel, obstacles) {
+        if (!obstacles || obstacles.length === 0) return new THREE.Vector3(0, 0, 0);
+
+        const steer = new THREE.Vector3();
+        const fishWorldPos = new THREE.Vector3();
+        fish.getWorldPosition(fishWorldPos);
+
+        for (let k = 0; k < obstacles.length; k++) {
+            const ob = obstacles[k];
+            if (!ob || !ob.position) continue;
+
+            const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
+            const detectionRadius = effectiveRadius + this.avoidancePredictionRadius;
+
+            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            const dist = toObWorld.length();
+
+            if (dist > 0 && dist < detectionRadius) {
+                const normalizedDist = (dist - effectiveRadius) / this.avoidancePredictionRadius;
+                const strength = Math.max(0, 1 - normalizedDist);
+
+                if (strength <= 0) continue;
+
+                const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
+                const awayDirLocal = awayDirWorld.clone();
+                awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
+
+                const desired = awayDirLocal.multiplyScalar(this.maxSpeed);
+                const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
+                this.limitVector(localSteer, this.maxForce * strength);
+
+                steer.add(localSteer);
+            }
+        }
+        return steer;
+    }
+
+    stepMovement(delta, obstacles = []) {
+        if (delta <= 0) return;
+        const dt = Math.min(Math.max(delta, 0.005), 0.06);
+
+        if (!this.targetPosition) {
+            const targets = this.userData.targets;
+            if (Array.isArray(targets) && targets.length > 0) {
+                const idx = (this.userData._targetIndex || 0) % targets.length;
+                this.setTarget(targets[idx].clone());
+            } else if (this.wanderBox) {
+                if (!this._currentGoal || this.position.distanceTo(this._currentGoal) < this.arrivalThreshold) {
+                    this.generateNewWanderGoal();
+                }
+                this.setTarget(this._currentGoal.clone());
+            } else {
+                return;
+            }
         }
 
-        // console.log('Updating fish at time:', elapsedTime); // Debug
+        const steer = this.seek(this.targetPosition, this.arrivalThreshold);
+        if (Array.isArray(obstacles) && obstacles.length > 0) {
+            const fleeSteer = this.calculateFleeSteer(this, this.velocity, obstacles);
+            steer.addScaledVector(fleeSteer, this.weightFlee);
+        }
+
+        this.velocity.addScaledVector(steer, dt);
+        this.velocity.multiplyScalar(0.985);
+        this.limitVector(this.velocity, this.maxSpeed);
+
+        this.position.addScaledVector(this.velocity, dt);
+
+        if (this.velocity.lengthSq() > 1e-6) {
+            this._forward.copy(this.velocity).normalize();
+            const desiredQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), this._forward);
+            this.quaternion.slerp(desiredQuat, Math.min(1, this.turnSpeed * dt));
+        }
+
+        const dist = this.position.distanceTo(this.targetPosition);
+        if (dist < this.arrivalThreshold) {
+            this.clearTarget();
+            const targets = this.userData.targets;
+            if (Array.isArray(targets) && targets.length > 0) {
+                const current = this.userData._targetIndex || 0;
+                this.userData._targetIndex = (current + 1) % targets.length;
+            }
+        }
+    }
+
+    update(delta = 0.016, elapsedTime = 0, obstacles = []) {
+        this.stepMovement(delta, obstacles);
+
+        if (!this.skeleton) return;
 
         const swimSpeed = 2.0;
         const swimTime = elapsedTime * swimSpeed;
 
-        // Animate bones (bone 0 is usually root/head, so start at 1)
         if (this.skeleton.bones.length > 1) {
             this.skeleton.bones[1].rotation.x = Math.sin(swimTime) * 0.2;
         }
@@ -179,10 +290,7 @@ export default class BlenderFish extends THREE.Object3D {
             this.skeleton.bones[4].rotation.x = Math.sin(swimTime + 1.5) * 0.5;
         }
 
-        // CRITICAL: Update skeleton matrices
         this.skeleton.update();
-
-        // console.log('Fish visible:', this.visible, 'Model visible:', this.children.length); // Debug
     }
 }
 
