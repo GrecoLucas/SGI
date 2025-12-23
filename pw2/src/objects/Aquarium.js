@@ -111,6 +111,11 @@ class Aquarium {
         return this.group;
     }
 
+    getShark() {
+        if (!this.lifeGroup) return null;
+        return this.lifeGroup.children.find(child => child.constructor.name === 'Shark');
+    }
+
     // --- GETTERS AND SETTERS ---
 
     get opacity() { return this._waterOpacity; }
@@ -428,6 +433,18 @@ class Aquarium {
 
     setWaterVisible(visible) {
         if (this.water) this.water.setVisible(visible);
+    }
+
+    setSharkCollisionHelperVisible(visible) {
+        if (this.lifeGroup) {
+            this.lifeGroup.traverse((obj) => {
+                if (obj.constructor.name === 'Shark') {
+                    if (typeof obj.setCollisionHelperVisible === 'function') {
+                        obj.setCollisionHelperVisible(visible);
+                    }
+                }
+            });
+        }
     }
 
     updateWaterVisibility(camera) {

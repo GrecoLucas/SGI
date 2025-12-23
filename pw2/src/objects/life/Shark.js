@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { createHead } from './shark/head.js';
 import { createBody } from './shark/body.js';
+import { createHead } from './shark/head.js';
+import { createPectoralFin, createPelvicFin } from './shark/lateralFin.js';
 import { createTail } from './shark/tail.js';
 import { createDorsalFin, createVentralFin } from './shark/verticalFin.js';
-import { createPectoralFin, createPelvicFin } from './shark/lateralFin.js';
 
 
 export default class Shark extends THREE.Object3D {
@@ -33,19 +33,19 @@ export default class Shark extends THREE.Object3D {
 
         // Velocity and steering
         this.velocity = new THREE.Vector3();
-        this.maxSpeed = 5.0;      
-        this.maxForce = 1.5;      
-        this.turnSpeed = 1.5;    
+        this.maxSpeed = 5.0;
+        this.maxForce = 1.5;
+        this.turnSpeed = 1.5;
 
         // Wandering system
         this.wanderBox = null;
-        this.wanderMargin = 8.0;  
+        this.wanderMargin = 8.0;
         this._currentGoal = new THREE.Vector3();
-        this.arrivalRadius = 5.0; 
+        this.arrivalRadius = 5.0;
         this.path = [];
         this.pathIndex = 0;
         this.count = 6;
-        this.maxHeight = 35.0;    
+        this.maxHeight = 35.0;
 
         // Avoidance radius for fish fleeing 
         this.avoidanceRadius = 8.0 * scale_factor;
@@ -137,7 +137,7 @@ export default class Shark extends THREE.Object3D {
         // === BODY  ===
         this.body = new THREE.Group();
         this.body.position.set(0, 0, 0);
-        
+
         this.bodyMesh = createBody(this.materials);
         this.body.add(this.bodyMesh);
 
@@ -200,6 +200,32 @@ export default class Shark extends THREE.Object3D {
         this.sharkGroup.add(this.body);
 
         this.add(this.sharkGroup);
+
+        this.createCollisionHelper();
+    }
+
+    createCollisionHelper() {
+        // Approximate size based on components
+        // Head is at x=2.8, Tail at x=-6.6. Total length ~9.4
+        // Width (fins) ~ 2.0
+        // Height (dorsal/ventral) ~ 2.0
+
+        const geometry = new THREE.BoxGeometry(12, 3, 4);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xff0000,
+            wireframe: true,
+            visible: false
+        });
+        this.collisionHelper = new THREE.Mesh(geometry, material);
+        // Center it roughly
+        this.collisionHelper.position.set(-2, 0, 0);
+        this.add(this.collisionHelper);
+    }
+
+    setCollisionHelperVisible(visible) {
+        if (this.collisionHelper) {
+            this.collisionHelper.material.visible = visible;
+        }
     }
 
     // === MOVEMENT METHODS ===
@@ -223,6 +249,43 @@ export default class Shark extends THREE.Object3D {
         desired.multiplyScalar(1 / dist).multiplyScalar(desiredSpeed);
         const steer = this._tmp.steer.subVectors(desired, this.velocity);
         return this.limitVector(steer, this.maxForce);
+    }
+
+    _constrainToBounds() {
+        if (!this.wanderBox || !this.wanderBox.min || !this.wanderBox.max) return;
+
+        const min = this.wanderBox.min;
+        const max = this.wanderBox.max;
+
+        // Hard clamp to keep inside the box
+        // We use a slightly looser clamp than the goal generation to allow smooth turning near edges,
+        // but strict enough to prevent clipping.
+        // Since wanderBox has a margin (5.0), we can clamp to min/max directly.
+
+        let clamped = false;
+
+        if (this.position.x < min.x) { this.position.x = min.x; clamped = true; }
+        else if (this.position.x > max.x) { this.position.x = max.x; clamped = true; }
+
+        if (this.position.y < min.y) { this.position.y = min.y; clamped = true; }
+        else if (this.position.y > max.y) { this.position.y = max.y; clamped = true; }
+
+        if (this.position.z < min.z) { this.position.z = min.z; clamped = true; }
+        else if (this.position.z > max.z) { this.position.z = max.z; clamped = true; }
+
+        // If we hit a wall, reflect velocity slightly to help turn away
+        if (clamped) {
+            // Simple reflection logic or just damping
+            // For natural movement, we might just want to zero out the component normal to the wall
+            // But since we don't know exactly which wall we hit without more checks, 
+            // let's just damp the velocity to avoid getting stuck pushing against the wall.
+            this.velocity.multiplyScalar(0.9);
+
+            // Force a new path if we are stuck against a wall
+            if (this._stuckTimer > 0.5) {
+                this.getNextPath();
+            }
+        }
     }
 
     generateWanderGoalSet(count, maxHeight) {
@@ -301,6 +364,9 @@ export default class Shark extends THREE.Object3D {
         // Integrate position
         this.position.addScaledVector(this.velocity, dt);
 
+        // Constrain to bounds
+        this._constrainToBounds();
+
         // Face velocity direction smoothly 
         if (this.velocity.lengthSq() > 1e-6) {
             this._tmp.fwd.copy(this.velocity).normalize();
@@ -322,16 +388,16 @@ export default class Shark extends THREE.Object3D {
         if (this.body) {
             const bodySwing = Math.sin(time * 2.5) * 0.08;
             this.body.rotation.y = bodySwing;
-            
+
             const bodyBob = Math.sin(time * 2.5) * 0.02;
             this.body.rotation.x = bodyBob;
         }
-        
+
         if (this.tail) {
             const tailSwing = Math.sin(time * 2.5 + 0.5) * 0.25;
             this.tail.rotation.y = tailSwing;
         }
-        
+
         if (this.pectoralFinRight) {
             const finSwing = Math.sin(time * 2.0) * 0.1;
             this.pectoralFinRight.rotation.z = finSwing;

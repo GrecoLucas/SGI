@@ -510,17 +510,17 @@ export class Submarine extends THREE.Group {
      */
     _resolveCollisions(collisionInfo, prevX, prevY, prevZ) {
         const { terrain, bounds, aquariumPosition } = collisionInfo;
-        
+
         // Submarine collision radius
         const subRadius = this.avoidanceRadius;
-        
+
         // Convert submarine position to aquarium local space for terrain/bounds checks
         const localX = this.position.x - (aquariumPosition?.x || 0);
         const localY = this.position.y - (aquariumPosition?.y || 0);
         const localZ = this.position.z - (aquariumPosition?.z || 0);
-        
+
         let collided = false;
-        
+
         // 1. Check terrain collision (floor)
         if (terrain && typeof terrain.getHeightAt === 'function') {
             // Get terrain height at submarine's local XZ position
@@ -528,24 +528,24 @@ export class Submarine extends THREE.Group {
             // Add aquarium base offset (thickness) and terrain group Y offset
             const terrainY = (aquariumPosition?.y || 0) + (terrain.group?.position?.y || 0) + terrainHeight;
             const minY = terrainY + subRadius;
-            
+
             if (this.position.y < minY) {
                 this.position.y = minY;
                 collided = true;
             }
         }
-        
+
         // 2. Check aquarium bounds (walls and ceiling)
         if (bounds) {
             const { min, max } = bounds;
-            
+
             // Convert bounds to world space
             const worldMinX = (aquariumPosition?.x || 0) + min.x + subRadius;
             const worldMaxX = (aquariumPosition?.x || 0) + max.x - subRadius;
             const worldMinZ = (aquariumPosition?.z || 0) + min.z + subRadius;
             const worldMaxZ = (aquariumPosition?.z || 0) + max.z - subRadius;
             const worldMaxY = (aquariumPosition?.y || 0) + max.y - subRadius;
-            
+
             // Clamp X
             if (this.position.x < worldMinX) {
                 this.position.x = worldMinX;
@@ -554,7 +554,7 @@ export class Submarine extends THREE.Group {
                 this.position.x = worldMaxX;
                 collided = true;
             }
-            
+
             // Clamp Z
             if (this.position.z < worldMinZ) {
                 this.position.z = worldMinZ;
@@ -563,17 +563,46 @@ export class Submarine extends THREE.Group {
                 this.position.z = worldMaxZ;
                 collided = true;
             }
-            
+
             // Clamp Y to water level (ceiling)
             if (this.position.y > worldMaxY + 5) {
                 this.position.y = worldMaxY + 5;
                 collided = true;
             }
         }
-        
+
         // If collided, reduce speed to prevent "pushing" into walls
         if (collided) {
             this.currentSpeed *= 0.5;
+        }
+
+        // 3. Check shark collision
+        if (collisionInfo.shark && collisionInfo.shark.collisionHelper) {
+            const shark = collisionInfo.shark;
+
+            // Get shark collision box in world space
+            const sharkBox = new THREE.Box3().setFromObject(shark.collisionHelper);
+
+            // Define submarine collision sphere in world space
+            const subSphere = new THREE.Sphere(this.position.clone(), this.avoidanceRadius);
+
+            if (sharkBox.intersectsSphere(subSphere)) {
+                // Simple collision response: push back
+                // Vector from shark to sub
+                const pushDir = this.position.clone().sub(shark.position).normalize();
+
+                // If centers are too close, pick random direction
+                if (pushDir.lengthSq() < 0.001) {
+                    pushDir.set(0, 1, 0);
+                }
+
+                // Push submarine away
+                const pushStrength = 0.5;
+                this.position.addScaledVector(pushDir, pushStrength);
+
+                // Also reduce speed
+                this.currentSpeed *= -0.5; // Bounce back slightly
+            }
         }
     }
 

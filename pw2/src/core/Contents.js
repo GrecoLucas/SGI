@@ -158,6 +158,7 @@ class Contents {
                 wallsHelper: false,
                 groundHelper: false,
                 waterHelper: false,
+                sharkHelper: false,
             },
             randomEffectValue: 0,
         };
@@ -323,6 +324,13 @@ class Contents {
         }
     }
 
+    setSharkCollisionHelperVisible(visible) {
+        this.config.collisions.sharkHelper = visible;
+        if (this.aquarium) {
+            this.aquarium.setSharkCollisionHelperVisible(visible);
+        }
+    }
+
     /**
      * Updates the scene based on aquarium enabled state
      */
@@ -376,7 +384,8 @@ class Contents {
                 collisionInfo = {
                     terrain: this.aquarium.terrain,
                     bounds: this.aquarium.getWanderBox(0), // Use 0 margin for actual wall collision
-                    aquariumPosition: this.aquarium.group.position
+                    aquariumPosition: this.aquarium.group.position,
+                    shark: this.aquarium.getShark()
                 };
             }
 

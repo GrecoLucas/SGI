@@ -698,6 +698,10 @@ class GuiInterface {
             this.contents.setWaterCollisionHelperVisible(v);
         });
 
+        collisionsFolder.add(this.contents.config.collisions, 'sharkHelper').name('show shark collision').onChange((v) => {
+            this.contents.setSharkCollisionHelperVisible(v);
+        });
+
         collisionsFolder.close();
     }
 

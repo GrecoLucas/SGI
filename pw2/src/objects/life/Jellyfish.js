@@ -250,10 +250,17 @@ class Jellyfish extends THREE.Object3D {
         const speed = this.spinSpeed;
         this._time = (this._time || 0) + delta;
 
+        // Rotate the jellyfish
+        this.rotation.y += speed * delta;
+
         // outer tentacles
+        // Use a higher multiplier for tentacles so they move visibly even at low spin speeds
+        // If speed is ~0.1, we want freq to be ~1.0-2.0
+        const tentacleSpeed = speed * 15.0;
+
         this.updateTentacleGroup(this.tentacles, {
             amp: this.outerTentacleLength * 0.06,
-            freq: speed * 0.4,
+            freq: tentacleSpeed * 0.4,
             phaseOffset: 0.1,
             rotXmul: 0.12,
             rotZphase: 0.5,
@@ -263,7 +270,7 @@ class Jellyfish extends THREE.Object3D {
         // inner tentacles (weaker motion)
         this.updateTentacleGroup(this.innerTentacles, {
             amp: this.innerTentacleLength * 0.01,
-            freq: speed * 0.2,
+            freq: tentacleSpeed * 0.2,
             phaseOffset: 0.12,
             rotXmul: 0.2,
             rotZphase: 0.7,
