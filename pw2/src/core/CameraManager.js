@@ -215,7 +215,9 @@ export class CameraManager {
         const waterHeight = Math.max(0, aq.height - aq.thickness - 0.2);
         const maxY = apos.y + aq.thickness + waterHeight;
 
-        const camPos = camera.position;
+        // Use world position instead of local position (important for submarine camera which is parented)
+        const camPos = new THREE.Vector3();
+        camera.getWorldPosition(camPos);
 
         return (
             camPos.x > minX && camPos.x < maxX &&

@@ -128,4 +128,22 @@ export class AquariumWalls {
     setVisible(visible) {
         this.wallGroups.forEach(g => { g.visible = !!visible; });
     }
+
+    setCollisionHelperVisible(visible) {
+        if (visible) {
+            if (!this.helpers) {
+                this.helpers = [];
+                this.wallGroups.forEach(g => {
+                    const helper = new THREE.BoxHelper(g, 0xff0000);
+                    this.group.add(helper);
+                    this.helpers.push(helper);
+                });
+            }
+            this.helpers.forEach(h => h.visible = true);
+        } else {
+            if (this.helpers) {
+                this.helpers.forEach(h => h.visible = false);
+            }
+        }
+    }
 }

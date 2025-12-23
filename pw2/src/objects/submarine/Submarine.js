@@ -102,11 +102,12 @@ export class Submarine extends THREE.Group {
                         node.castShadow = true;
                         node.receiveShadow = true;
 
+                        // Disable fog for submarine materials so it doesn't get foggy
                         if (node.material) {
                             if (Array.isArray(node.material)) {
-                                node.material.forEach(mat => mat.fog = true);
+                                node.material.forEach(mat => mat.fog = false);
                             } else {
-                                node.material.fog = true;
+                                node.material.fog = false;
                             }
                         }
                     }
@@ -387,13 +388,20 @@ export class Submarine extends THREE.Group {
 
     /**
      * Update method for animation and movement
+     * @param {number} deltaTime - Time since last frame
+     * @param {Object} collisionInfo - Optional collision info { terrain, bounds, aquariumPosition }
      */
-    update(deltaTime) {
+    update(deltaTime, collisionInfo = null) {
         if (!deltaTime) return;
 
         if (this.mixer) {
             this.mixer.update(deltaTime);
         }
+
+        // Store previous position for collision rollback
+        const prevX = this.position.x;
+        const prevY = this.position.y;
+        const prevZ = this.position.z;
 
         // Acceleration/deceleration (W/S)
         if (this.keys.w) {
@@ -437,6 +445,11 @@ export class Submarine extends THREE.Group {
         }
         if (this.keys.l) {
             this.position.y -= this.verticalSpeed * deltaTime;
+        }
+
+        // --- Collision Detection ---
+        if (collisionInfo) {
+            this._resolveCollisions(collisionInfo, prevX, prevY, prevZ);
         }
 
         // --- Pitch and Roll Logic ---
@@ -486,149 +499,81 @@ export class Submarine extends THREE.Group {
         if (this.periscope && typeof this.periscope.update === 'function') {
             this.periscope.update(deltaTime);
         }
+    }
 
-        // --- Collision with Boundaries ---
-        if (this.userData.bounds) {
-            const { min, max } = this.userData.bounds;
-
-            // Get precise world bounding box
-            const box = this.getWorldBoundingBox();
-            if (box) {
-                const size = new THREE.Vector3();
-                box.getSize(size);
-                const halfSize = size.multiplyScalar(0.5);
-
-                // We need to clamp the position such that the box stays inside
-                // Position is roughly the center, but let's be precise
-                // If box.min.x < min.x, we need to move position by (min.x - box.min.x)
-
-                let correction = new THREE.Vector3();
-                let collided = false;
-
-                if (box.min.x < min.x) {
-                    correction.x = min.x - box.min.x;
-                    collided = true;
-                } else if (box.max.x > max.x) {
-                    correction.x = max.x - box.max.x;
-                    collided = true;
-                }
-
-                if (box.min.y < min.y) {
-                    correction.y = min.y - box.min.y;
-                    this.verticalSpeed = 0;
-                } else if (box.max.y > max.y) {
-                    correction.y = max.y - box.max.y;
-                    this.verticalSpeed = 0;
-                }
-
-                if (box.min.z < min.z) {
-                    correction.z = min.z - box.min.z;
-                    collided = true;
-                } else if (box.max.z > max.z) {
-                    correction.z = max.z - box.max.z;
-                    collided = true;
-                }
-
-                if (collided) {
-                    this.currentSpeed *= 0.5;
-                }
-
-                this.position.add(correction);
-
-                // Update helper if visible
-                if (this.collisionHelper && this.collisionHelper.visible) {
-                    this.updateCollisionHelper();
-                }
+    /**
+     * Resolve collisions with terrain and aquarium walls
+     * @param {Object} collisionInfo - { terrain, bounds, aquariumPosition }
+     * @param {number} prevX - Previous X position
+     * @param {number} prevY - Previous Y position  
+     * @param {number} prevZ - Previous Z position
+     */
+    _resolveCollisions(collisionInfo, prevX, prevY, prevZ) {
+        const { terrain, bounds, aquariumPosition } = collisionInfo;
+        
+        // Submarine collision radius
+        const subRadius = this.avoidanceRadius;
+        
+        // Convert submarine position to aquarium local space for terrain/bounds checks
+        const localX = this.position.x - (aquariumPosition?.x || 0);
+        const localY = this.position.y - (aquariumPosition?.y || 0);
+        const localZ = this.position.z - (aquariumPosition?.z || 0);
+        
+        let collided = false;
+        
+        // 1. Check terrain collision (floor)
+        if (terrain && typeof terrain.getHeightAt === 'function') {
+            // Get terrain height at submarine's local XZ position
+            const terrainHeight = terrain.getHeightAt(localX, localZ);
+            // Add aquarium base offset (thickness) and terrain group Y offset
+            const terrainY = (aquariumPosition?.y || 0) + (terrain.group?.position?.y || 0) + terrainHeight;
+            const minY = terrainY + subRadius;
+            
+            if (this.position.y < minY) {
+                this.position.y = minY;
+                collided = true;
             }
         }
-    }
-
-    getWorldBoundingBox() {
-        // If we have a shield, use it as the bounding volume proxy
-        // Otherwise use the loaded model or simple model
-        const target = this.shield || this._loadedModel || this._simpleModel;
-        if (!target) return null;
-
-        // Ensure world matrix is up to date
-        this.updateMatrixWorld(true);
-
-        // Create a box from the object in world space
-        const box = new THREE.Box3().setFromObject(target);
-        return box;
-    }
-
-    setCollisionHelperVisible(visible) {
-        if (visible) {
-            if (!this.collisionHelper) {
-                this.collisionHelper = new THREE.Box3Helper(new THREE.Box3(), 0x00ff00);
-                // We add it to the parent (scene) or just update it manually
-                // Box3Helper needs a Box3 to visualize. 
-                // Since the box changes every frame, we need to update the helper's box.
-                // However, Box3Helper doesn't auto-update from a dynamic box unless we share the reference.
-                // But our box is re-created every frame.
-                // Better approach: Create a mesh that represents the box? 
-                // Or just update the helper's geometry?
-                // Actually, Box3Helper holds a reference to a Box3. We can update that Box3.
-                this.collisionHelper.box = new THREE.Box3();
-                // Add to the submarine so it moves with it? No, Box3 is world space.
-                // Add to the scene? We might not have access to scene here.
-                // Let's add it to the submarine and transform it? 
-                // Box3Helper expects the box to be in the same space as the helper.
-                // If we add helper to Submarine, the box should be local.
-
-                // Let's try adding it to the submarine but using a local box.
-                this.add(this.collisionHelper);
+        
+        // 2. Check aquarium bounds (walls and ceiling)
+        if (bounds) {
+            const { min, max } = bounds;
+            
+            // Convert bounds to world space
+            const worldMinX = (aquariumPosition?.x || 0) + min.x + subRadius;
+            const worldMaxX = (aquariumPosition?.x || 0) + max.x - subRadius;
+            const worldMinZ = (aquariumPosition?.z || 0) + min.z + subRadius;
+            const worldMaxZ = (aquariumPosition?.z || 0) + max.z - subRadius;
+            const worldMaxY = (aquariumPosition?.y || 0) + max.y - subRadius;
+            
+            // Clamp X
+            if (this.position.x < worldMinX) {
+                this.position.x = worldMinX;
+                collided = true;
+            } else if (this.position.x > worldMaxX) {
+                this.position.x = worldMaxX;
+                collided = true;
             }
-            this.collisionHelper.visible = true;
-        } else {
-            if (this.collisionHelper) {
-                this.collisionHelper.visible = false;
+            
+            // Clamp Z
+            if (this.position.z < worldMinZ) {
+                this.position.z = worldMinZ;
+                collided = true;
+            } else if (this.position.z > worldMaxZ) {
+                this.position.z = worldMaxZ;
+                collided = true;
+            }
+            
+            // Clamp Y to water level (ceiling)
+            if (this.position.y > worldMaxY + 5) {
+                this.position.y = worldMaxY + 5;
+                collided = true;
             }
         }
-    }
-
-    updateCollisionHelper() {
-        if (this.collisionHelper && this.collisionHelper.visible) {
-            // Get local bounding box
-            const target = this.shield || this._loadedModel || this._simpleModel;
-            if (target) {
-                const box = new THREE.Box3().setFromObject(target);
-                // This box is in world space because setFromObject uses world transforms
-                // We need it in local space if the helper is a child of this
-                // Actually setFromObject calculates World AABB.
-
-                // To display it correctly while attached to 'this', we need to inverse transform it?
-                // Or just detach the helper?
-
-                // Simpler: Just use a wireframe box mesh scaled to the shield size
-                // We already have the shield which is a sphere but scaled to match the box.
-                // Let's just use the shield's scale for a box.
-
-                if (this.shield) {
-                    // Shield is a sphere scaled to box size/2 + margin
-                    // So box size is roughly shield.scale * 2
-                    // We can just update the helper box to match shield's local bounds
-                    // But shield is a child, so its position is local.
-
-                    // Let's just re-calculate the local box of the shield
-                    // We can't easily get local AABB of a rotated child without some math.
-
-                    // Fallback: Just use getWorldBoundingBox and debug it in world space?
-                    // But we can't add to scene easily.
-
-                    // Let's use the collisionHelper as a child, and set its box to the local bounds of the shield geometry * scale
-                    // Shield is a sphere, so its AABB is just its radius * scale.
-
-                    const s = this.shield.scale;
-                    const min = new THREE.Vector3(-s.x, -s.y, -s.z);
-                    const max = new THREE.Vector3(s.x, s.y, s.z);
-                    // Offset by shield position
-                    min.add(this.shield.position);
-                    max.add(this.shield.position);
-
-                    this.collisionHelper.box.set(min, max);
-                }
-            }
+        
+        // If collided, reduce speed to prevent "pushing" into walls
+        if (collided) {
+            this.currentSpeed *= 0.5;
         }
     }
 

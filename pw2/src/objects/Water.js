@@ -116,6 +116,21 @@ export class Water {
         if (this.waterMesh) this.waterMesh.visible = visible;
     }
 
+    setCollisionHelperVisible(visible) {
+        if (visible) {
+            if (!this.helper && this.waterMesh) {
+                this.helper = new THREE.BoxHelper(this.waterMesh, 0xff0000);
+                this.group.add(this.helper);
+            }
+            if (this.helper) {
+                this.helper.visible = true;
+                this.helper.update();
+            }
+        } else {
+            if (this.helper) this.helper.visible = false;
+        }
+    }
+
     // Getters and Setters
     get opacity() { return this._waterOpacity; }
     set opacity(val) {

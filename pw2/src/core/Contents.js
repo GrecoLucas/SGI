@@ -151,6 +151,14 @@ class Contents {
             rendering: {
                 wireframeMode: false,
             },
+            collisions: {
+                enabled: true,
+                submarineHelper: false,
+                fishHelper: false,
+                wallsHelper: false,
+                groundHelper: false,
+                waterHelper: false,
+            },
             randomEffectValue: 0,
         };
 
@@ -280,6 +288,41 @@ class Contents {
         }
     }
 
+    setCollisionsEnabled(enabled) {
+        this.config.collisions.enabled = enabled;
+        if (this.aquarium) {
+            this.aquarium.collisionsEnabled = enabled;
+        }
+    }
+
+    setSubmarineCollisionHelperVisible(visible) {
+        this.config.collisions.submarineHelper = visible;
+        if (this.submarine && this.submarine.avoidanceHelper) {
+            this.submarine.avoidanceHelper.visible = visible;
+        }
+    }
+
+    setWallsCollisionHelperVisible(visible) {
+        this.config.collisions.wallsHelper = visible;
+        if (this.aquarium) {
+            this.aquarium.setWallsCollisionHelperVisible(visible);
+        }
+    }
+
+    setGroundCollisionHelperVisible(visible) {
+        this.config.collisions.groundHelper = visible;
+        if (this.aquarium) {
+            this.aquarium.setGroundCollisionHelperVisible(visible);
+        }
+    }
+
+    setWaterCollisionHelperVisible(visible) {
+        this.config.collisions.waterHelper = visible;
+        if (this.aquarium) {
+            this.aquarium.setWaterCollisionHelperVisible(visible);
+        }
+    }
+
     /**
      * Updates the scene based on aquarium enabled state
      */
@@ -325,9 +368,19 @@ class Contents {
             this.skySphere.setPosition(camPos);
         }
 
-        // Update submarine
+        // Update submarine with collision info
         if (this.submarine) {
-            this.submarine.update(delta);
+            // Prepare collision info for submarine
+            let collisionInfo = null;
+            if (this.aquarium && this.config.collisions.enabled) {
+                collisionInfo = {
+                    terrain: this.aquarium.terrain,
+                    bounds: this.aquarium.getWanderBox(0), // Use 0 margin for actual wall collision
+                    aquariumPosition: this.aquarium.group.position
+                };
+            }
+
+            this.submarine.update(delta, collisionInfo);
         }
 
         // Update Lights

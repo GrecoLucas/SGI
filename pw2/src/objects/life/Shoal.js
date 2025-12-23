@@ -291,6 +291,11 @@ export default class Shoal extends THREE.Object3D {
             this.limitVector(vel, this.maxSpeed);
             pos.addScaledVector(vel, dt);
 
+            // Hard collision response - push fish out of obstacles if inside
+            if (Array.isArray(obstacles) && obstacles.length > 0) {
+                this.resolveCollisions(f, pos, obstacles);
+            }
+
             // face velocity direction smoothly (align model +X to velocity)
             if (vel.lengthSq() > 1e-6) {
                 this._tmp.fwd.copy(vel).normalize();
@@ -313,20 +318,31 @@ export default class Shoal extends THREE.Object3D {
         let count = 0;
 
         // Fish position in world space
-        const fishWorldPos = new THREE.Vector3();
+        const fishWorldPos = this._tmp.worldPos;
         fish.getWorldPosition(fishWorldPos);
 
         for (let k = 0; k < obstacles.length; k++) {
             const ob = obstacles[k];
-            if (!ob || !ob.position) continue;
+            if (!ob) continue;
+
+            // Get obstacle world position (handles nested objects like submarine)
+            const obWorldPos = this._tmp.toObWorld;
+            if (typeof ob.getWorldPosition === 'function') {
+                ob.getWorldPosition(obWorldPos);
+            } else if (ob.position) {
+                obWorldPos.copy(ob.position);
+            } else {
+                continue;
+            }
 
             // Red zone, never cross
             const effectiveRadius = (ob.avoidanceRadius || 0) + this.avoidanceRadius;
             // Panic zone (detection)
             const detectionRadius = effectiveRadius + this.avoidancePredictionRadius;
 
-            // Vector from fish to obstacle
-            const toObWorld = new THREE.Vector3().subVectors(ob.position, fishWorldPos);
+            // Vector from fish to obstacle (using world positions)
+            const toObWorld = this._tmp.awayDirWorld;
+            toObWorld.subVectors(obWorldPos, fishWorldPos);
             const dist = toObWorld.length();
 
             // If the obstacle is in the "Panic zone"
@@ -339,18 +355,20 @@ export default class Shoal extends THREE.Object3D {
 
                 if (strength <= 0) continue;
 
-                // Direction is DIRECTLY AWAY from the obstacle
-                const awayDirWorld = toObWorld.clone().multiplyScalar(-1).normalize();
+                // Direction is DIRECTLY AWAY from the obstacle (reuse toObWorld for away direction)
+                toObWorld.multiplyScalar(-1).normalize();
 
-                // Convert to local space of the shoal
-                const awayDirLocal = awayDirWorld.clone();
+                // Convert to local space of the shoal (reuse temp vector)
+                const awayDirLocal = this._tmp.awayDirLocal;
+                awayDirLocal.copy(toObWorld);
                 awayDirLocal.applyQuaternion(this.quaternion.clone().invert());
 
                 // Desired velocity is MAX SPEED away
-                const desired = awayDirLocal.multiplyScalar(this.maxSpeed);
+                awayDirLocal.multiplyScalar(this.maxSpeed);
 
                 // The maneuver is the difference (desired - current)
-                const localSteer = new THREE.Vector3().subVectors(desired, currentVel);
+                const localSteer = this._tmp.localSteer;
+                localSteer.subVectors(awayDirLocal, currentVel);
 
                 // Limit the *force* of the maneuver (not the speed)
                 // and scale it by "strength" (proximity)
@@ -361,5 +379,63 @@ export default class Shoal extends THREE.Object3D {
             }
         }
         return steer;
+    }
+
+    /**
+     * Hard collision response - pushes fish out of obstacles if they're inside
+     * This ensures fish cannot pass through obstacles even at high speeds
+     * Only applies to obstacles with avoidanceRadius defined (like submarine)
+     * @param {THREE.Object3D} fish - The fish object
+     * @param {THREE.Vector3} localPos - The fish's local position (will be modified)
+     * @param {Array} obstacles - Array of obstacle objects
+     */
+    resolveCollisions(fish, localPos, obstacles) {
+        if (!obstacles || obstacles.length === 0) return;
+
+        // Get fish world position
+        const fishWorldPos = new THREE.Vector3();
+        fish.getWorldPosition(fishWorldPos);
+
+        for (let k = 0; k < obstacles.length; k++) {
+            const ob = obstacles[k];
+            if (!ob) continue;
+            
+            // Only apply hard collision to obstacles with defined avoidanceRadius (e.g., submarine)
+            // Skip walls, rocks, etc. which use different collision logic
+            if (!ob.avoidanceRadius) continue;
+
+            // Get obstacle world position
+            const obWorldPos = new THREE.Vector3();
+            if (typeof ob.getWorldPosition === 'function') {
+                ob.getWorldPosition(obWorldPos);
+            } else if (ob.position) {
+                obWorldPos.copy(ob.position);
+            } else {
+                continue;
+            }
+
+            // Hard collision radius
+            const collisionRadius = ob.avoidanceRadius + this.avoidanceRadius * 0.5;
+            
+            // Vector from obstacle to fish
+            const toFish = new THREE.Vector3().subVectors(fishWorldPos, obWorldPos);
+            const dist = toFish.length();
+
+            // If fish is inside the collision radius, push it out
+            if (dist > 0.01 && dist < collisionRadius) {
+                // Calculate how much to push the fish out
+                const penetration = collisionRadius - dist;
+                
+                // Direction away from obstacle (normalized)
+                toFish.normalize();
+                
+                // Convert push direction to local space of the shoal
+                const localDir = toFish.clone();
+                localDir.applyQuaternion(this.quaternion.clone().invert());
+                
+                // Apply push to local position
+                localPos.addScaledVector(localDir, penetration + 0.2);
+            }
+        }
     }
 }
