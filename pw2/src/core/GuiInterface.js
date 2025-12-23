@@ -356,11 +356,13 @@ class GuiInterface {
 
         const spotLightFolder = lightsFolder.addFolder('Spotlights');
 
-        spotLightFolder.add(this.contents.config.lights.front, 'intensity', 0, 50, 0.1).name('intensity').onChange((v) => {
+        spotLightFolder.add(this.contents.config.lights.front, 'intensity', 0, 500, 0.1).name('intensity').onChange((v) => {
             if (this.contents.submarine) {
                 this.contents.submarine.frontLightIntensity = v;
                 this.contents.submarine.updateFrontLights();
             }
+
+
         });
 
         const spotLightConf = { color: this.contents.config.lights.front.color || 0xffffaa };

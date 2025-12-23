@@ -87,7 +87,7 @@ class Contents {
                     flashFrequency: 2.0,
                 },
                 front: {
-                    intensity: 1000.0,
+                    intensity: 100.0,
                     color: 0xffffaa,
                 },
                 darkEnabled: false,
