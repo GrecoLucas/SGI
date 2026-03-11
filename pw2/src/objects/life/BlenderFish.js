@@ -270,7 +270,10 @@ export default class BlenderFish extends THREE.Object3D {
     }
 
     update(delta = 0.016, elapsedTime = 0, obstacles = []) {
-        this.stepMovement(delta, obstacles);
+        // Only move if not part of a shoal (Shoal handles movement)
+        if (!this.parent || !this.parent.isShoal) {
+            this.stepMovement(delta, obstacles);
+        }
 
         if (!this.skeleton) return;
 

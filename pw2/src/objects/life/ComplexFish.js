@@ -486,8 +486,10 @@ export default class ComplexFish extends THREE.Object3D {
      * Animation loop - now animates bones for horizontal swimming motion
      */
     update(delta = 0.016, elapsedTime = 0, obstacles = []) {
-        // Step movement first
-        this.stepMovement(delta, obstacles);
+        // Step movement first - ONLY if not controlled by a Shoal
+        if (!this.parent || !this.parent.isShoal) {
+            this.stepMovement(delta, obstacles);
+        }
 
         // Animation parameters
         const resolvedTime = typeof elapsedTime === 'number'

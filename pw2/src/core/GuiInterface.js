@@ -488,7 +488,9 @@ class GuiInterface {
         const waterFolder = this.datgui.addFolder('Water');
         if (this.contents.aquarium) {
             // Bind directly to the properties we defined in Getters/Setters
-            waterFolder.addColor(this.contents.aquarium, 'waterColor').name('color');
+            waterFolder.addColor(this.contents.aquarium, 'waterColor').name('color').onChange((value) => {
+                this.contents.aquarium.waterColor = value;
+            });
             waterFolder.add(this.contents.aquarium, 'opacity', 0.0, 1.0, 0.01);
             waterFolder.add(this.contents.aquarium, 'waveHeight', 0.0, 1.0, 0.01);
             waterFolder.add(this.contents.aquarium, 'waveFrequency', 0.0, 10.0, 0.1);

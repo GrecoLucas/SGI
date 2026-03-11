@@ -7,6 +7,7 @@ export default class Shoal extends THREE.Object3D {
         this.spread = 9;
         this.FishClass = FishClass; // Store the fish class to use
         this.textureHelper = textureHelper;
+        this.isShoal = true;
 
         // avoidance params (per-fish)
         this.avoidanceRadius = 0.6;
@@ -399,9 +400,10 @@ export default class Shoal extends THREE.Object3D {
         for (let k = 0; k < obstacles.length; k++) {
             const ob = obstacles[k];
             if (!ob) continue;
-            
+
             // Only apply hard collision to obstacles with defined avoidanceRadius (e.g., submarine)
             // Skip walls, rocks, etc. which use different collision logic
+            // if (ob.constructor.name === 'Submarine') console.log('Checking Submarine collision', ob.avoidanceRadius);
             if (!ob.avoidanceRadius) continue;
 
             // Get obstacle world position
@@ -416,7 +418,7 @@ export default class Shoal extends THREE.Object3D {
 
             // Hard collision radius
             const collisionRadius = ob.avoidanceRadius + this.avoidanceRadius * 0.5;
-            
+
             // Vector from obstacle to fish
             const toFish = new THREE.Vector3().subVectors(fishWorldPos, obWorldPos);
             const dist = toFish.length();
@@ -425,14 +427,14 @@ export default class Shoal extends THREE.Object3D {
             if (dist > 0.01 && dist < collisionRadius) {
                 // Calculate how much to push the fish out
                 const penetration = collisionRadius - dist;
-                
+
                 // Direction away from obstacle (normalized)
                 toFish.normalize();
-                
+
                 // Convert push direction to local space of the shoal
                 const localDir = toFish.clone();
                 localDir.applyQuaternion(this.quaternion.clone().invert());
-                
+
                 // Apply push to local position
                 localPos.addScaledVector(localDir, penetration + 0.2);
             }
